@@ -736,7 +736,13 @@ async function runSearch(){
   if(term.trim().length<2||addType==='game'||((addType==='film'||addType==='serie')&&!CFG.tmdb)){paintAddHint();return}
   box.innerHTML='<p class="loading">Suche …</p>';
   try{
-    const t=addType,res=t==='buch'?await searchBooks(term.trim()):await searchTMDB(t,term.trim());
+    const t=addType,clean=term.replace(/\s+/g,' ').trim(),find=x=>t==='buch'?searchBooks(x):searchTMDB(t,x);
+    let res=await find(clean);
+    if(!res.length&&clean.includes(' ')){
+      // Tippfehler-Rettung: mit dem längsten Wort nochmals suchen
+      const longest=clean.split(' ').sort((a,b)=>b.length-a.length)[0];
+      if(longest.length>=3)res=await find(longest);
+    }
     if(t!==addType||term!==($('#sq')||{}).value)return;
     lastHits=res;
     box.innerHTML=(res.length?'<ul class="hits">'+res.map((w,i)=>'<li><button class="hit" data-hit="'+i+'">'+cover(w)+'<span class="main"><span class="ttl">'+esc(w.title)+'</span><br><span class="meta">'+esc(workSub(w))+'</span></span></button></li>').join('')+'</ul>':'<p class="hint" style="margin-top:12px">Keine Treffer.</p>')
