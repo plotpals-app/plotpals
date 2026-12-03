@@ -1,0 +1,613 @@
+-- =====================================================================
+-- PlotPals – Datenbank, Version 1
+-- Einmal komplett im Supabase SQL Editor ausführen (alles markieren → Run).
+--
+-- Enthält: Tabellen, Sicherheitsregeln (Row Level Security),
+-- ausdrückliche Freigaben für die App (nötig seit Mai 2026),
+-- automatische Profile bei Registrierung, Admin-Bereich und Live-Updates.
+-- =====================================================================
+
+-- ---------- Grundtypen ----------
+create type public.media_type   as enum ('film', 'serie', 'buch', 'game');
+create type public.entry_status as enum ('watchlist', 'doing', 'done');
+
+-- ---------- Profile (eins pro Konto) ----------
+create table public.profiles (
+  id              uuid primary key references auth.users(id) on delete cascade,
+  username        text unique check (username ~ '^[a-z0-9_.]{3,20}$'),
+  display_name    text not null default '' check (char_length(display_name) <= 40),
+  bio             text not null default '' check (char_length(bio) <= 300),
+  share_watchlist boolean not null default false,   -- Watchlist für Freunde sichtbar?
+  role            text not null default 'user' check (role in ('user', 'admin')),  -- nur per SQL änderbar
+  banned_until    timestamptz,                       -- gesperrt bis (infinity = für immer)
+  last_seen_at    timestamptz not null default now(),-- zuletzt in der App (für die Zahlen)
+  created_at      timestamptz not null default now()
+);
+
+-- ---------- Werke: gemeinsamer Katalog (TMDB, IGDB, Open Library oder von Hand) ----------
+create table public.works (
+  id          bigint generated always as identity primary key,
+  type        public.media_type not null,
+  source      text not null check (source in ('tmdb', 'igdb', 'openlibrary', 'manual')),
+  source_id   text not null check (char_length(source_id) between 1 and 100),
+  title       text not null check (char_length(title) between 1 and 300),
+  year        int  check (year between 1000 and 2100),
+  creator     text check (char_length(creator) <= 200),            -- Regie, Autor:in, Studio
+  cover_url   text check (cover_url is null or cover_url ~ '^https://'),
+  seasons     int[],                                               -- Folgen pro Staffel (nur Serien)
+  created_by  uuid default auth.uid() references auth.users(id) on delete set null,
+  created_at  timestamptz not null default now(),
+  unique (type, source, source_id)
+);
+create index works_title_idx on public.works (lower(title));
+
+-- ---------- Einträge im Logbuch ----------
+create table public.entries (
+  id           uuid primary key default gen_random_uuid(),
+  user_id      uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  work_id      bigint not null references public.works(id) on delete cascade,
+  status       public.entry_status not null default 'watchlist',
+  rating       numeric(2,1) check (rating is null or (rating between 0.5 and 5 and rating * 2 = floor(rating * 2))),
+  review       text check (char_length(review) <= 6000),
+  finished_on  date,
+  is_public    boolean not null default true,   -- für Freunde/Community sichtbar (außer Watchlist)
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now(),
+  unique (user_id, work_id)
+);
+create index entries_user_idx    on public.entries (user_id, updated_at desc);
+create index entries_work_idx    on public.entries (work_id);
+create index entries_updated_idx on public.entries (updated_at desc);
+
+-- ---------- Bewertung einzelner Folgen ----------
+create table public.episode_ratings (
+  entry_id  uuid not null references public.entries(id) on delete cascade,
+  season    smallint not null check (season between 1 and 99),
+  episode   smallint not null check (episode between 1 and 999),
+  rating    numeric(2,1) check (rating is null or (rating between 0.5 and 5 and rating * 2 = floor(rating * 2))),
+  note      text check (char_length(note) <= 500),
+  primary key (entry_id, season, episode)
+);
+
+-- ---------- Freundschaften ----------
+create table public.friendships (
+  requester   uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  addressee   uuid not null references public.profiles(id) on delete cascade,
+  status      text not null default 'pending' check (status in ('pending', 'accepted')),
+  created_at  timestamptz not null default now(),
+  primary key (requester, addressee),
+  check (requester <> addressee)
+);
+-- pro Paar nur eine Freundschaft, egal wer angefragt hat
+create unique index friendships_pair_idx
+  on public.friendships (least(requester, addressee), greatest(requester, addressee));
+create index friendships_addressee_idx on public.friendships (addressee);
+
+-- ---------- Daumen hoch ----------
+create table public.likes (
+  user_id     uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  entry_id    uuid not null references public.entries(id) on delete cascade,
+  created_at  timestamptz not null default now(),
+  primary key (user_id, entry_id)
+);
+create index likes_entry_idx on public.likes (entry_id);
+
+-- ---------- Kommentare ----------
+create table public.comments (
+  id          uuid primary key default gen_random_uuid(),
+  entry_id    uuid not null references public.entries(id) on delete cascade,
+  user_id     uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  body        text not null check (char_length(trim(body)) between 1 and 2000),
+  created_at  timestamptz not null default now()
+);
+create index comments_entry_idx on public.comments (entry_id, created_at);
+
+-- ---------- Empfehlungen an Freunde ----------
+create table public.recommendations (
+  id          uuid primary key default gen_random_uuid(),
+  from_user   uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  to_user     uuid not null references public.profiles(id) on delete cascade,
+  work_id     bigint not null references public.works(id) on delete cascade,
+  note        text check (char_length(note) <= 1000),
+  dismissed   boolean not null default false,
+  created_at  timestamptz not null default now(),
+  check (from_user <> to_user)
+);
+create index recommendations_to_idx on public.recommendations (to_user, created_at desc);
+
+-- =====================================================================
+-- Hilfsfunktionen für die Sicherheitsregeln
+-- =====================================================================
+
+-- Sind zwei Personen befreundet?
+create or replace function public.are_friends(a uuid, b uuid)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select exists (
+    select 1 from public.friendships f
+    where f.status = 'accepted'
+      and ((f.requester = a and f.addressee = b) or (f.requester = b and f.addressee = a))
+  );
+$$;
+
+-- Darf die angemeldete Person diesen Eintrag sehen?
+--   eigene Einträge: immer
+--   fremde Einträge: wenn öffentlich und nicht auf der Watchlist
+--   fremde Watchlist: nur Freunde, und nur wenn geteilt
+create or replace function public.can_see_entry(eid uuid)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.entries e
+    join public.profiles p on p.id = e.user_id
+    where e.id = eid
+      and (
+        e.user_id = auth.uid()
+        or (e.is_public and e.status <> 'watchlist')
+        or (e.status = 'watchlist' and p.share_watchlist and public.are_friends(e.user_id, auth.uid()))
+      )
+  );
+$$;
+
+-- =====================================================================
+-- Automatik
+-- =====================================================================
+
+-- Neues Konto → Profil anlegen (Name aus der Registrierung oder aus der E-Mail)
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  insert into public.profiles (id, display_name)
+  values (
+    new.id,
+    left(coalesce(nullif(trim(new.raw_user_meta_data ->> 'display_name'), ''), split_part(new.email, '@', 1), ''), 40)
+  );
+  return new;
+end;
+$$;
+
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- Änderungszeit automatisch setzen
+create or replace function public.touch_updated_at()
+returns trigger
+language plpgsql set search_path = ''
+as $$
+begin
+  new.updated_at := now();
+  return new;
+end;
+$$;
+
+create trigger entries_touch
+  before update on public.entries
+  for each row execute function public.touch_updated_at();
+
+-- =====================================================================
+-- Sicherheitsregeln (Row Level Security): wer darf was
+-- =====================================================================
+alter table public.profiles        enable row level security;
+alter table public.works           enable row level security;
+alter table public.entries         enable row level security;
+alter table public.episode_ratings enable row level security;
+alter table public.friendships     enable row level security;
+alter table public.likes           enable row level security;
+alter table public.comments        enable row level security;
+alter table public.recommendations enable row level security;
+
+-- Profile: alle Angemeldeten sehen Profile, ändern nur das eigene
+create policy "Profile sehen"    on public.profiles for select to authenticated using (true);
+create policy "Profil bearbeiten" on public.profiles for update to authenticated
+  using (id = (select auth.uid())) with check (id = (select auth.uid()));
+
+-- Werke: alle Angemeldeten lesen den Katalog und dürfen neue Werke eintragen
+create policy "Werke sehen"     on public.works for select to authenticated using (true);
+create policy "Werk eintragen"  on public.works for insert to authenticated
+  with check (created_by = (select auth.uid()));
+
+-- Einträge
+create policy "Einträge sehen" on public.entries for select to authenticated
+  using (
+    user_id = (select auth.uid())
+    or (is_public and status <> 'watchlist')
+    or (status = 'watchlist'
+        and exists (select 1 from public.profiles p where p.id = entries.user_id and p.share_watchlist)
+        and public.are_friends(user_id, (select auth.uid())))
+  );
+create policy "Eintrag anlegen"    on public.entries for insert to authenticated with check (user_id = (select auth.uid()));
+create policy "Eintrag bearbeiten" on public.entries for update to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+create policy "Eintrag löschen"    on public.entries for delete to authenticated using (user_id = (select auth.uid()));
+
+-- Folgen-Bewertungen: sichtbar wie der Eintrag, schreiben nur der Besitzer
+create policy "Folgen sehen" on public.episode_ratings for select to authenticated
+  using (public.can_see_entry(entry_id));
+create policy "Folgen schreiben" on public.episode_ratings for all to authenticated
+  using (exists (select 1 from public.entries e where e.id = entry_id and e.user_id = (select auth.uid())))
+  with check (exists (select 1 from public.entries e where e.id = entry_id and e.user_id = (select auth.uid())));
+
+-- Freundschaften: nur die beiden Beteiligten sehen sie
+create policy "Freundschaften sehen" on public.friendships for select to authenticated
+  using ((select auth.uid()) in (requester, addressee));
+create policy "Anfrage senden" on public.friendships for insert to authenticated
+  with check (requester = (select auth.uid()) and status = 'pending');
+create policy "Anfrage annehmen" on public.friendships for update to authenticated
+  using (addressee = (select auth.uid())) with check (addressee = (select auth.uid()) and status = 'accepted');
+create policy "Freundschaft beenden" on public.friendships for delete to authenticated
+  using ((select auth.uid()) in (requester, addressee));
+
+-- Daumen hoch: sichtbar wie der Eintrag, setzen/entfernen nur den eigenen
+create policy "Likes sehen" on public.likes for select to authenticated using (public.can_see_entry(entry_id));
+create policy "Liken"       on public.likes for insert to authenticated
+  with check (user_id = (select auth.uid()) and public.can_see_entry(entry_id));
+create policy "Like entfernen" on public.likes for delete to authenticated using (user_id = (select auth.uid()));
+
+-- Kommentare: sichtbar wie der Eintrag; löschen darf Verfasser:in oder Besitzer:in des Eintrags
+create policy "Kommentare sehen" on public.comments for select to authenticated using (public.can_see_entry(entry_id));
+create policy "Kommentieren"     on public.comments for insert to authenticated
+  with check (user_id = (select auth.uid()) and public.can_see_entry(entry_id));
+create policy "Kommentar löschen" on public.comments for delete to authenticated
+  using (user_id = (select auth.uid())
+         or exists (select 1 from public.entries e where e.id = entry_id and e.user_id = (select auth.uid())));
+
+-- Empfehlungen: nur an Freunde; sehen nur Absender und Empfänger
+create policy "Empfehlungen sehen" on public.recommendations for select to authenticated
+  using ((select auth.uid()) in (from_user, to_user));
+create policy "Empfehlen" on public.recommendations for insert to authenticated
+  with check (from_user = (select auth.uid()) and public.are_friends(from_user, to_user));
+create policy "Empfehlung ausblenden" on public.recommendations for update to authenticated
+  using (to_user = (select auth.uid())) with check (to_user = (select auth.uid()));
+create policy "Empfehlung zurückziehen" on public.recommendations for delete to authenticated
+  using (from_user = (select auth.uid()));
+
+-- =====================================================================
+-- Freigaben für die App (Data API). Seit Mai 2026 bei neuen Projekten Pflicht.
+-- Nur angemeldete Nutzer bekommen Zugriff, anonyme Besucher gar keinen.
+-- Spalten-genaue Freigaben verhindern, dass z. B. jemand fremde IDs umschreibt.
+-- =====================================================================
+grant usage on schema public to authenticated;
+
+grant select on public.profiles to authenticated;
+grant update (username, display_name, bio, share_watchlist) on public.profiles to authenticated;
+
+grant select on public.works to authenticated;
+grant insert (type, source, source_id, title, year, creator, cover_url, seasons) on public.works to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+
+grant select, delete on public.entries to authenticated;
+grant insert (work_id, status, rating, review, finished_on, is_public) on public.entries to authenticated;
+grant update (status, rating, review, finished_on, is_public) on public.entries to authenticated;
+
+grant select, insert, update, delete on public.episode_ratings to authenticated;
+
+grant select, delete on public.friendships to authenticated;
+grant insert (addressee) on public.friendships to authenticated;
+grant update (status) on public.friendships to authenticated;
+
+grant select, delete on public.likes to authenticated;
+grant insert (entry_id) on public.likes to authenticated;
+
+grant select, delete on public.comments to authenticated;
+grant insert (entry_id, body) on public.comments to authenticated;
+
+grant select, delete on public.recommendations to authenticated;
+grant insert (to_user, work_id, note) on public.recommendations to authenticated;
+grant update (dismissed) on public.recommendations to authenticated;
+
+revoke all on function public.are_friends(uuid, uuid)  from public, anon;
+revoke all on function public.can_see_entry(uuid)      from public, anon;
+revoke all on function public.handle_new_user()        from public, anon, authenticated;
+grant execute on function public.are_friends(uuid, uuid) to authenticated;
+grant execute on function public.can_see_entry(uuid)     to authenticated;
+
+-- =====================================================================
+-- Admin-Bereich: Melden, Moderieren, Sperren, Zahlen, Zitate
+-- Admin wird man NUR über den SQL Editor (siehe Anleitung), nie über die App.
+-- =====================================================================
+
+-- ---------- Meldungen von Nutzern ----------
+create table public.reports (
+  id          uuid primary key default gen_random_uuid(),
+  reporter    uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  entry_id    uuid references public.entries(id) on delete set null,
+  comment_id  uuid references public.comments(id) on delete set null,
+  profile_id  uuid references public.profiles(id) on delete set null,
+  reason      text not null check (reason in ('spam', 'beleidigung', 'spoiler', 'unpassend', 'anderes')),
+  note        text check (char_length(note) <= 500),
+  status      text not null default 'open' check (status in ('open', 'done', 'dismissed')),
+  handled_by  uuid references public.profiles(id) on delete set null,
+  handled_at  timestamptz,
+  created_at  timestamptz not null default now(),
+  check (num_nonnulls(entry_id, comment_id, profile_id) <= 1),   -- höchstens ein Ziel
+  check (reporter <> profile_id)
+);
+create index reports_open_idx on public.reports (status, created_at);
+-- dasselbe nicht mehrfach melden
+create unique index reports_once_entry   on public.reports (reporter, entry_id)   where entry_id   is not null;
+create unique index reports_once_comment on public.reports (reporter, comment_id) where comment_id is not null;
+create unique index reports_once_profile on public.reports (reporter, profile_id) where profile_id is not null;
+
+-- ---------- Protokoll: was die Admins getan haben ----------
+create table public.admin_log (
+  id          bigint generated always as identity primary key,
+  admin_id    uuid references public.profiles(id) on delete set null,
+  action      text not null,
+  target      text,
+  detail      text,
+  created_at  timestamptz not null default now()
+);
+
+-- ---------- Zitate für den Startbildschirm (ohne Code pflegbar) ----------
+create table public.quotes (
+  id          bigint generated always as identity primary key,
+  body        text not null check (char_length(body) between 1 and 300),
+  source      text not null default '' check (char_length(source) <= 150),
+  active      boolean not null default true,
+  created_at  timestamptz not null default now()
+);
+
+-- ---------- Hinweis-Banner im Feed (z. B. „Neu: Games-Suche“) ----------
+create table public.notices (
+  id          bigint generated always as identity primary key,
+  body        text not null check (char_length(body) between 1 and 300),
+  active      boolean not null default true,
+  created_at  timestamptz not null default now()
+);
+
+-- ---------- Hilfsfunktionen ----------
+create or replace function public.is_admin()
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select exists (select 1 from public.profiles where id = auth.uid() and role = 'admin');
+$$;
+
+create or replace function public.is_banned()
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select exists (select 1 from public.profiles where id = auth.uid() and banned_until > now());
+$$;
+
+-- Die App meldet beim Öffnen „bin da“ (für die Zahl der aktiven Nutzer)
+create or replace function public.touch_last_seen()
+returns void
+language sql volatile security definer set search_path = ''
+as $$
+  update public.profiles set last_seen_at = now()
+  where id = auth.uid() and last_seen_at < now() - interval '10 minutes';
+$$;
+
+-- Person sperren oder entsperren.
+--   days = null → für immer, days = 0 → entsperren, sonst Anzahl Tage
+create or replace function public.admin_ban_user(target uuid, days int, reason text default '')
+returns void
+language plpgsql volatile security definer set search_path = ''
+as $$
+begin
+  if not public.is_admin() then raise exception 'Nur für Admins'; end if;
+  if target = auth.uid() then raise exception 'Du kannst dich nicht selbst sperren'; end if;
+  if exists (select 1 from public.profiles where id = target and role = 'admin') then
+    raise exception 'Admins können nicht gesperrt werden';
+  end if;
+  if days is not null and (days < 0 or days > 3650) then raise exception 'Ungültige Dauer'; end if;
+
+  update public.profiles
+     set banned_until = case when days is null then 'infinity'::timestamptz
+                             when days = 0     then null
+                             else now() + make_interval(days => days) end
+   where id = target;
+  if not found then raise exception 'Person nicht gefunden'; end if;
+
+  insert into public.admin_log (admin_id, action, target, detail)
+  values (auth.uid(),
+          case when days = 0 then 'entsperrt' when days is null then 'für immer gesperrt' else 'gesperrt ' || days || ' Tage' end,
+          target::text, left(coalesce(reason, ''), 300));
+end;
+$$;
+
+-- Meldung erledigen: Inhalt löschen (ja/nein) und optional die Person sperren
+--   ban_days: -1 = nicht sperren, null = für immer, sonst Tage
+create or replace function public.admin_resolve_report(rid uuid, delete_content boolean, ban_days int default -1)
+returns void
+language plpgsql volatile security definer set search_path = ''
+as $$
+declare
+  r      public.reports;
+  author uuid;
+begin
+  if not public.is_admin() then raise exception 'Nur für Admins'; end if;
+  select * into r from public.reports where id = rid for update;
+  if not found then raise exception 'Meldung nicht gefunden'; end if;
+
+  -- Wer hat den gemeldeten Inhalt verfasst?
+  author := coalesce(
+    (select user_id from public.comments where id = r.comment_id),
+    (select user_id from public.entries  where id = r.entry_id),
+    r.profile_id);
+
+  if delete_content then
+    if r.comment_id is not null then delete from public.comments where id = r.comment_id; end if;
+    if r.entry_id   is not null then delete from public.entries  where id = r.entry_id;   end if;
+    if r.profile_id is not null then
+      update public.profiles set bio = '', display_name = 'gesperrt' where id = r.profile_id and role <> 'admin';
+    end if;
+  end if;
+
+  if ban_days is distinct from -1 and author is not null then
+    perform public.admin_ban_user(author, ban_days, 'Meldung: ' || r.reason);
+  end if;
+
+  -- alle offenen Meldungen zum selben Inhalt mit erledigen
+  update public.reports
+     set status = case when delete_content or ban_days is distinct from -1 then 'done' else 'dismissed' end,
+         handled_by = auth.uid(), handled_at = now()
+   where status = 'open'
+     and (id = rid
+          or (r.comment_id is not null and comment_id = r.comment_id)
+          or (r.entry_id   is not null and entry_id   = r.entry_id)
+          or (r.profile_id is not null and profile_id = r.profile_id));
+
+  insert into public.admin_log (admin_id, action, target, detail)
+  values (auth.uid(),
+          case when delete_content then 'Meldung: Inhalt gelöscht' else 'Meldung: ignoriert' end,
+          rid::text, r.reason);
+end;
+$$;
+
+-- Offene Meldungen mit Inhalt und Verfasser:in – für die Admin-Liste
+create or replace function public.admin_open_reports()
+returns table (
+  report_id uuid, created_at timestamptz, reason text, note text, kind text,
+  content text, author_id uuid, author_name text, author_banned boolean,
+  reporter_name text, same_target_count bigint
+)
+language plpgsql stable security definer set search_path = ''
+as $$
+begin
+  if not public.is_admin() then raise exception 'Nur für Admins'; end if;
+  return query
+  select r.id, r.created_at, r.reason, r.note,
+         case when r.comment_id is not null then 'Kommentar'
+              when r.entry_id   is not null then 'Review'
+              when r.profile_id is not null then 'Profil'
+              else 'gelöscht' end,
+         coalesce(c.body, e.review, w.title, p_t.display_name || ' – ' || p_t.bio, '(Inhalt nicht mehr vorhanden)'),
+         a.id, a.display_name, coalesce(a.banned_until > now(), false),
+         rp.display_name,
+         (select count(*) from public.reports r2
+           where r2.status = 'open'
+             and (r2.comment_id = r.comment_id or r2.entry_id = r.entry_id or r2.profile_id = r.profile_id))
+  from public.reports r
+  left join public.comments c   on c.id = r.comment_id
+  left join public.entries  e   on e.id = r.entry_id
+  left join public.works    w   on w.id = e.work_id
+  left join public.profiles p_t on p_t.id = r.profile_id
+  left join public.profiles a   on a.id = coalesce(c.user_id, e.user_id, r.profile_id)
+  left join public.profiles rp  on rp.id = r.reporter
+  where r.status = 'open'
+  order by r.created_at;
+end;
+$$;
+
+-- Die wichtigsten Zahlen auf einen Blick (passend zu den Kriterien des 90-Tage-Tests)
+create or replace function public.admin_stats()
+returns jsonb
+language plpgsql stable security definer set search_path = ''
+as $$
+declare res jsonb;
+begin
+  if not public.is_admin() then raise exception 'Nur für Admins'; end if;
+  select jsonb_build_object(
+    'nutzer_total',        (select count(*) from public.profiles),
+    'neu_7_tage',          (select count(*) from public.profiles where created_at > now() - interval '7 days'),
+    'aktiv_heute',         (select count(*) from public.profiles where last_seen_at > now() - interval '1 day'),
+    'aktiv_30_tage',       (select count(*) from public.profiles where last_seen_at > now() - interval '30 days'),
+    -- von allen, die seit mind. 30 Tagen dabei sind: Anteil, der nach Tag 30 noch kam
+    'treue_30_tage_prozent', (select round(100.0 * count(*) filter (where last_seen_at >= created_at + interval '30 days')
+                                         / nullif(count(*), 0), 1)
+                              from public.profiles where created_at < now() - interval '30 days'),
+    'mit_freund_prozent',  (select round(100.0 * count(*) filter (where exists (
+                                 select 1 from public.friendships f
+                                 where f.status = 'accepted' and p.id in (f.requester, f.addressee)))
+                               / nullif(count(*), 0), 1) from public.profiles p),
+    'eintraege_total',     (select count(*) from public.entries),
+    'reviews_7_tage',      (select count(*) from public.entries where review is not null and updated_at > now() - interval '7 days'),
+    'kommentare_7_tage',   (select count(*) from public.comments where created_at > now() - interval '7 days'),
+    'likes_7_tage',        (select count(*) from public.likes where created_at > now() - interval '7 days'),
+    'offene_meldungen',    (select count(*) from public.reports where status = 'open'),
+    'gesperrt',            (select count(*) from public.profiles where banned_until > now()),
+    'anmeldungen_pro_woche', (select coalesce(jsonb_agg(jsonb_build_object('woche', w, 'anzahl', n) order by w), '[]'::jsonb)
+                              from (select date_trunc('week', created_at)::date as w, count(*) as n
+                                    from public.profiles
+                                    where created_at > now() - interval '12 weeks'
+                                    group by 1) x)
+  ) into res;
+  return res;
+end;
+$$;
+
+-- ---------- Sicherheitsregeln für den Admin-Bereich ----------
+alter table public.reports   enable row level security;
+alter table public.admin_log enable row level security;
+alter table public.quotes    enable row level security;
+alter table public.notices   enable row level security;
+
+-- Melden darf jede angemeldete, nicht gesperrte Person; sehen nur eigene Meldungen, Admins alle
+create policy "Melden" on public.reports for insert to authenticated
+  with check (reporter = (select auth.uid()) and status = 'open'
+              and num_nonnulls(entry_id, comment_id, profile_id) = 1
+              and (entry_id is null or public.can_see_entry(entry_id))
+              and (comment_id is null or exists (select 1 from public.comments c where c.id = comment_id)));
+create policy "Meldungen sehen" on public.reports for select to authenticated
+  using (reporter = (select auth.uid()) or public.is_admin());
+
+create policy "Protokoll sehen" on public.admin_log for select to authenticated using (public.is_admin());
+
+-- Zitate und Hinweise: alle sehen die aktiven (Zitate auch vor dem Login), Admins pflegen sie
+create policy "Zitate sehen (Gäste)" on public.quotes for select to anon using (active);
+create policy "Zitate sehen"    on public.quotes  for select to authenticated using (active or public.is_admin());
+create policy "Zitate pflegen"  on public.quotes  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "Hinweise sehen"  on public.notices for select to authenticated using (active or public.is_admin());
+create policy "Hinweise pflegen" on public.notices for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- Admins sehen und löschen alles, was gemeldet werden kann, und korrigieren Werke
+create policy "Admin sieht Einträge"    on public.entries  for select to authenticated using (public.is_admin());
+create policy "Admin löscht Einträge"   on public.entries  for delete to authenticated using (public.is_admin());
+create policy "Admin sieht Kommentare"  on public.comments for select to authenticated using (public.is_admin());
+create policy "Admin löscht Kommentare" on public.comments for delete to authenticated using (public.is_admin());
+create policy "Admin korrigiert Werke"  on public.works    for update to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "Admin löscht Werke"      on public.works    for delete to authenticated using (public.is_admin());
+
+-- Gesperrte Personen können lesen, aber nichts Neues schreiben
+create policy "Gesperrt: kein Eintrag"     on public.entries         as restrictive for insert to authenticated with check (not public.is_banned());
+create policy "Gesperrt: keine Änderung"   on public.entries         as restrictive for update to authenticated using (not public.is_banned());
+create policy "Gesperrt: kein Kommentar"   on public.comments        as restrictive for insert to authenticated with check (not public.is_banned());
+create policy "Gesperrt: kein Like"        on public.likes           as restrictive for insert to authenticated with check (not public.is_banned());
+create policy "Gesperrt: keine Anfrage"    on public.friendships     as restrictive for insert to authenticated with check (not public.is_banned());
+create policy "Gesperrt: keine Empfehlung" on public.recommendations as restrictive for insert to authenticated with check (not public.is_banned());
+create policy "Gesperrt: kein Werk"        on public.works           as restrictive for insert to authenticated with check (not public.is_banned());
+create policy "Gesperrt: kein Profiltext"  on public.profiles        as restrictive for update to authenticated using (not public.is_banned());
+create policy "Gesperrt: keine Meldung"    on public.reports         as restrictive for insert to authenticated with check (not public.is_banned());
+
+-- ---------- Freigaben ----------
+grant usage on schema public to anon;
+grant select, insert, update, delete on public.quotes, public.notices to authenticated;
+grant select (id, body, source, active) on public.quotes to anon;
+grant select on public.reports to authenticated;
+grant insert (entry_id, comment_id, profile_id, reason, note) on public.reports to authenticated;
+grant select on public.admin_log to authenticated;
+grant update (title, year, creator, cover_url, seasons) on public.works to authenticated;
+grant delete on public.works to authenticated;
+
+revoke all on function public.is_admin()                               from public, anon;
+revoke all on function public.is_banned()                              from public, anon;
+revoke all on function public.touch_last_seen()                        from public, anon;
+revoke all on function public.admin_ban_user(uuid, int, text)          from public, anon;
+revoke all on function public.admin_resolve_report(uuid, boolean, int) from public, anon;
+revoke all on function public.admin_open_reports()                     from public, anon;
+revoke all on function public.admin_stats()                            from public, anon;
+grant execute on function public.is_admin(), public.is_banned(), public.touch_last_seen(),
+  public.admin_ban_user(uuid, int, text), public.admin_resolve_report(uuid, boolean, int),
+  public.admin_open_reports(), public.admin_stats() to authenticated;
+
+-- ---------- Startzitate (gemeinfrei bzw. sehr kurz; später im Admin-Bereich änderbar) ----------
+insert into public.quotes (body, source) values
+  ('Alles, was wir sehen oder scheinen, ist nur ein Traum in einem Traum.', 'Edgar Allan Poe'),
+  ('Ein Buch muss die Axt sein für das gefrorene Meer in uns.', 'Franz Kafka'),
+  ('Die ganze Welt ist eine Bühne.', 'William Shakespeare, Wie es euch gefällt'),
+  ('Es ist nichts schrecklicher als eine tätige Unwissenheit.', 'Johann Wolfgang von Goethe'),
+  ('Der Mensch ist nur da ganz Mensch, wo er spielt.', 'Friedrich Schiller');
+
+-- =====================================================================
+-- Live-Updates (neue Likes, Kommentare, Anfragen erscheinen sofort)
+-- =====================================================================
+alter publication supabase_realtime add table
+  public.entries, public.likes, public.comments, public.friendships, public.recommendations, public.reports;
