@@ -573,7 +573,7 @@ async function searchBooks(term){
 }
 
 /* ---------- Oberfläche: Rahmen und Navigation ---------- */
-const VIEWS=['start','bib','freunde','ich','admin','profil','import'];
+const VIEWS=['start','bib','freunde','ich','admin','profil','import','konto'];
 function route(){
   let h=location.hash.slice(1);
   const v=VIEWS.includes(h)?h:'start';
@@ -591,10 +591,10 @@ function render(){
   const v=S.view;
   if(v==='admin'&&!isAdmin()){location.hash='#ich';return}
   if(v==='bib')renderBib(el);else if(v==='freunde')renderFriends(el);else if(v==='ich')renderMe(el);
-  else if(v==='admin')renderAdmin(el);else if(v==='import')renderImport(el);else if(v==='profil')renderPerson(el);else renderStart(el);
+  else if(v==='admin')renderAdmin(el);else if(v==='import')renderImport(el);else if(v==='konto')renderKonto(el);else if(v==='profil')renderPerson(el);else renderStart(el);
 }
 function renderTabs(){
-  const cur=(S.view==='admin'||S.view==='import')?'ich':S.view==='profil'?'freunde':S.view;
+  const cur=(S.view==='admin'||S.view==='import'||S.view==='konto')?'ich':S.view==='profil'?'freunde':S.view;
   const badge=S.incoming.length+S.recs.length;
   const a=(h,ic,l,b)=>'<a href="#'+h+'" aria-label="'+l+'" title="'+l+'"'+(h===cur?' aria-current="page"':'')+'>'+icon(ic)+(b?'<span class="badge">'+b+'</span>':'')+'<span class="nl">'+l+'</span></a>';
   $('#bnav').innerHTML=a('start','start','Start')+a('bib','bib','Bibliothek')
@@ -614,6 +614,7 @@ function renderAuth(el){
     +(reg?'<p class="hint">Mindestens 8 Zeichen.</p>':'')
     +'<div class="err" id="a-err" role="alert"></div>'
     +'<button class="btn" type="submit" style="padding:13px;font-size:1rem">'+(reg?'Konto erstellen':'Anmelden')+'</button></form>'
+    +(reg?'':'<button class="linkbtn" data-act="forgot" style="display:block">Passwort vergessen?</button>')
     +'<button class="linkbtn" data-act="authswitch">'+(reg?'Schon ein Konto? Anmelden':'Noch kein Konto? Jetzt registrieren')+'</button>'
     +'<p class="about">Mit dem Erstellen eines Kontos bestätigst du, dass du mindestens 16 Jahre alt bist. Deine Daten liegen in der Schweiz (Supabase, Zürich).</p></section>';
 }
@@ -882,7 +883,7 @@ function renderMe(el){
     +'<label for="p-bio">Über mich</label><textarea id="p-bio" maxlength="300" style="min-height:70px">'+esc(me.bio)+'</textarea>'
     +'<label class="check" style="font-weight:500"><input type="checkbox" id="p-wl"'+(me.share_watchlist?' checked':'')+'> Watchlist für Freunde sichtbar</label>'
     +'<button class="btn" type="submit">Profil speichern</button></form>';
-  h+='<div class="menu" style="margin-top:24px"><a href="#import">Von Letterboxd oder Goodreads importieren<span class="go">›</span></a>'+(isAdmin()?'<a href="#admin">Admin-Bereich<span class="go">›</span></a>':'')
+  h+='<div class="menu" style="margin-top:24px"><a href="#konto">Einstellungen: Passwort, E-Mail, Konto<span class="go">›</span></a><a href="#import">Von Letterboxd oder Goodreads importieren<span class="go">›</span></a>'+(isAdmin()?'<a href="#admin">Admin-Bereich<span class="go">›</span></a>':'')
     +'<button data-act="reload">Daten aktualisieren<span class="go">›</span></button><button data-act="logout">Abmelden<span class="go">›</span></button></div>'
     +'<p class="about">PlotPals · Testphase. Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Open Library.</p>';
   el.innerHTML=h;
@@ -1103,12 +1104,60 @@ function renderImport(el){
 document.addEventListener('change',async ev=>{
   const t=ev.target;
   if(t.id==='imp-pub'){IMP.pub=t.checked;return}
+  if(t.id==='k-wl'){try{await q(sb.from('profiles').update({share_watchlist:t.checked}).eq('id',myId()));S.me.share_watchlist=t.checked;toast('Gespeichert.')}catch(e){fail(e)}return}
   if(t.id!=='imp-lb'&&t.id!=='imp-gr')return;
   const err=$('#imp-err');if(err)err.textContent='Datei wird gelesen …';
   try{const files=await readFiles([...t.files]);IMP.src=t.id==='imp-lb'?'lb':'gr';IMP.items=IMP.src==='lb'?parseLetterboxd(files):parseGoodreads(files);
     if(!IMP.items.length)throw new Error('In der Datei wurden keine Titel gefunden.');render()}
   catch(e){IMP.items=null;if(err)err.textContent=e.message||String(e)}
 });
+
+/* ---------- Einstellungen / Konto ---------- */
+let delConfirm=false;
+function renderKonto(el){
+  const mail=(S.session&&S.session.user.email)||'';
+  let h='<h2 style="margin:4px 0 14px">Einstellungen</h2>';
+  if(S.recovery)h+='<div class="banner" style="background:#16314f;border-color:var(--accent);color:var(--fg)">Setze jetzt dein neues Passwort.</div>';
+  h+='<div class="recbox"><h3>Konto</h3><p class="hint" style="margin:0">Angemeldet als <b style="color:var(--fg)">'+esc(mail)+'</b><br>Benutzername: @'+esc(S.me.username)+'</p></div>';
+  h+='<div class="recbox"><h3>Passwort ändern</h3><form id="pwf" class="form" style="margin-top:4px"><label for="pw1">Neues Passwort</label><input id="pw1" type="password" autocomplete="new-password" minlength="8"><label for="pw2">Neues Passwort wiederholen</label><input id="pw2" type="password" autocomplete="new-password" minlength="8"><div class="err" id="pw-err" role="alert"></div><button class="btn" type="submit">Passwort speichern</button></form></div>';
+  h+='<div class="recbox"><h3>E-Mail ändern</h3><form id="mailf" class="form" style="margin-top:4px"><label for="nm1">Neue E-Mail</label><input id="nm1" type="email" autocomplete="email"><p class="hint">Du bekommst eine Bestätigungs-Mail. Erst nach dem Klick darauf gilt die neue Adresse.</p><div class="err" id="nm-err" role="alert"></div><button class="btn" type="submit">E-Mail ändern</button></form></div>';
+  h+='<div class="recbox"><h3>Privatsphäre</h3><label class="check"><input type="checkbox" id="k-wl"'+(S.me.share_watchlist?' checked':'')+'> Watchlist für Freunde sichtbar</label><p class="hint" style="margin-top:6px">Neue Einträge kannst du beim Speichern einzeln auf „nur für dich“ stellen.</p></div>';
+  h+='<div class="recbox" style="border-color:#5a2a2a"><h3>Konto löschen</h3><p class="hint">Löscht dein Konto mit allen Einträgen, Reviews, Kommentaren, Daumen und Freundschaften. Das kann nicht rückgängig gemacht werden.</p>'
+    +(delConfirm?'<form id="delf" class="form"><label for="del-word">Tippe LÖSCHEN zur Bestätigung</label><input id="del-word" autocomplete="off" autocapitalize="characters"><div class="err" id="del-err" role="alert"></div><div class="btnrow"><button class="btn danger" type="submit">Endgültig löschen</button><button class="btn ghost" type="button" data-act="delcancel">Abbrechen</button></div></form>'
+      :'<button class="btn danger" data-act="delstart" style="margin-top:6px">Konto löschen …</button>')+'</div>';
+  h+='<div class="menu" style="margin-top:18px"><button data-act="logout">Abmelden<span class="go">›</span></button></div>';
+  el.innerHTML=h;
+}
+async function changePassword(){
+  const a=$('#pw1').value,b=$('#pw2').value,err=$('#pw-err');err.textContent='';
+  if(a.length<8){err.textContent='Mindestens 8 Zeichen.';return}
+  if(a!==b){err.textContent='Die beiden Passwörter stimmen nicht überein.';return}
+  const {error}=await sb.auth.updateUser({password:a});
+  if(error){err.textContent=/different from the old/i.test(error.message)?'Das neue Passwort muss sich vom alten unterscheiden.':/reauthenticat/i.test(error.message)?'Bitte ab- und wieder anmelden und dann nochmals versuchen.':errText(error);return}
+  S.recovery=false;toast('Passwort geändert.');render();
+}
+async function changeEmail(){
+  const m=$('#nm1').value.trim(),err=$('#nm-err');err.textContent='';
+  if(!/^\S+@\S+\.\S+$/.test(m)){err.textContent='Bitte eine gültige E-Mail eingeben.';return}
+  const {error}=await sb.auth.updateUser({email:m},{emailRedirectTo:location.origin+location.pathname});
+  if(error){err.textContent=errText(error);return}
+  toast('Bestätigungs-Mail verschickt. Bitte Postfach prüfen.');$('#nm1').value='';
+}
+async function deleteAccount(){
+  const err=$('#del-err');
+  if($('#del-word').value.trim().toUpperCase()!=='LÖSCHEN'){err.textContent='Bitte genau LÖSCHEN eintippen.';return}
+  const {error}=await sb.rpc('delete_my_account');
+  if(error){err.textContent=/function|not find|does not exist/i.test(error.message||'')?'Löschen ist noch nicht eingerichtet. Bitte melde dich beim Admin.':errText(error);return}
+  delConfirm=false;try{localStorage.removeItem('pp-quotes')}catch(e){}
+  await sb.auth.signOut();toast('Dein Konto wurde gelöscht.');
+}
+async function sendReset(){
+  const mail=$('#a-mail').value.trim(),err=$('#a-err');
+  if(!/^\S+@\S+\.\S+$/.test(mail)){err.textContent='Bitte zuerst oben deine E-Mail eingeben.';return}
+  const {error}=await sb.auth.resetPasswordForEmail(mail,{redirectTo:location.origin+location.pathname});
+  if(error){err.textContent=errText(error);return}
+  err.style.color='var(--fg)';err.textContent='Falls ein Konto existiert, ist eine Mail zum Zurücksetzen unterwegs. Bitte auch den Spam-Ordner prüfen.';
+}
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click',async ev=>{
@@ -1123,6 +1172,9 @@ document.addEventListener('click',async ev=>{
   const a=ev.target.closest('[data-act]');if(!a)return;
   const act=a.dataset.act;
   if(act==='admretry')loadAdmin();
+  else if(act==='forgot')sendReset();
+  else if(act==='delstart'){delConfirm=true;render()}
+  else if(act==='delcancel'){delConfirm=false;render()}
   else if(act==='impgo'){if(isBanned())return toast('Dein Konto ist gesperrt.');const pr=runImport();render();await pr}
   else if(act==='impreset'){IMP.items=null;IMP.result=null;render()}
   else if(act==='authswitch'){authMode=authMode==='reg'?'login':'reg';render()}
@@ -1165,6 +1217,9 @@ document.addEventListener('submit',async ev=>{
   else if(f.id==='searchf'){clearTimeout(searchT);runSearch()}
   else if(f.id==='userf')searchUsers();
   else if(f.id==='proff')saveProfile();
+  else if(f.id==='pwf')changePassword();
+  else if(f.id==='mailf')changeEmail();
+  else if(f.id==='delf')deleteAccount();
   else if(f.id==='repf')sendReport(f);
   else if(f.classList.contains('cform')){
     const i=f.querySelector('input'),body=i.value.trim(),eid=f.dataset.e;if(!body)return;
@@ -1219,6 +1274,7 @@ async function init(){
   const {data}=await sb.auth.getSession();S.session=data.session;
   if(S.session)await boot();else render();
   sb.auth.onAuthStateChange((evt,session)=>{
+    if(evt==='PASSWORD_RECOVERY'){S.recovery=true;setTimeout(()=>{location.hash='#konto';render()},300)}
     const was=S.session&&S.session.user.id,now=session&&session.user.id;
     S.session=session;
     if(was!==now){S.me=null;S.loaded=false;S.profiles.clear();S.mine=[];S.feed=[];S.friends=[];S.incoming=[];S.outgoing=[];S.recs=[];closeSheet();
