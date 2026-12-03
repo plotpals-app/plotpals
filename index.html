@@ -700,7 +700,7 @@ function renderBib(el){
   const wl=S.mine.filter(e=>e.status==='watchlist').length;
   el.innerHTML='<div class="seg">'+[['log','Mein Logbuch'],['watchlist','Watchlist'+(wl?' · '+wl:'')]].map(b=>'<button data-bw="'+b[0]+'" aria-pressed="'+(S.bw===b[0])+'">'+b[1]+'</button>').join('')+'</div>'
     +'<div class="chips">'+[['all','Alle']].concat(ORDER.map(t=>[t,TYPES[t].label])).map(c=>'<button class="chipb" data-bt="'+c[0]+'" aria-pressed="'+(S.bt===c[0])+'" aria-label="'+c[1]+'">'+(c[0]==='all'?'Alle':icon(c[0])+'<span>'+c[1]+'</span>')+'</button>').join('')+'</div>'
-    +'<input type="search" id="q" placeholder="Titel oder Person suchen" value="'+esc(S.q)+'" aria-label="In der Bibliothek suchen"><div id="rows"></div>';
+    +'<input type="search" id="q" placeholder="In deiner Bibliothek suchen" value="'+esc(S.q)+'" aria-label="In deiner Bibliothek suchen"><div id="rows"></div>';
   paintRows();
 }
 function rowHTML(e){
@@ -713,7 +713,7 @@ function paintRows(){
   const term=S.q.trim().toLowerCase(),wl=S.bw==='watchlist';
   let l=S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&(e.status==='watchlist')===wl&&(S.bt==='all'||w.type===S.bt)&&(!term||(w.title+' '+(w.creator||'')).toLowerCase().includes(term))});
   box.innerHTML=l.length?'<ul class="list" style="border-top:0">'+l.map(e=>'<li>'+rowHTML(e)+'</li>').join('')+'</ul>'
-    :'<div class="empty">'+(term?'Keine Treffer.':wl?'Deine Watchlist ist leer. Tippe auf das Plus, um etwas vorzumerken.':'Hier ist noch nichts. Tippe unten auf das Plus.')+'</div>';
+    :'<div class="empty">'+(term?'Nicht in deiner Bibliothek.<br><button class="btn" style="margin-top:12px" data-act="addsearch">+ Neu hinzufügen: „'+esc(S.q.trim())+'“</button>':wl?'Deine Watchlist ist leer. Tippe auf das Plus, um etwas vorzumerken.':'Hier ist noch nichts. Tippe unten auf das Plus.')+'</div>';
 }
 /* ---------- Hinzufügen: Suche ---------- */
 let addType='film',lastHits=[],searchT=0;
@@ -969,6 +969,7 @@ document.addEventListener('click',async ev=>{
   if(act==='authswitch'){authMode=authMode==='reg'?'login':'reg';render()}
   else if(act==='logout'){await sb.auth.signOut();}
   else if(act==='add'){if(isBanned())return toast('Dein Konto ist gesperrt.');openAdd()}
+  else if(act==='addsearch'){if(isBanned())return toast('Dein Konto ist gesperrt.');if(S.bt!=='all')addType=S.bt;openAdd();const i=$('#sq');if(i){i.value=S.q.trim();runSearch()}}
   else if(act==='close')closeSheet();
   else if(act==='manual'){openEntry({type:addType,source:'manual',source_id:'',title:(($('#sq')||{}).value||'').trim(),year:null,creator:''})}
   else if(act==='edit'){const e=S.mine.find(x=>x.id===a.dataset.e);if(e)openEntry(S.works.get(e.work_id),e)}
