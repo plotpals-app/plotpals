@@ -356,6 +356,8 @@ details.season summary{cursor:pointer;display:flex;justify-content:space-between
 .about{color:var(--muted);font-size:.8rem;margin:28px 0 0;line-height:1.5}
 .recbox{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 14px}
 .recbox h3{margin:0 0 8px;font-size:1rem}
+.mp{isolation:isolate;overflow:hidden}.mpimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.42;z-index:-1}
+.who{background:none;border:0;padding:0;color:var(--fg);font:inherit;font-weight:600;cursor:pointer}
 .sheet label.check,.form label.check{display:flex;gap:10px;align-items:center;margin-top:14px}
 .check input{width:20px;height:20px;flex:none}
 img.broken{visibility:hidden}
@@ -511,7 +513,7 @@ async function loadAll(){
   await loadMe();
   if(!S.me||!S.me.username)return;
   await loadFriends();
-  await Promise.all([loadMine(),loadRecs(),loadNotice()]);
+  await Promise.all([loadMine(),loadRecs(),loadNotice(),loadFriendAct()]);
   await loadFeed();
   S.loaded=true;
   sb.rpc('touch_last_seen').then(()=>{},()=>{});
@@ -814,14 +816,6 @@ function closeSheet(){const o=$('#overlay');o.classList.remove('open');o.setAttr
 /* ---------- Freunde ---------- */
 let userHits=[];
 function personRow(id,btns){const p=S.profiles.get(id)||{};return '<li>'+av(id)+'<span class="main"><button class="who" data-act="person" data-u="'+esc(id)+'">'+esc(p.display_name||p.username||'')+'</button><br><span class="meta">@'+esc(p.username||'')+'</span></span><span class="btnrow">'+btns+'</span></li>'}
-function renderFriends(el){
-  let h='<form id="userf" class="searchbox"><input id="uq" type="search" autocapitalize="none" autocomplete="off" placeholder="Benutzername suchen, z. B. kino_michi" aria-label="Freunde suchen"></form><div id="uhits"></div>';
-  if(S.incoming.length)h+='<h3 class="shareh">Anfragen an dich</h3><ul class="ulist">'+S.incoming.map(id=>personRow(id,'<button class="btn small" data-act="faccept" data-u="'+esc(id)+'">Annehmen</button><button class="btn ghost small" data-act="fremove" data-u="'+esc(id)+'">Ablehnen</button>')).join('')+'</ul>';
-  h+='<h3 class="shareh">Deine Freunde'+(S.friends.length?' · '+S.friends.length:'')+'</h3>';
-  h+=S.friends.length?'<ul class="ulist">'+S.friends.map(id=>personRow(id,'')).join('')+'</ul>':'<p class="empty">Noch keine Freunde. Suche oben nach dem Benutzernamen deiner Freunde. Deiner ist <b>@'+esc(S.me.username)+'</b>.</p>';
-  if(S.outgoing.length)h+='<h3 class="shareh">Gesendete Anfragen</h3><ul class="ulist">'+S.outgoing.map(id=>personRow(id,'<button class="btn ghost small" data-act="fremove" data-u="'+esc(id)+'">Zurückziehen</button>')).join('')+'</ul>';
-  el.innerHTML=h;
-}
 async function searchUsers(){
   const term=($('#uq')||{}).value.trim().toLowerCase().replace(/^@/,''),box=$('#uhits');if(!box)return;
   if(term.length<2){box.innerHTML='';return}
@@ -846,7 +840,7 @@ async function friendAct(act,id){
       if(error&&error.code!=='23505')throw error;toast('Anfrage gesendet.');
     }else if(act==='faccept'){await q(sb.from('friendships').update({status:'accepted'}).eq('requester',id).eq('addressee',myId()));toast('Ihr seid jetzt befreundet!')}
     else if(act==='fremove'){const me=myId();await q(sb.from('friendships').delete().or('and(requester.eq.'+me+',addressee.eq.'+id+'),and(requester.eq.'+id+',addressee.eq.'+me+')'))}
-    await loadFriends();await loadFeed();
+    await loadFriends();await Promise.all([loadFeed(),loadFriendAct()]);
     render();if($('#uq')&&$('#uq').value)searchUsers();
   }catch(e){fail(e)}
 }
@@ -1157,6 +1151,80 @@ async function sendReset(){
   const {error}=await sb.auth.resetPasswordForEmail(mail,{redirectTo:location.origin+location.pathname});
   if(error){err.textContent=errText(error);return}
   err.style.color='var(--fg)';err.textContent='Falls ein Konto existiert, ist eine Mail zum Zurücksetzen unterwegs. Bitte auch den Spam-Ordner prüfen.';
+}
+
+/* ---------- Freunde: Übersicht im eigenen Stil (Aktivität, beliebt, gemeinsam vorgemerkt) ---------- */
+const DOING_ACT={doing:{serie:'schaut gerade',buch:'liest gerade',game:'zockt gerade',film:'schaut gerade'},done:{film:'hat gesehen:',serie:'hat gesehen:',buch:'hat gelesen:',game:'hat durchgespielt:'}};
+const WANT_VERB={serie:'sehen',buch:'lesen',game:'spielen',film:'sehen'};
+function avs(ids){return '<span class="avs">'+ids.slice(0,3).map(id=>av(id,true)).join('')+'</span>'}
+function mposter(w,top){
+  const T=TYPES[w.type]||TYPES.film,img=safeImg(w.cover_url);
+  return '<span class="mp" style="--c:'+T.color+'">'+(img?'<img class="mpimg" src="'+esc(img)+'" alt="" loading="lazy">':'')+'<span class="mpico">'+icon(w.type)+'</span>'+(top||'<span class="mptype">'+icon(w.type)+'</span>')
+    +'<span class="mptitle">'+esc(w.title)+'</span><span class="perf" aria-hidden="true"></span><span class="mpfoot">'+esc(T.one+(w.year?' · '+w.year:''))+'</span></span>';
+}
+async function loadFriendAct(){
+  if(!S.friends.length){S.fact=[];return}
+  const base=()=>sb.from('entries').select('*').in('user_id',S.friends).order('updated_at',{ascending:false}).limit(300);
+  let r=S.noImportCol?{error:{message:'imported'}}:await base().eq('imported',false);
+  if(r.error&&/imported/.test(r.error.message||'')){S.noImportCol=true;r=await base()}
+  if(r.error)throw r.error;
+  S.fact=r.data;await ensureWorks(S.fact.map(e=>e.work_id));
+}
+function demoAct(){
+  const n=Date.now(),H=36e5,mk=(id,u,type,title,year,status,h)=>({id,user_id:u,status,updated_at:new Date(n-h*H).toISOString(),_w:{type,title,year,id:'w'+id}});
+  S.profiles.set('__demo_mia',{id:'__demo_mia',display_name:'Mia',username:'mia'});S.profiles.set('__demo_jonas',{id:'__demo_jonas',display_name:'Jonas',username:'jonas'});
+  return [mk('d1','__demo_mia','serie','Severance',2022,'doing',2),mk('d4','__demo_jonas','game','Hades II',2025,'doing',5),mk('d2','__demo_mia','buch','Der Marsianer',2011,'done',26),
+    mk('d5','__demo_jonas','serie','Severance',2022,'done',30),mk('d3','__demo_mia','film','Dune: Part Two',2024,'watchlist',50),mk('d6','__demo_jonas','buch','Solaris',1961,'watchlist',70)];
+}
+function overviewHTML(){
+  const demo=!S.friends.length,list=demo?demoAct():(S.fact||[]);
+  const W=e=>e._w||S.works.get(e.work_id);
+  const now=Date.now(),recent=14*864e5;
+  const act=list.filter(e=>W(e)).slice(0,12);
+  const hot={};
+  list.forEach(e=>{const w=W(e);if(!w||now-new Date(e.updated_at).getTime()>recent)return;const k=w.id;hot[k]=hot[k]||{w,ids:[],t:0};if(!hot[k].ids.includes(e.user_id))hot[k].ids.push(e.user_id);hot[k].t=Math.max(hot[k].t,new Date(e.updated_at).getTime())});
+  const hotL=Object.values(hot).sort((a,b)=>b.ids.length-a.ids.length||b.t-a.t).slice(0,10);
+  const myWl=new Set(S.mine.filter(e=>e.status==='watchlist').map(e=>e.work_id)),mineIds=new Set(S.mine.map(e=>e.work_id));
+  const both={};list.filter(e=>e.status==='watchlist'&&(demo||myWl.has(e.work_id))).forEach(e=>{const w=W(e);if(!w)return;both[w.id]=both[w.id]||{w,ids:[]};if(!both[w.id].ids.includes(e.user_id))both[w.id].ids.push(e.user_id)});
+  const bothL=Object.values(both).sort((a,b)=>b.ids.length-a.ids.length);
+  const wlFriends=list.some(e=>e.status==='watchlist');
+  let h=demo?'<p class="demo-note">So sieht es aus, sobald du Freunde hast. Mia und Jonas sind nur Beispiele.</p>':'';
+  h+='<section class="lane"><h2 class="rh">Was deine Freunde machen</h2>';
+  h+=act.length?'<div class="hs">'+act.map(e=>{const w=W(e),wl=e.status==='watchlist';
+      const tag=wl?icon('bookmark')+'Vorgemerkt':e.status==='doing'?'<span class="live"></span>Gerade dran':icon('check')+'Abgeschlossen';
+      const verb=wl?'will '+WANT_VERB[w.type]+':':(DOING_ACT[e.status]||DOING_ACT.done)[w.type];
+      return '<button class="acard" data-act="person" data-u="'+esc(e.user_id)+'">'+mposter(w,'<span class="tag">'+tag+'</span><span class="tag r">'+ago(e.updated_at)+'</span>')
+        +'<span class="abody">'+av(e.user_id)+'<span><b>'+esc(nm(e.user_id))+'</b> '+verb+' <b>'+esc(w.title)+'</b></span></span></button>'}).join('')+'</div>'
+    :'<p class="muted pad">Noch keine Aktivität. Sobald Freunde etwas beginnen, beenden oder vormerken, steht es hier.</p>';
+  h+='</section><section class="lane"><h2 class="rh">Beliebt im Freundeskreis</h2>';
+  h+=hotL.length?'<div class="hs">'+hotL.map(o=>{const have=!demo&&mineIds.has(o.w.id);
+      return '<div class="pcard">'+mposter(o.w)+(have?'<span class="pmark on" title="Schon in deinem Logbuch">'+icon('check')+'</span>':'<button class="pmark" data-act="wladd" data-w="'+esc(o.w.id)+'" aria-label="'+esc(o.w.title)+' auf meine Watchlist">'+icon('plus')+'</button>')
+        +'<span class="pmeta">'+avs(o.ids)+'<span class="meta">'+(o.ids.length>1?o.ids.length+' Freunde':esc(nm(o.ids[0])))+'</span></span></div>'}).join('')+'</div>'
+    :'<p class="muted pad">In den letzten zwei Wochen war es ruhig.</p>';
+  h+='</section><section class="lane"><h2 class="rh">Gemeinsam vorgemerkt</h2>';
+  h+=bothL.length?'<div class="hs">'+bothL.slice(0,10).map(o=>'<div class="pcard">'+mposter(o.w)+'<span class="pmeta">'+avs([myId()].concat(o.ids))+'<span class="meta">Du + '+esc(o.ids.length>1?o.ids.length+' Freunde':nm(o.ids[0]))+'</span></span></div>').join('')+'</div>'
+    :'<p class="muted pad">'+(wlFriends?'Noch keine Überschneidung mit deiner Watchlist.':'Sobald Freunde ihre Watchlist teilen, siehst du hier, was ihr beide vorhabt.')+'</p>';
+  h+='</section>';
+  return demo?'<div class="demo">'+h.replace(/data-act="[^"]*"/g,'disabled')+'</div>':h;
+}
+function renderFriends(el){
+  let h='';
+  if(S.incoming.length||S.recs.length){
+    h+='<section><h2>Für dich</h2><div class="cards">';
+    S.incoming.forEach(id=>{h+='<div class="card">'+av(id)+'<div class="main"><button class="who" data-act="person" data-u="'+esc(id)+'">'+esc(nm(id))+'</button> möchte mit dir befreundet sein.<div class="btnrow" style="margin-top:8px"><button class="btn small" data-act="faccept" data-u="'+esc(id)+'">Annehmen</button><button class="btn ghost small" data-act="fremove" data-u="'+esc(id)+'">Ablehnen</button></div></div></div>'});
+    S.recs.forEach(r=>{const w=S.works.get(r.work_id);if(!w)return;const T=TYPES[w.type],have=S.mine.some(e=>e.work_id===w.id);
+      h+='<div class="card">'+av(r.from_user)+'<div class="main"><span class="meta"><b style="color:var(--fg)">'+esc(nm(r.from_user))+'</b> empfiehlt dir · '+ago(r.created_at)+'</span><br><span class="dot" style="background:'+T.color+';margin-right:6px"></span><span class="ttl">'+esc(w.title)+'</span> <span class="meta">'+esc([T.one,w.year].filter(Boolean).join(' · '))+'</span>'
+        +(r.note?'<p class="rtext">„'+esc(r.note)+'“</p>':'')+'<div class="btnrow" style="margin-top:8px">'+(have?'':'<button class="btn small" data-act="recadd" data-r="'+esc(r.id)+'">Auf Watchlist</button>')+'<button class="btn ghost small" data-act="rechide" data-r="'+esc(r.id)+'">'+(have?'Erledigt':'Ausblenden')+'</button></div></div></div>'});
+    h+='</div></section>';
+  }
+  h+=overviewHTML();
+  h+='<section class="block"><h2>Leute</h2><form id="userf" class="searchbox"><input id="uq" type="search" autocapitalize="none" autocomplete="off" placeholder="Benutzername suchen, z. B. kino_michi" aria-label="Freunde suchen"></form><div id="uhits"></div>';
+  const people=S.friends.concat(S.outgoing);
+  h+=people.length?'<div class="cards" style="margin-top:10px">'+people.map(id=>{const p=S.profiles.get(id)||{};return '<div class="card">'+av(id)+'<div class="main"><button class="who" data-act="person" data-u="'+esc(id)+'">'+esc(p.display_name||p.username||'')+'</button><br><span class="meta">@'+esc(p.username||'')+'</span></div>'+(S.outgoing.includes(id)?'<button class="btn ghost small" data-act="fremove" data-u="'+esc(id)+'">Zurückziehen</button>':'<span class="chip">Freund</span>')+'</div>'}).join('')+'</div>'
+    :'<p class="muted" style="max-width:62ch;margin-top:10px">Noch keine Freunde. Suche oben nach dem Benutzernamen deiner Freunde. Deiner ist <b>@'+esc(S.me.username)+'</b>.</p>';
+  h+='</section><section class="block"><h2>Was du teilst</h2><div class="menu"><label class="check" style="justify-content:space-between;padding:14px 4px"><span>Meine Watchlist mit Freunden teilen<br><span class="meta" style="font-weight:400">Damit seht ihr gemeinsam Vorgemerktes</span></span><input type="checkbox" id="k-wl"'+(S.me.share_watchlist?' checked':'')+'></label>'
+    +'<button data-act="person" data-u="'+esc(myId())+'">Mein Profil, wie Freunde es sehen<span class="go">›</span></button></div></section>';
+  el.innerHTML=h;
 }
 
 /* ---------- Ereignisse ---------- */
