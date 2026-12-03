@@ -493,7 +493,10 @@ async function loadSocial(entries){
 }
 async function loadFeed(){
   const who=[myId()].concat(S.friends);
-  S.feed=await q(sb.from('entries').select('*').in('user_id',who).neq('status','watchlist').order('updated_at',{ascending:false}).limit(60));
+  const base=()=>sb.from('entries').select('*').in('user_id',who).neq('status','watchlist').order('updated_at',{ascending:false}).limit(60);
+  let r=S.noImportCol?{error:{message:'imported'}}:await base().eq('imported',false);
+  if(r.error&&/imported/.test(r.error.message||'')){S.noImportCol=true;r=await base()}
+  if(r.error)throw r.error;S.feed=r.data;
   await Promise.all([ensureWorks(S.feed.map(e=>e.work_id)),ensureProfiles(S.feed.map(e=>e.user_id)),loadSocial(S.feed)]);
 }
 async function loadRecs(){
@@ -570,7 +573,7 @@ async function searchBooks(term){
 }
 
 /* ---------- Oberfläche: Rahmen und Navigation ---------- */
-const VIEWS=['start','bib','freunde','ich','admin','profil'];
+const VIEWS=['start','bib','freunde','ich','admin','profil','import'];
 function route(){
   let h=location.hash.slice(1);
   const v=VIEWS.includes(h)?h:'start';
@@ -588,10 +591,10 @@ function render(){
   const v=S.view;
   if(v==='admin'&&!isAdmin()){location.hash='#ich';return}
   if(v==='bib')renderBib(el);else if(v==='freunde')renderFriends(el);else if(v==='ich')renderMe(el);
-  else if(v==='admin')renderAdmin(el);else if(v==='profil')renderPerson(el);else renderStart(el);
+  else if(v==='admin')renderAdmin(el);else if(v==='import')renderImport(el);else if(v==='profil')renderPerson(el);else renderStart(el);
 }
 function renderTabs(){
-  const cur=S.view==='admin'?'ich':S.view==='profil'?'freunde':S.view;
+  const cur=(S.view==='admin'||S.view==='import')?'ich':S.view==='profil'?'freunde':S.view;
   const badge=S.incoming.length+S.recs.length;
   const a=(h,ic,l,b)=>'<a href="#'+h+'" aria-label="'+l+'" title="'+l+'"'+(h===cur?' aria-current="page"':'')+'>'+icon(ic)+(b?'<span class="badge">'+b+'</span>':'')+'<span class="nl">'+l+'</span></a>';
   $('#bnav').innerHTML=a('start','start','Start')+a('bib','bib','Bibliothek')
@@ -879,7 +882,7 @@ function renderMe(el){
     +'<label for="p-bio">Über mich</label><textarea id="p-bio" maxlength="300" style="min-height:70px">'+esc(me.bio)+'</textarea>'
     +'<label class="check" style="font-weight:500"><input type="checkbox" id="p-wl"'+(me.share_watchlist?' checked':'')+'> Watchlist für Freunde sichtbar</label>'
     +'<button class="btn" type="submit">Profil speichern</button></form>';
-  h+='<div class="menu" style="margin-top:24px">'+(isAdmin()?'<a href="#admin">Admin-Bereich<span class="go">›</span></a>':'')
+  h+='<div class="menu" style="margin-top:24px"><a href="#import">Von Letterboxd oder Goodreads importieren<span class="go">›</span></a>'+(isAdmin()?'<a href="#admin">Admin-Bereich<span class="go">›</span></a>':'')
     +'<button data-act="reload">Daten aktualisieren<span class="go">›</span></button><button data-act="logout">Abmelden<span class="go">›</span></button></div>'
     +'<p class="about">PlotPals · Testphase. Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Open Library.</p>';
   el.innerHTML=h;
@@ -954,6 +957,159 @@ async function adminAct(a,id,btn){
   }catch(e){fail(e)}
   render();
 }
+/* ---------- Import von Letterboxd und Goodreads ---------- */
+const IMP={items:null,src:null,running:false,result:null,pub:true};
+function csvParse(text){
+  text=text.replace(/^﻿/,'');const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;
+    else if(c===','){row.push(f);f=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}
+    else f+=c}
+  if(f!==''||row.length){row.push(f);rows.push(row)}
+  const head=(rows.shift()||[]).map(h=>h.trim());
+  return rows.filter(r=>r.some(x=>x.trim())).map(r=>{const o={};head.forEach((h,k)=>o[h]=(r[k]||'').trim());return o});
+}
+const isoDate=s=>{const m=String(s||'').match(/(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);return m?m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0'):null};
+const cleanHtml=s=>String(s||'').replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").trim();
+const halfStar=v=>{const n=parseFloat(v);return n>0?Math.min(5,Math.max(.5,Math.round(n*2)/2)):0};
+async function readFiles(files){
+  const out={};
+  for(const f of files){
+    if(/\.zip$/i.test(f.name)){
+      if(!window.JSZip)await new Promise((res,rej)=>{const s=document.createElement('script');s.src='jszip.min.js';s.onload=res;s.onerror=()=>rej(new Error('ZIP-Werkzeug konnte nicht geladen werden.'));document.head.appendChild(s)});
+      const z=await JSZip.loadAsync(f);
+      for(const name of Object.keys(z.files)){const base=name.split('/').pop().toLowerCase();
+        if(!z.files[name].dir&&/^(watched|ratings|reviews|diary|watchlist)\.csv$/.test(base)&&!name.includes('deleted/')&&!name.includes('orphaned/'))out[base]=await z.files[name].async('string')}
+    }else out[f.name.toLowerCase()]=await f.text();
+  }
+  return out;
+}
+function parseLetterboxd(files){
+  const map=new Map();
+  const get=r=>{const k=(r['Name']||'').toLowerCase()+'|'+(r['Year']||'');if(!map.has(k))map.set(k,{type:'film',title:r['Name'],year:+r['Year']||null,status:null,rating:0,review:'',finished_on:null,_rt:'',_ft:''});return map.get(k)};
+  const kind=(name,rows)=>{const h=rows[0]?Object.keys(rows[0]):[];
+    if(/watchlist/.test(name))return'watchlist';if(h.includes('Review'))return'reviews';if(h.includes('Rewatch'))return'diary';if(h.includes('Rating'))return'ratings';return'watched'};
+  const sets=Object.entries(files).map(([n,t])=>{const rows=csvParse(t);return[kind(n,rows),rows]}).filter(([,r])=>r.length&&('Name' in r[0]));
+  if(!sets.length)throw new Error('Keine Letterboxd-Daten gefunden. Bitte die ZIP-Datei aus dem Letterboxd-Export wählen.');
+  const order={watched:0,diary:1,ratings:2,reviews:3,watchlist:4};sets.sort((a,b)=>order[a[0]]-order[b[0]]);
+  for(const [k,rows] of sets)for(const r of rows){
+    if(!r['Name'])continue;
+    if(k==='watchlist'){const it=get(r);if(!it.status)it.status='watchlist';continue}
+    const it=get(r);it.status='done';
+    const d=isoDate(r['Watched Date']||r['Date']);if(d&&(!it._ft||d>it._ft)){it._ft=d;it.finished_on=d}
+    if(r['Rating'])it.rating=halfStar(r['Rating']);
+    if(k==='reviews'&&r['Review']){const rd=r['Date']||'';if(!it._rt||rd>=it._rt){it._rt=rd;it.review=cleanHtml(r['Review'])}}
+  }
+  return [...map.values()].filter(x=>x.status&&x.title);
+}
+function parseGoodreads(files){
+  const t=Object.values(files)[0];const rows=csvParse(t||'');
+  if(!rows.length||!('Exclusive Shelf' in rows[0]))throw new Error('Keine Goodreads-Daten gefunden. Bitte die CSV-Datei aus „Export Library“ wählen.');
+  return rows.filter(r=>r['Title']).map(r=>{
+    const shelf=r['Exclusive Shelf'],rating=+r['My Rating']||0,dr=isoDate(r['Date Read']);
+    const status=shelf==='read'?'done':shelf==='currently-reading'?'doing':shelf==='to-read'?'watchlist':(rating||dr?'done':'watchlist');
+    const isbn=(r['ISBN13']||r['ISBN']||'').replace(/[^0-9X]/gi,'');
+    return {type:'buch',title:r['Title'].replace(/\s*\([^)]*#\d+[^)]*\)\s*$/,''),fullTitle:r['Title'],creator:r['Author']||'',year:+(r['Original Publication Year']||r['Year Published'])||null,isbn,status,rating:rating>0?rating:0,review:cleanHtml(r['My Review']),finished_on:dr};
+  });
+}
+async function matchFilm(it){
+  const q=async(withYear)=>{const r=await fetch('https://api.themoviedb.org/3/search/movie?language=de-DE&include_adult=false&api_key='+encodeURIComponent(CFG.tmdb)+'&query='+encodeURIComponent(it.title)+(withYear&&it.year?'&primary_release_year='+it.year:''));
+    if(r.status===429){await new Promise(s=>setTimeout(s,1500));return q(withYear)}if(!r.ok)throw new Error('TMDB '+r.status);return (await r.json()).results||[]};
+  let res=await q(true);if(!res.length&&it.year)res=await q(false);
+  const x=res[0];if(!x)return null;
+  return {type:'film',source:'tmdb',source_id:String(x.id),title:x.title||it.title,year:+(String(x.release_date||'').slice(0,4))||it.year,creator:'',cover_url:x.poster_path?'https://image.tmdb.org/t/p/w342'+x.poster_path:''};
+}
+async function matchBook(it){
+  const ask=async url=>{const r=await fetch(url);if(!r.ok)throw new Error('Open Library '+r.status);return (await r.json()).docs||[]};
+  const F='&limit=1&fields=key,title,author_name,first_publish_year,cover_i';
+  let d=[];
+  if(it.isbn)d=await ask('https://openlibrary.org/search.json?isbn='+encodeURIComponent(it.isbn)+F);
+  if(!d.length)d=await ask('https://openlibrary.org/search.json?title='+encodeURIComponent(it.title)+(it.creator?'&author='+encodeURIComponent(it.creator):'')+F);
+  const x=d[0];if(!x||!x.key)return null;
+  return {type:'buch',source:'openlibrary',source_id:String(x.key).replace('/works/',''),title:x.title||it.title,year:x.first_publish_year||it.year,creator:(x.author_name||[]).slice(0,2).join(', ')||it.creator,cover_url:x.cover_i?'https://covers.openlibrary.org/b/id/'+x.cover_i+'-M.jpg':''};
+}
+const manualWork=it=>({type:it.type,source:'manual',source_id:(it.title.toLowerCase().replace(/\s+/g,' ').slice(0,80)+'|'+(it.year||'')).slice(0,100),title:it.title,year:it.year,creator:it.creator||'',cover_url:''});
+async function pool(list,n,fn){let i=0;await Promise.all(Array.from({length:n},async()=>{while(i<list.length){const k=i++;await fn(list[k],k)}}))}
+async function ensureWorksBulk(ws){
+  const key=w=>w.type+'|'+w.source+'|'+w.source_id,out=new Map(),groups={};
+  ws.forEach(w=>{(groups[w.type+'|'+w.source]=groups[w.type+'|'+w.source]||[]).push(w)});
+  for(const g of Object.values(groups)){
+    const ids=uniq(g.map(w=>String(w.source_id)));
+    const found=await q(sb.from('works').select('*').eq('type',g[0].type).eq('source',g[0].source).in('source_id',ids));
+    found.forEach(w=>{S.works.set(w.id,w);out.set(key(w),w)});
+    const seen=new Set(),missing=g.filter(w=>{const k=key(w);if(out.has(k)||seen.has(k))return false;seen.add(k);return true}).map(w=>({type:w.type,source:w.source,source_id:String(w.source_id).slice(0,100),title:String(w.title).slice(0,300),year:w.year&&w.year>=1000&&w.year<=2100?+w.year:null,creator:w.creator?String(w.creator).slice(0,200):null,cover_url:safeImg(w.cover_url)||null}));
+    if(missing.length){
+      const {data,error}=await sb.from('works').insert(missing).select('*');
+      if(error){for(const m of missing){try{const w=await ensureWork(m);out.set(key(w),w)}catch(e){}}}
+      else data.forEach(w=>{S.works.set(w.id,w);out.set(key(w),w)});
+    }
+  }
+  return k=>out.get(k);
+}
+async function insertEntries(rows){
+  let {error}=await sb.from('entries').insert(rows.map(r=>Object.assign({imported:true},r)));
+  if(error&&/imported/.test(error.message||''))({error}=await sb.from('entries').insert(rows));
+  if(error){let ok=0;for(const r of rows){const e2=(await sb.from('entries').insert(r)).error;if(!e2)ok++}return ok}
+  return rows.length;
+}
+async function runImport(){
+  if(IMP.running||!IMP.items)return;IMP.running=true;
+  const items=IMP.items,res={done:0,skipped:0,manual:[],failed:0,total:items.length};IMP.result=null;
+  const have=new Set(S.mine.map(e=>e.work_id));
+  const prog=(n,txt)=>{const b=$('#imp-bar'),t=$('#imp-txt');if(b)b.style.width=Math.round(n/items.length*100)+'%';if(t)t.textContent=txt};
+  try{
+    for(let c=0;c<items.length;c+=40){
+      const chunk=items.slice(c,c+40);
+      await pool(chunk,chunk[0].type==='buch'?2:4,async it=>{try{it._w=(it.type==='film'?await matchFilm(it):await matchBook(it))||null}catch(e){it._w=null}if(!it._w){it._w=manualWork(it);res.manual.push(it.fullTitle||it.title)}});
+      const look=await ensureWorksBulk(chunk.map(it=>it._w));
+      const rows=[],seen=new Set();
+      for(const it of chunk){const w=look(it._w.type+'|'+it._w.source+'|'+it._w.source_id);
+        if(!w){res.failed++;continue}
+        if(have.has(w.id)||seen.has(w.id)){res.skipped++;continue}
+        seen.add(w.id);have.add(w.id);
+        rows.push({work_id:w.id,status:it.status,rating:it.rating>0?it.rating:null,review:it.review?it.review.slice(0,6000):null,finished_on:it.finished_on||null,is_public:IMP.pub});
+      }
+      if(rows.length){const ok=await insertEntries(rows);res.done+=ok;res.failed+=rows.length-ok}
+      prog(Math.min(c+40,items.length),'Importiert: '+Math.min(c+40,items.length)+' von '+items.length);
+    }
+  }catch(e){toast(errText(e))}
+  IMP.running=false;IMP.items=null;IMP.result=res;
+  try{await Promise.all([loadMine(),loadFeed()])}catch(e){}
+  if(S.view==='import')render();
+}
+function renderImport(el){
+  let h='<h2 style="margin:4px 0 6px">Daten importieren</h2><p class="hint">Hol deine Geschichte von Letterboxd und Goodreads zu PlotPals. Titel, die du schon hast, werden übersprungen.</p>';
+  if(IMP.running)h+='<div class="recbox" style="margin-top:14px"><b id="imp-txt">Import läuft …</b><div class="pbar" style="margin-top:10px"><i id="imp-bar" style="width:0%;background:var(--accent)"></i></div><p class="hint" style="margin-top:8px">Bitte die App offen lassen. Bei vielen Titeln dauert es ein paar Minuten.</p></div>';
+  else if(IMP.result){const r=IMP.result;
+    h+='<div class="recbox" style="margin-top:14px"><h3>Fertig! ✓</h3><p style="margin:0">'+r.done+' Titel importiert'+(r.skipped?', '+r.skipped+' waren schon da':'')+(r.failed?', '+r.failed+' fehlgeschlagen':'')+'.</p>'
+      +(r.manual.length?'<p class="hint" style="margin-top:8px">'+r.manual.length+' Titel ohne Treffer in der Datenbank. Sie wurden trotzdem eingetragen, aber ohne Cover:</p><ul style="margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:.9rem">'+r.manual.slice(0,40).map(t=>'<li>'+esc(t)+'</li>').join('')+(r.manual.length>40?'<li>… und '+(r.manual.length-40)+' weitere</li>':'')+'</ul>':'')
+      +'<div class="btnrow" style="margin-top:12px"><a class="btn" href="#bib" style="text-decoration:none">Zur Bibliothek</a><button class="btn ghost" data-act="impreset">Weitere Datei</button></div></div>';}
+  else if(IMP.items){const it=IMP.items,c=s=>it.filter(x=>x.status===s).length;
+    h+='<div class="recbox" style="margin-top:14px"><h3>'+(IMP.src==='lb'?'Letterboxd':'Goodreads')+': '+it.length+' Titel gefunden</h3><p class="hint">'+[[c('done'),IMP.src==='lb'?'gesehen':'gelesen'],[c('doing'),'am Lesen'],[c('watchlist'),'auf der Watchlist'],[it.filter(x=>x.rating>0).length,'mit Bewertung'],[it.filter(x=>x.review).length,'mit Review']].filter(x=>x[0]).map(x=>x[0]+' '+x[1]).join(' · ')+'</p>'
+      +'<label class="check" style="margin-top:10px"><input type="checkbox" id="imp-pub"'+(IMP.pub?' checked':'')+'> Für Freunde im Profil sichtbar</label><p class="hint">Importierte Titel erscheinen nicht im Feed, damit er nicht überflutet wird.</p>'
+      +'<div class="btnrow" style="margin-top:12px"><button class="btn" data-act="impgo">Import starten</button><button class="btn ghost" data-act="impreset">Abbrechen</button></div></div>';}
+  else{
+    h+='<div class="recbox" style="margin-top:14px"><h3>'+icon('film')+' Letterboxd</h3><ol class="hint" style="padding-left:18px;margin:0 0 10px"><li>Auf letterboxd.com: Settings → <b>Import &amp; Export</b> → <b>Export Your Data</b></li><li>Die ZIP-Datei herunterladen</li><li>Hier auswählen</li></ol>'
+      +'<label class="btn" style="display:inline-block;cursor:pointer">ZIP-Datei wählen<input type="file" id="imp-lb" accept=".zip,.csv,application/zip,text/csv" multiple hidden></label></div>'
+      +'<div class="recbox"><h3>'+icon('buch')+' Goodreads</h3><ol class="hint" style="padding-left:18px;margin:0 0 10px"><li>Auf goodreads.com: My Books → <b>Import and export</b> → <b>Export Library</b></li><li>Die CSV-Datei herunterladen</li><li>Hier auswählen</li></ol>'
+      +'<label class="btn" style="display:inline-block;cursor:pointer">CSV-Datei wählen<input type="file" id="imp-gr" accept=".csv,text/csv" hidden></label></div>'
+      +'<div class="err" id="imp-err" role="alert"></div>';
+    if(!CFG.tmdb)h+='<p class="hint">Hinweis: Ohne TMDB-Zugang werden Filme ohne Cover eingetragen.</p>';
+  }
+  el.innerHTML=h;
+}
+document.addEventListener('change',async ev=>{
+  const t=ev.target;
+  if(t.id==='imp-pub'){IMP.pub=t.checked;return}
+  if(t.id!=='imp-lb'&&t.id!=='imp-gr')return;
+  const err=$('#imp-err');if(err)err.textContent='Datei wird gelesen …';
+  try{const files=await readFiles([...t.files]);IMP.src=t.id==='imp-lb'?'lb':'gr';IMP.items=IMP.src==='lb'?parseLetterboxd(files):parseGoodreads(files);
+    if(!IMP.items.length)throw new Error('In der Datei wurden keine Titel gefunden.');render()}
+  catch(e){IMP.items=null;if(err)err.textContent=e.message||String(e)}
+});
+
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click',async ev=>{
   const st=ev.target.closest('.st');
@@ -966,7 +1122,10 @@ document.addEventListener('click',async ev=>{
   const adm=ev.target.closest('[data-adm]');if(adm){adminAct(adm.dataset.adm,adm.dataset.id,adm);return}
   const a=ev.target.closest('[data-act]');if(!a)return;
   const act=a.dataset.act;
-  if(act==='authswitch'){authMode=authMode==='reg'?'login':'reg';render()}
+  if(act==='admretry')loadAdmin();
+  else if(act==='impgo'){if(isBanned())return toast('Dein Konto ist gesperrt.');const pr=runImport();render();await pr}
+  else if(act==='impreset'){IMP.items=null;IMP.result=null;render()}
+  else if(act==='authswitch'){authMode=authMode==='reg'?'login':'reg';render()}
   else if(act==='logout'){await sb.auth.signOut();}
   else if(act==='add'){if(isBanned())return toast('Dein Konto ist gesperrt.');openAdd()}
   else if(act==='addsearch'){if(isBanned())return toast('Dein Konto ist gesperrt.');if(S.bt!=='all')addType=S.bt;openAdd();const i=$('#sq');if(i){i.value=S.q.trim();runSearch()}}

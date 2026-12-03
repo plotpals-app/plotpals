@@ -51,6 +51,7 @@ create table public.entries (
   review       text check (char_length(review) <= 6000),
   finished_on  date,
   is_public    boolean not null default true,   -- für Freunde/Community sichtbar (außer Watchlist)
+  imported     boolean not null default false,  -- aus Letterboxd/Goodreads übernommen (nicht im Feed)
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now(),
   unique (user_id, work_id)
@@ -282,7 +283,7 @@ grant insert (type, source, source_id, title, year, creator, cover_url, seasons)
 grant usage, select on all sequences in schema public to authenticated;
 
 grant select, delete on public.entries to authenticated;
-grant insert (work_id, status, rating, review, finished_on, is_public) on public.entries to authenticated;
+grant insert (work_id, status, rating, review, finished_on, is_public, imported) on public.entries to authenticated;
 grant update (status, rating, review, finished_on, is_public) on public.entries to authenticated;
 
 grant select, insert, update, delete on public.episode_ratings to authenticated;
