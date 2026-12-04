@@ -1104,11 +1104,16 @@ function parseGoodreads(files){
     return {type:'buch',title:r['Title'].replace(/\s*\([^)]*#\d+[^)]*\)\s*$/,''),fullTitle:r['Title'],creator:r['Author']||'',year:+(r['Original Publication Year']||r['Year Published'])||null,isbn,status,rating:rating>0?rating:0,review:cleanHtml(r['My Review']),finished_on:dr};
   });
 }
+// Titel vergleichbar machen: Kleinbuchstaben, ohne Akzente, Satzzeichen und Artikel
+const normT=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').replace(/\b(the|a|an|der|die|das|le|la|les|el)\b/g,' ').replace(/\s+/g,' ').trim();
+function sameTitle(a,b){const x=normT(a),y=normT(b);if(!x||!y)return false;if(x===y)return true;const s1=x.length<y.length?x:y,s2=s1===x?y:x;return s1.length>=6&&s2.startsWith(s1)&&s1.length/s2.length>=.6}
 async function matchFilm(it){
   const q=async(withYear)=>{const r=await fetch('https://api.themoviedb.org/3/search/movie?language=de-DE&include_adult=false&api_key='+encodeURIComponent(CFG.tmdb)+'&query='+encodeURIComponent(it.title)+(withYear&&it.year?'&primary_release_year='+it.year:''));
     if(r.status===429){await new Promise(s=>setTimeout(s,1500));return q(withYear)}if(!r.ok)throw new Error('TMDB '+r.status);return (await r.json()).results||[]};
-  let res=await q(true);if(!res.length&&it.year)res=await q(false);
-  const x=res[0];if(!x)return null;
+  const fits=x=>{const y=+(String(x.release_date||'').slice(0,4));const yOk=!it.year||!y||Math.abs(y-it.year)<=1;return yOk&&(sameTitle(x.original_title,it.title)||sameTitle(x.title,it.title))};
+  let res=await q(true),x=res.slice(0,8).find(fits);
+  if(!x){res=await q(false);x=res.slice(0,10).find(fits)}
+  if(!x)return null; // lieber ohne Cover eintragen als einen falschen Film
   return {type:'film',source:'tmdb',source_id:String(x.id),title:x.title||it.title,year:+(String(x.release_date||'').slice(0,4))||it.year,creator:'',cover_url:x.poster_path?'https://image.tmdb.org/t/p/w342'+x.poster_path:''};
 }
 async function matchBook(it){
@@ -1116,8 +1121,9 @@ async function matchBook(it){
   const F='&limit=1&fields=key,title,author_name,first_publish_year,cover_i';
   let d=[];
   if(it.isbn)d=await ask('https://openlibrary.org/search.json?isbn='+encodeURIComponent(it.isbn)+F);
-  if(!d.length)d=await ask('https://openlibrary.org/search.json?title='+encodeURIComponent(it.title)+(it.creator?'&author='+encodeURIComponent(it.creator):'')+F);
-  const x=d[0];if(!x||!x.key)return null;
+  let x=d[0];
+  if(!x){d=await ask('https://openlibrary.org/search.json?title='+encodeURIComponent(it.title)+(it.creator?'&author='+encodeURIComponent(it.creator):'')+F.replace('limit=1','limit=5'));x=d.find(b=>sameTitle(b.title,it.title))}
+  if(!x||!x.key)return null;
   return {type:'buch',source:'openlibrary',source_id:String(x.key).replace('/works/',''),title:x.title||it.title,year:x.first_publish_year||it.year,creator:(x.author_name||[]).slice(0,2).join(', ')||it.creator,cover_url:x.cover_i?'https://covers.openlibrary.org/b/id/'+x.cover_i+'-M.jpg':''};
 }
 const manualWork=it=>({type:it.type,source:'manual',source_id:(it.title.toLowerCase().replace(/\s+/g,' ').slice(0,80)+'|'+(it.year||'')).slice(0,100),title:it.title,year:it.year,creator:it.creator||'',cover_url:''});
@@ -1186,6 +1192,9 @@ function renderImport(el){
       +'<div class="recbox"><h3>'+icon('buch')+' Goodreads</h3><ol class="hint" style="padding-left:18px;margin:0 0 10px"><li>Auf goodreads.com: My Books → <b>Import and export</b> → <b>Export Library</b></li><li>Die CSV-Datei herunterladen</li><li>Hier auswählen</li></ol>'
       +'<label class="btn" style="display:inline-block;cursor:pointer">CSV-Datei wählen<input type="file" id="imp-gr" accept=".csv,text/csv" hidden></label></div>'
       +'<div class="err" id="imp-err" role="alert"></div>';
+    const nImp=S.mine.filter(e=>e.imported).length;
+    if(nImp)h+='<div class="recbox" style="border-color:#5a2a2a"><h3>Import rückgängig machen</h3><p class="hint">Löscht alle '+nImp+' importierten Einträge. Was du selbst in PlotPals eingetragen hast, bleibt. Danach kannst du neu importieren.</p>'
+      +(IMP.undo?'<div class="btnrow" style="margin-top:8px"><button class="btn danger" data-act="impundo2">Ja, '+nImp+' Einträge löschen</button><button class="btn ghost" data-act="impundo0">Abbrechen</button></div>':'<button class="btn danger" data-act="impundo1" style="margin-top:6px">Importierte Einträge löschen …</button>')+'</div>';
     if(!CFG.tmdb)h+='<p class="hint">Hinweis: Ohne TMDB-Zugang werden Filme ohne Cover eingetragen.</p>';
   }
   el.innerHTML=h;
@@ -1338,6 +1347,9 @@ document.addEventListener('click',async ev=>{
   else if(act==='delcancel'){delConfirm=false;render()}
   else if(act==='impgo'){if(isBanned())return toast('Dein Konto ist gesperrt.');const pr=runImport();render();await pr}
   else if(act==='impreset'){IMP.items=null;IMP.result=null;render()}
+  else if(act==='impundo1'){IMP.undo=true;render()}
+  else if(act==='impundo0'){IMP.undo=false;render()}
+  else if(act==='impundo2'){a.disabled=true;a.textContent='Wird gelöscht …';try{await q(sb.from('entries').delete().eq('user_id',myId()).eq('imported',true));IMP.undo=false;await Promise.all([loadMine(),loadFeed()]);toast('Importierte Einträge gelöscht.')}catch(e){fail(e)}render()}
   else if(act==='authswitch'){authMode=authMode==='reg'?'login':'reg';render()}
   else if(act==='logout'){closeSheet();await sb.auth.signOut();}
   else if(act==='add'){if(isBanned())return toast('Dein Konto ist gesperrt.');openAdd()}
