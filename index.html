@@ -1311,8 +1311,7 @@ function renderFriends(el){
   const people=S.friends.concat(S.outgoing);
   h+=people.length?'<div class="cards" style="margin-top:10px">'+people.map(id=>{const p=S.profiles.get(id)||{};return '<div class="card">'+av(id)+'<div class="main"><button class="who" data-act="person" data-u="'+esc(id)+'">'+esc(p.display_name||p.username||'')+'</button><br><span class="meta">@'+esc(p.username||'')+'</span></div>'+(S.outgoing.includes(id)?'<button class="btn ghost small" data-act="fremove" data-u="'+esc(id)+'">Zurückziehen</button>':'<span class="chip">Freund</span>')+'</div>'}).join('')+'</div>'
     :'<p class="muted" style="max-width:62ch;margin-top:10px">Noch keine Freunde. Suche oben nach dem Benutzernamen deiner Freunde. Deiner ist <b>@'+esc(S.me.username)+'</b>.</p>';
-  h+='</section><section class="block"><h2>Was du teilst</h2><div class="menu"><label class="check" style="justify-content:space-between;padding:14px 4px"><span>Meine Watchlist mit Freunden teilen<br><span class="meta" style="font-weight:400">Damit seht ihr gemeinsam Vorgemerktes</span></span><input type="checkbox" id="k-wl"'+(S.me.share_watchlist?' checked':'')+'></label>'
-    +'<button data-act="person" data-u="'+esc(myId())+'">Mein Profil, wie Freunde es sehen<span class="go">›</span></button></div></section>';
+  h+='</section>';
   el.innerHTML=h;
 }
 
