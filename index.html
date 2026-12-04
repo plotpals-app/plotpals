@@ -337,6 +337,7 @@ details.season summary{cursor:pointer;display:flex;justify-content:space-between
 .hit{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px;color:var(--fg);font:inherit}
 .cov{width:48px;height:72px;border-radius:6px;background:var(--surface2);flex:none;object-fit:cover;display:grid;place-items:center;color:var(--muted);overflow:hidden}
 .cov.lg{width:96px;height:144px}
+.edsearch{display:flex;gap:8px;margin:10px 0 4px}.edsearch input{flex:1;min-width:0}
 .covrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 2px}
 .cov.ph{display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;padding:5px 4px;text-align:left;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 55%,#0b1220),color-mix(in srgb,var(--c) 22%,#0b1220));border:1px solid color-mix(in srgb,var(--c) 40%,transparent);color:#fff}
 .cov.ph b{font-size:8.5px;line-height:1.15;font-weight:700;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
@@ -1044,7 +1045,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 4.12.g<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 4.12.h<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -1525,16 +1526,17 @@ async function searchGoogleBooks(q,n,lang){
   if(!r.ok)throw new Error('Google Books '+r.status);
   return ((await r.json()).items||[]).filter(x=>(x.volumeInfo||{}).title).map(gbMap);
 }
-async function loadEditions(w){
-  const t0=String(w.title).split(':')[0].trim(),au=(w.creator||'').split(',')[0].trim(),out=[];
+async function loadEditions(w,term){
+  const t0=(term||String(w.title).split(':')[0]).trim(),au=term?'':(w.creator||'').split(',')[0].trim(),last=au.split(/\s+/).pop()||'',out=[];
+  const auOk=names=>!last||normT((names||[]).join(' ')).includes(normT(last));
   const isbnOf=a=>(a&&a[0])||'';
   // 1) Open Library: alle Ausgaben des Werks
-  let key=w.source==='openlibrary'?w.source_id:'';
-  const olKey=async()=>{if(key)return key;const r=await fetchT('https://openlibrary.org/search.json?limit=5&fields=key,title&title='+encodeURIComponent(t0)+(au?'&author='+encodeURIComponent(au):''),{},9000);if(!r.ok)return'';const d=((await r.json()).docs||[]).find(x=>sameTitle(x.title,t0))||null;return d?String(d.key).replace('/works/',''):''};
+  let key=!term&&w.source==='openlibrary'?w.source_id:'';
+  const olKey=async()=>{if(key)return key;const r=await fetchT('https://openlibrary.org/search.json?limit=5&fields=key,title,author_name&q='+encodeURIComponent(t0+(last?' '+last:'')),{},9000);if(!r.ok)return'';const docs=(await r.json()).docs||[],d=docs.find(x=>sameTitle(x.title,t0))||docs.find(x=>auOk(x.author_name))||null;return d?String(d.key).replace('/works/',''):''};
   const ol=async()=>{const k=await olKey();if(!k)return;const r=await fetchT('https://openlibrary.org/works/'+encodeURIComponent(k)+'/editions.json?limit=150',{},12000);if(!r.ok)return;
     ((await r.json()).entries||[]).forEach(x=>{const l=((x.languages||[])[0]||{}).key||'';out.push({t:x.title||'',c:(x.covers||[]).find(c=>c>0)?'https://covers.openlibrary.org/b/id/'+(x.covers||[]).find(c=>c>0)+'-M.jpg':'',y:+((String(x.publish_date||'').match(/\d{4}/)||[])[0])||null,p:(x.publishers||[])[0]||'',l:{'/languages/ger':'de','/languages/eng':'en','/languages/fre':'fr','/languages/ita':'it','/languages/spa':'es'}[l]||(l?l.split('/').pop():''),i:isbnOf(x.isbn_13)||isbnOf(x.isbn_10)})})};
   // 2) Google Books: einzelne Ausgaben (gut für deutsche Ausgaben)
-  const gb=async()=>{const r=await fetchT('https://www.googleapis.com/books/v1/volumes?printType=books&maxResults=40&q='+encodeURIComponent('intitle:'+t0+(au?' inauthor:'+au:'')));if(!r.ok)return;
+  const gb=async()=>{const r=await fetchT('https://www.googleapis.com/books/v1/volumes?printType=books&maxResults=40&q='+encodeURIComponent(t0+(last?' inauthor:'+last:'')));if(!r.ok)return;
     ((await r.json()).items||[]).forEach(x=>{const v=x.volumeInfo||{},img=((v.imageLinks||{}).thumbnail||'').replace(/^http:/,'https:').replace('&edge=curl','');
       out.push({t:v.title||'',c:img,y:+(String(v.publishedDate||'').slice(0,4))||null,p:v.publisher||'',l:v.language||'',i:((v.industryIdentifiers||[]).find(i=>i.type==='ISBN_13')||(v.industryIdentifiers||[])[0]||{}).identifier||''})})};
   await Promise.all([ol().catch(()=>{}),gb().catch(()=>{})]);
@@ -1563,18 +1565,19 @@ async function uploadCover(file){
     draft.edition=Object.assign({},draft.edition||{},{c:url,o:1});paintEntry();toast('Cover gesetzt. Jetzt noch speichern.');
   }catch(e){toast(/bucket|not found|row-level|policy/i.test(String(e&&e.message))?'Cover-Speicher fehlt noch: bitte das SQL in Supabase ausführen.':'Hochladen fehlgeschlagen: '+errText(e))}
 }
-async function openEditions(){
-  readDraft();const w=draft.work;S.edLang=S.edLang||'all';
+async function openEditions(term){
+  if(term===undefined){readDraft();S.edTerm=''}else S.edTerm=term;const w=draft.work;S.edLang=S.edLang||'all';
   const paint=list=>{
     const f=list?list.filter(x=>S.edLang==='all'||x.l===S.edLang):null;
     openSheet('<div class="toolbar"><h2 class="grow">Ausgabe wählen</h2><button class="btn ghost small" data-act="edback">Zurück</button></div>'
       +'<div class="chips">'+[['all','Alle'],['de','Deutsch'],['en','Englisch']].map(c=>'<button class="chipb" data-edl="'+c[0]+'" aria-pressed="'+(S.edLang===c[0])+'">'+c[1]+'</button>').join('')+'</div>'
+      +'<form class="edsearch" data-edq><input type="search" id="edq" placeholder="Anders suchen, z. B. englischer Titel" value="'+esc(S.edTerm||'')+'"><button class="btn small">Suchen</button></form>'
       +(draft.edition?'<button class="linkbtn" data-act="edclear" style="margin:6px 0">Standard-Ausgabe verwenden</button>':'')
-      +(!f?'<p class="loading">Suche Ausgaben …</p>':f.length?'<ul class="hits">'+f.map((x,i)=>'<li><button class="hit" data-ed="'+list.indexOf(x)+'">'+cover({type:'buch',cover_url:x.c})+'<span class="main"><span class="ttl">'+esc(x.t)+'</span><br><span class="meta">'+esc([langName(x.l),x.p,x.y].filter(Boolean).join(' · '))+'</span>'+(x.i?'<br><span class="meta">ISBN '+esc(x.i)+'</span>':'')+'</span></button></li>').join('')+'</ul>':'<p class="hint" style="margin-top:12px">Keine Ausgaben in dieser Sprache gefunden.</p>')
+      +(!f?'<p class="loading">Suche Ausgaben …</p>':f.length?'<ul class="hits">'+f.map((x,i)=>'<li><button class="hit" data-ed="'+list.indexOf(x)+'">'+cover({type:'buch',cover_url:x.c})+'<span class="main"><span class="ttl">'+esc(x.t)+'</span><br><span class="meta">'+esc([langName(x.l),x.p,x.y].filter(Boolean).join(' · '))+'</span>'+(x.i?'<br><span class="meta">ISBN '+esc(x.i)+'</span>':'')+'</span></button></li>').join('')+'</ul>':'<p class="hint" style="margin-top:12px">Keine Ausgaben gefunden. Probier oben eine andere Suche oder nimm ein eigenes Cover:</p><button class="btn" data-act="edown">'+icon('plus')+' Eigenes Cover</button>')
       +'<p class="about">Ausgaben: Open Library und Google Books</p>');
   };
   paint(null);
-  S.edList=await loadEditions(w).catch(()=>[]);
+  S.edList=await loadEditions(w,S.edTerm).catch(()=>[]);
   if(draft&&$('[data-edl]'))paint(S.edList);
   S.edPaint=()=>paint(S.edList);
 }
@@ -1797,6 +1800,7 @@ document.addEventListener('click',async ev=>{
   else if(act==='owncov'){const f=$('#f-cov');if(f){f.value='';f.onchange=()=>uploadCover(f.files[0]);f.click()}}
   else if(act==='owncovdel'){readDraft();const ed=Object.assign({},draft.edition);delete ed.o;delete ed.c;draft.edition=ed.t||ed.p?ed:null;paintEntry()}
   else if(act==='edback'){paintEntry()}
+  else if(act==='edown'){paintEntry();const f=$('#f-cov');if(f){f.value='';f.onchange=()=>uploadCover(f.files[0]);f.click()}}
   else if(act==='edclear'){draft.edition=null;paintEntry()}
   else if(act==='edit'){const e=S.mine.find(x=>x.id===a.dataset.e);if(e)openEntry(S.works.get(e.work_id),e)}
   else if(act==='save')saveDraft(a);
@@ -1826,6 +1830,7 @@ async function toggleLike(eid){
   catch(e){S.likes.set(eid,l);render();fail(e)}
 }
 document.addEventListener('submit',async ev=>{
+  if(ev.target.matches('[data-edq]')){ev.preventDefault();openEditions(($('#edq')||{}).value||'');return}
   const f=ev.target;ev.preventDefault();
   if(f.id==='authf')submitAuth();
   else if(f.id==='setupf')submitSetup();
