@@ -1028,7 +1028,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 4.12.<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -1238,7 +1238,7 @@ async function runImport(){
   try{
     for(let c=0;c<items.length;c+=40){
       const chunk=items.slice(c,c+40);
-      await pool(chunk,4,async it=>{try{it._w=(it.type==='buch'&&/^(\d{9}[\dX]|\d{13})$/i.test(it.isbn||'')?isbnWork(it):null)||(it._src&&it._sid&&it._src!=='manual'?{type:it.type,source:it._src,source_id:it._sid,title:it.title,year:it.year,creator:it.creator,cover_url:''}:null)||(await matchAny(it))||null}catch(e){it._w=null}if(!it._w){it._w=manualWork(it);res.manual.push(it.fullTitle||it.title)}looked++;prog(looked,'Suche Titel: '+looked+' von '+items.length)});
+      await pool(chunk,4,async it=>{try{it._w=(it.type==='buch'?(/^(\d{9}[\dX]|\d{13})$/i.test(it.isbn||'')?isbnWork(it):manualWork(it)):null)||(it._src&&it._sid&&it._src!=='manual'?{type:it.type,source:it._src,source_id:it._sid,title:it.title,year:it.year,creator:it.creator,cover_url:''}:null)||(await matchAny(it))||null}catch(e){it._w=null}if(!it._w){it._w=manualWork(it);res.manual.push(it.fullTitle||it.title)}looked++;prog(looked,'Suche Titel: '+looked+' von '+items.length)});
       const look=await ensureWorksBulk(chunk.map(it=>it._w));
       const rows=[],seen=new Set();
       for(const it of chunk){const w=look(it._w.type+'|'+it._w.source+'|'+it._w.source_id);
