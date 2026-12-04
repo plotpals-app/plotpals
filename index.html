@@ -906,6 +906,8 @@ function paintEntry(){
     +(draft.manual?'<label for="m-title">Titel</label><input id="m-title" maxlength="300" value="'+esc(w.title||'')+'"><div class="row2"><div><label for="m-year">Jahr</label><input id="m-year" type="number" min="1000" max="2100" value="'+esc(w.year||'')+'"></div><div><label for="m-creator">'+T.by+'</label><input id="m-creator" maxlength="200" value="'+esc(w.creator||'')+'"></div></div>'
       :(x=>'<div class="whead">'+cover(x,true)+'<div><span class="meta" style="color:'+T.color+'">'+T.one+'</span><h2>'+esc(x.title)+'</h2><span class="meta">'+esc(workSub(x))+'</span>')(ew(draft,w))+(w.seasons&&w.seasons.length?'<br><span class="meta">'+w.seasons.length+' Staffeln</span>':'')+'</div></div>')
     +'<div class="covrow"><button class="btn ghost small" data-act="owncov">'+icon('plus')+' '+(draft.edition&&draft.edition.o?'Anderes Cover':'Eigenes Cover')+'</button>'+(draft.edition&&draft.edition.o?'<button class="linkbtn" data-act="owncovdel">Eigenes Cover entfernen</button>':'')+'<input type="file" id="f-cov" accept="image/*" hidden></div>'
+    +(draft.edition&&draft.edition.o&&(!safeImg(w.cover_url)||w.cover_by===myId())?'<label class="check" style="font-weight:500"><input type="checkbox" id="f-share"'+(draft.shareCov!==false?' checked':'')+'> Cover für alle teilen</label><p class="hint">Andere sehen dein Cover bei diesem Titel, solange es kein offizielles gibt.</p>':'')
+    +(S.me&&S.me.role==='admin'&&w.cover_by?'<button class="linkbtn" data-act="admcov">Admin: geteiltes Cover entfernen</button>':'')
     +(w.type==='buch'&&!draft.manual?'<button class="epbtn" data-act="editions">'+icon('buch')+'<span><b>Ausgabe wählen</b><br><span class="meta">'+(draft.edition&&draft.edition.o&&!draft.edition.p?'Eigenes Cover':draft.edition?esc([draft.edition.l?langName(draft.edition.l):'',draft.edition.p,draft.edition.y].filter(Boolean).join(' · ')||'Gewählt'):'Sprache, Verlag, Cover wie bei Goodreads')+'</span></span><span class="go">›</span></button>':'')
     +(!isNew&&w.type==='serie'?(p=>'<button class="epbtn" data-act="eps">'+icon('serie')+'<span><b>Staffeln & Episoden</b><br><span class="meta">'+(p&&p.done?esc(p.label):'Gesehene Folgen abhaken')+'</span></span><span class="go">›</span></button>')(epProgress(S.mine.find(x=>x.id===draft.entryId)||{})):'')
     +'<label for="f-status">Status</label><select id="f-status">'+T.st.map(s=>'<option value="'+s[0]+'"'+(draft.status===s[0]?' selected':'')+'>'+s[1]+'</option>').join('')+'</select>'
@@ -918,6 +920,7 @@ function paintEntry(){
     +'<div class="actions"><span>'+(isNew?'':'<button class="btn danger" data-act="del">'+(draft.confirmDel?'Wirklich löschen?':'Aus Logbuch löschen')+'</button>')+'</span><span>'+(!isNew&&S.friends.length?'<button class="btn ghost" data-act="recopen">Empfehlen</button> ':'')+'<button class="btn" data-act="save">Speichern</button></span></div></div>');
 }
 function readDraft(){
+  const sh=$('#f-share');if(sh)draft.shareCov=sh.checked;
   const sp=$('#f-spoil');if(sp)draft.spoiler=sp.checked;
   draft.status=$('#f-status').value;draft.review=$('#f-review').value.trim();draft.finished_on=$('#f-date').value;draft.is_public=$('#f-pub').checked;
   if(draft.manual){draft.work.title=$('#m-title').value.trim();draft.work.year=+$('#m-year').value||null;draft.work.creator=$('#m-creator').value.trim()}
@@ -932,6 +935,10 @@ async function saveDraft(btn){
     if(!draft.entryId&&!draft.work.id&&draft.work.source==='rawg')await detailGame(draft.work);
     const wasEdit=!!draft.entryId;
     await saveEntry(draft.work,draft,draft.entryId);
+    if(draft.edition&&draft.edition.o&&draft.shareCov!==false&&$('#f-share')){
+      const w=[...S.works.values()].find(x=>x.type===draft.work.type&&x.source===draft.work.source&&String(x.source_id)===String(draft.work.source_id))||draft.work;
+      if(w&&w.id){const {data,error}=await sb.rpc('set_work_cover',{p_work:w.id,p_url:draft.edition.c});if(!error&&data){w.cover_url=draft.edition.c;w.cover_by=myId()}else if(error&&/function|schema cache/i.test(error.message||''))toast('Teilen braucht noch das SQL-Update.')}
+    }
     closeSheet();toast(wasEdit?'Gespeichert.':'Eingetragen!');render();
   }catch(e){err.textContent=errText(e);btn.disabled=false;btn.textContent='Speichern'}
 }
@@ -1045,7 +1052,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 4.12.h<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 4.12.i<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -1798,6 +1805,7 @@ document.addEventListener('click',async ev=>{
   else if(act==='manual'){openEntry({type:addType,source:'manual',source_id:'',title:(($('#sq')||{}).value||'').trim(),year:null,creator:''})}
   else if(act==='editions'){openEditions()}
   else if(act==='owncov'){const f=$('#f-cov');if(f){f.value='';f.onchange=()=>uploadCover(f.files[0]);f.click()}}
+  else if(act==='admcov'){const {error}=await sb.rpc('admin_clear_work_cover',{p_work:draft.work.id});if(error)fail(error);else{draft.work.cover_url=null;draft.work.cover_by=null;toast('Cover entfernt.');paintEntry()}}
   else if(act==='owncovdel'){readDraft();const ed=Object.assign({},draft.edition);delete ed.o;delete ed.c;draft.edition=ed.t||ed.p?ed:null;paintEntry()}
   else if(act==='edback'){paintEntry()}
   else if(act==='edown'){paintEntry();const f=$('#f-cov');if(f){f.value='';f.onchange=()=>uploadCover(f.files[0]);f.click()}}
