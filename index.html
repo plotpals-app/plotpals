@@ -373,6 +373,9 @@ header.top{position:sticky}
 .pstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 18px}
 .pstats button{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 4px 10px;color:var(--fg);display:grid;justify-items:center;gap:2px;cursor:pointer;font:inherit}
 .pstats .ic{color:var(--c);width:22px;height:22px}.pstats b{font-size:1.35rem;font-variant-numeric:tabular-nums;line-height:1.1}.pstats span{font-size:.72rem;color:var(--muted)}
+.sortbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 2px}
+.sortsel{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:0 4px 0 10px;color:var(--muted)}
+.sortsel .ic{width:18px;height:18px}.sortsel select{background:transparent;border:0;color:var(--fg);font:inherit;font-size:16px;padding:9px 6px;min-height:42px}
 .pstat{margin:0 0 18px}.pstat .seg{margin-bottom:12px}.psum{margin:0 0 8px;color:var(--muted)}.psum b{color:var(--fg);font-size:1.3rem;margin-right:2px}
 .pstat .srow{cursor:pointer;color:var(--fg);font:inherit}
 .phist{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 14px 12px;margin:0 0 18px}
@@ -471,6 +474,7 @@ const IC={
  upload:'<path d="M12 15V4"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M5 15v4h14v-4"/>',
  refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/>',
  logout:'<path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4"/><path d="M18 12H9"/>',
+ sort:'<path d="M7 4v16"/><path d="m3.5 16.5 3.5 3.5 3.5-3.5"/><path d="M14 6h7M14 11h5M14 16h3"/>',
  gear:'<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/>',
  flag:'<path d="M5.5 21V4"/><path d="M5.5 4.5h11l-2 4 2 4h-11"/>',
  shield:'<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6z"/><path d="m8.8 12 2.3 2.3 4.3-4.6"/>',
@@ -495,7 +499,7 @@ function errText(e){
 }
 function fail(e){console.error(e);toast(errText(e))}
 /* ---------- Zustand ---------- */
-const S={session:null,me:null,profiles:new Map(),works:new Map(),mine:[],feed:[],likes:new Map(),comments:new Map(),
+const S={bs:(()=>{try{return localStorage.getItem('pp-sort')||'seen'}catch(e){return'seen'}})(),session:null,me:null,profiles:new Map(),works:new Map(),mine:[],feed:[],likes:new Map(),comments:new Map(),
   friends:[],incoming:[],outgoing:[],recs:[],notice:null,view:'start',bt:'all',bw:'log',q:'',person:null,loaded:false,admTab:'rep'};
 let sb=null;
 const myId=()=>S.session&&S.session.user.id;
@@ -772,18 +776,28 @@ function renderBib(el){
   const wl=S.mine.filter(e=>e.status==='watchlist').length;
   el.innerHTML='<div class="seg">'+[['log','Mein Logbuch'],['watchlist','Watchlist'+(wl?' · '+wl:'')]].map(b=>'<button data-bw="'+b[0]+'" aria-pressed="'+(S.bw===b[0])+'">'+b[1]+'</button>').join('')+'</div>'
     +'<div class="chips">'+[['all','Alle']].concat(ORDER.map(t=>[t,TYPES[t].label])).map(c=>'<button class="chipb" data-bt="'+c[0]+'" aria-pressed="'+(S.bt===c[0])+'" aria-label="'+c[1]+'">'+(c[0]==='all'?'Alle':icon(c[0])+'<span>'+c[1]+'</span>')+'</button>').join('')+'</div>'
-    +'<input type="search" id="q" placeholder="In deiner Bibliothek suchen" value="'+esc(S.q)+'" aria-label="In deiner Bibliothek suchen"><div id="rows"></div>';
+    +'<input type="search" id="q" placeholder="In deiner Bibliothek suchen" value="'+esc(S.q)+'" aria-label="In deiner Bibliothek suchen">'
+    +'<div class="sortbar"><span class="meta" id="cnt"></span><label class="sortsel">'+icon('sort')+'<select id="bsort" aria-label="Sortieren">'+SORTS.map(o=>'<option value="'+o[0]+'"'+((S.bs||'seen')===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label></div><div id="rows"></div>';
   paintRows();
 }
 function rowHTML(e){
   const w=S.works.get(e.work_id);if(!w)return'';const T=TYPES[w.type];
-  return '<button class="row" data-act="edit" data-e="'+esc(e.id)+'">'+cover(w)+'<span class="main"><span class="ttl">'+esc(w.title)+'</span><br><span class="meta">'+esc([S.bt==='all'?T.one:'',w.year,w.creator].filter(Boolean).join(' · '))+'</span>'
+  return '<button class="row" data-act="edit" data-e="'+esc(e.id)+'">'+cover(w)+'<span class="main"><span class="ttl">'+esc(w.title)+'</span><br><span class="meta">'+esc([S.bt==='all'?T.one:'',w.year,w.creator].filter(Boolean).join(' · '))+(e.finished_on&&(S.bs||'seen')==='seen'?' · '+new Date(e.finished_on+'T12:00').toLocaleDateString('de-CH',{day:'numeric',month:'short',year:'numeric'}):'')+(e.imported?' · importiert':'')+'</span>'
     +(e.review?'<div class="snip">'+esc(e.review)+'</div>':'')+'</span><span class="side"><span class="chip">'+esc(stLabel(w.type,e.status))+'</span>'+(e.rating>0?'<span class="sr">★ '+fmt(e.rating)+'</span>':'')+'</span></button>';
+}
+const SORTS=[['seen','Zuletzt gesehen'],['added','Zuletzt hinzugefügt'],['rating','Beste Bewertung'],['rlow','Schlechteste Bewertung'],['title','Titel A–Z'],['yearnew','Neueste Erscheinung'],['yearold','Älteste Erscheinung']];
+function sortList(l){
+  const k=S.bs||'seen',W=e=>S.works.get(e.work_id)||{},d=e=>e.finished_on||(e.imported?'':String(e.created_at||'').slice(0,10)),t=e=>String(W(e).title||'').toLocaleLowerCase('de');
+  const by={seen:(a,b)=>d(b).localeCompare(d(a)),added:(a,b)=>String(b.created_at).localeCompare(String(a.created_at)),
+    rating:(a,b)=>(+b.rating||0)-(+a.rating||0)||d(b).localeCompare(d(a)),rlow:(a,b)=>((+a.rating||9)-(+b.rating||9))||d(b).localeCompare(d(a)),
+    title:(a,b)=>t(a).localeCompare(t(b),'de'),yearnew:(a,b)=>(W(b).year||0)-(W(a).year||0)||t(a).localeCompare(t(b),'de'),yearold:(a,b)=>(W(a).year||9999)-(W(b).year||9999)||t(a).localeCompare(t(b),'de')}[k];
+  return l.slice().sort(by);
 }
 function paintRows(){
   const box=$('#rows');if(!box)return;
   const term=S.q.trim().toLowerCase(),wl=S.bw==='watchlist';
   let l=S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&(e.status==='watchlist')===wl&&(S.bt==='all'||w.type===S.bt)&&(!term||(w.title+' '+(w.creator||'')).toLowerCase().includes(term))});
+  l=sortList(l);const c=$('#cnt');if(c)c.textContent=l.length+(l.length===1?' Titel':' Titel');
   box.innerHTML=l.length?'<ul class="list" style="border-top:0">'+l.map(e=>'<li>'+rowHTML(e)+'</li>').join('')+'</ul>'
     :'<div class="empty">'+(term?'Nicht in deiner Bibliothek.<br><button class="btn" style="margin-top:12px" data-act="addsearch">+ Neu hinzufügen: „'+esc(S.q.trim())+'“</button>':wl?'Deine Watchlist ist leer. Tippe auf das Plus, um etwas vorzumerken.':'Hier ist noch nichts. Tippe unten auf das Plus.')+'</div>';
 }
@@ -1405,6 +1419,7 @@ document.addEventListener('submit',async ev=>{
 });
 document.addEventListener('input',ev=>{
   if(ev.target.id==='q'){S.q=ev.target.value;paintRows()}
+  else if(ev.target.id==='bsort'){S.bs=ev.target.value;try{localStorage.setItem('pp-sort',S.bs)}catch(e){}paintRows()}
   else if(ev.target.id==='sq'){clearTimeout(searchT);searchT=setTimeout(runSearch,350)}
   else if(ev.target.id==='uq'){clearTimeout(searchT);searchT=setTimeout(searchUsers,350)}
 });
