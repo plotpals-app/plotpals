@@ -354,6 +354,7 @@ details.season summary{cursor:pointer;display:flex;justify-content:space-between
 .pcm .del{background:none;border:0;color:var(--muted);font-size:.8rem;margin-left:6px;text-decoration:underline}
 .loading{color:var(--muted);text-align:center;padding:30px 0}
 .about{color:var(--muted);font-size:.8rem;margin:28px 0 0;line-height:1.5}
+.about a,.mabout a{color:inherit;text-decoration:underline}
 .recbox{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 14px}
 .recbox h3{margin:0 0 8px;font-size:1rem}
 .mp{isolation:isolate;overflow:hidden}
@@ -457,7 +458,7 @@ const CFG={
   url:'https://rfqjxilhpbvgjozsolba.supabase.co',
   key:'sb_publishable_NG3AocqAZjg_jSb-937UCA_gL50b9Z8',
   tmdb:'04c9730e2e76099cf630f0b985c2c5ee', // TMDB API Key (v3), nicht kommerzielle Testphase
-  rawg:'' // RAWG API Key für Games
+  rawg:'d349d5f5a360456abb7c2ed6a6dc1f67' // RAWG API Key für Games (gratis, Attribution nötig)
 };
 const TYPES={
   film:{label:'Filme',one:'Film',by:'Regie',color:'var(--film)',verb:'geschaut',st:[['watchlist','Watchlist'],['done','Gesehen']]},
@@ -869,7 +870,7 @@ async function runSearch(){
     if(t!==addType||term!==($('#sq')||{}).value)return;
     lastHits=res;
     box.innerHTML=(res.length?'<ul class="hits">'+res.map((w,i)=>'<li><button class="hit" data-hit="'+i+'">'+cover(w)+'<span class="main"><span class="ttl">'+esc(w.title)+'</span><br><span class="meta">'+esc(workSub(w))+'</span></span></button></li>').join('')+'</ul>':'<p class="hint" style="margin-top:12px">Keine Treffer.</p>')
-      +'<button class="linkbtn" data-act="manual">Nicht gefunden? Selbst eintragen</button>'+(t==='buch'?'<p class="about">Bücher-Daten: Google Books und Open Library</p>':t==='game'?'<p class="about">Game-Daten: RAWG</p>':'<p class="about">Daten und Bilder: TMDB</p>');
+      +'<button class="linkbtn" data-act="manual">Nicht gefunden? Selbst eintragen</button>'+(t==='buch'?'<p class="about">Bücher-Daten: Google Books und Open Library</p>':t==='game'?'<p class="about">Game-Daten und Bilder: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a></p>':'<p class="about">Daten und Bilder: TMDB</p>');
   }catch(e){box.innerHTML='<p class="err">Suche gerade nicht möglich ('+esc(errText(e))+').</p><button class="linkbtn" data-act="manual">Selbst eintragen</button>'}
 }
 /* ---------- Eintrag bearbeiten ---------- */
@@ -1022,7 +1023,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Open Library.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
