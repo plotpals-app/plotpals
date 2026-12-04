@@ -377,6 +377,23 @@ header.top{position:sticky}
 .spoil .ic{width:24px;height:24px;color:var(--star);flex:none}.spoil span{font-size:.88rem;color:var(--muted)}.spoil b{color:var(--fg)}
 .spoiltag{display:inline-block;font-size:.72rem;font-weight:700;color:var(--star);border:1px solid var(--star);border-radius:6px;padding:1px 6px;margin:4px 0 2px}
 .spoilchk{align-items:flex-start!important}.spoilchk input{margin-top:3px}
+.epbtn{display:flex;align-items:center;gap:12px;width:100%;margin:4px 0 6px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg);font:inherit;text-align:left;cursor:pointer}
+.epbtn .ic{color:var(--serie);width:24px;height:24px;flex:none}.epbtn span:not(.go){flex:1}.epbtn .go{color:var(--muted)}
+.eprog{display:block;margin-top:4px;font-size:.8rem;color:var(--serie)}.eprog .pbar{margin-top:3px;height:4px}
+.seasons{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.seasons::-webkit-scrollbar{display:none}
+.seasons button{flex:none;min-width:58px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-weight:700;display:grid;justify-items:center;cursor:pointer}
+.seasons button small{font-weight:500;font-size:.7rem}
+.seasons button.part{border-color:var(--serie)}.seasons button.full{background:#17414a;border-color:var(--serie);color:var(--fg)}
+.seasons button[aria-selected=true]{color:var(--fg);outline:2px solid var(--fg);outline-offset:1px}
+.eplist{list-style:none;margin:0;padding:0}
+.eplist li{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line)}
+.epchk{width:32px;height:32px;flex:none;border-radius:50%;border:2px solid var(--line);background:none;color:#0b1220;display:grid;place-items:center;cursor:pointer;padding:0}
+.epchk .ic{width:18px;height:18px;stroke-width:3}
+.eplist li.seen .epchk{background:var(--serie);border-color:var(--serie)}
+.epmain{flex:1;min-width:0;background:none;border:0;color:var(--fg);font:inherit;text-align:left;display:grid;cursor:pointer;padding:0}
+.epmain b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.eplist li.seen .epmain b{color:var(--muted)}
+.eprate{width:100%;display:flex;align-items:center;gap:10px;padding-left:44px}
+
 .sbr{display:flex;gap:8px;align-items:center}#cnt{white-space:nowrap}
 .selrow{display:flex;align-items:center;gap:10px}.selrow input{width:22px;height:22px;flex:none;accent-color:var(--danger)}.selrow .row{flex:1;min-width:0}
 .selbar{position:fixed;left:0;right:0;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:30;margin:0 auto;max-width:600px;display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--surface2);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
@@ -439,7 +456,8 @@ body{padding-top:env(safe-area-inset-top,0px)}
 const CFG={
   url:'https://rfqjxilhpbvgjozsolba.supabase.co',
   key:'sb_publishable_NG3AocqAZjg_jSb-937UCA_gL50b9Z8',
-  tmdb:'04c9730e2e76099cf630f0b985c2c5ee' // TMDB API Key (v3), nicht kommerzielle Testphase
+  tmdb:'04c9730e2e76099cf630f0b985c2c5ee', // TMDB API Key (v3), nicht kommerzielle Testphase
+  rawg:'' // RAWG API Key für Games
 };
 const TYPES={
   film:{label:'Filme',one:'Film',by:'Regie',color:'var(--film)',verb:'geschaut',st:[['watchlist','Watchlist'],['done','Gesehen']]},
@@ -492,7 +510,7 @@ const IC={
 const icon=k=>'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'+(IC[k]||'')+'</svg>';
 const fmt=n=>Number(n).toLocaleString('de-CH',{maximumFractionDigits:1});
 const uniq=a=>[...new Set(a.filter(Boolean))];
-const safeImg=u=>/^https:\/\/(image\.tmdb\.org|covers\.openlibrary\.org)\//.test(u||'')?u:'';
+const safeImg=u=>/^https:\/\/(image\.tmdb\.org|covers\.openlibrary\.org|books\.google\.com|books\.googleusercontent\.com|media\.rawg\.io)\//.test(u||'')?u:'';
 function ago(t){const d=(Date.now()-new Date(t).getTime())/1000;if(d<60)return'gerade eben';if(d<3600)return'vor '+Math.floor(d/60)+' Min.';if(d<86400)return'vor '+Math.floor(d/3600)+' Std.';if(d<604800){const n=Math.floor(d/86400);return'vor '+n+(n===1?' Tag':' Tagen')}return new Date(t).toLocaleDateString('de-CH')}
 let toastT=0;
 function toast(msg){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');document.body.appendChild(t)}t.textContent=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),3400)}
@@ -583,6 +601,7 @@ async function loadAll(){
   if(!S.me||!S.me.username)return;
   await loadFriends();
   await Promise.all([loadMine(),loadRecs(),loadNotice(),loadFriendAct()]);
+  await loadEpisodes().catch(()=>{});
   await loadFeed();
   S.loaded=true;
   sb.rpc('touch_last_seen').then(()=>{},()=>{});
@@ -794,7 +813,7 @@ function renderBib(el){
 }
 function rowHTML(e){
   const w=S.works.get(e.work_id);if(!w)return'';const T=TYPES[w.type];
-  return '<button class="row" data-act="edit" data-e="'+esc(e.id)+'">'+cover(w)+'<span class="main"><span class="ttl">'+esc(w.title)+'</span><br><span class="meta">'+esc([S.bt==='all'?T.one:'',w.year,w.creator].filter(Boolean).join(' · '))+(e.finished_on&&(S.bs||'seen')==='seen'?' · '+new Date(e.finished_on+'T12:00').toLocaleDateString('de-CH',{day:'numeric',month:'short',year:'numeric'}):'')+(e.imported?' · importiert':'')+'</span>'
+  return '<button class="row" data-act="edit" data-e="'+esc(e.id)+'">'+cover(w)+'<span class="main"><span class="ttl">'+esc(w.title)+'</span><br><span class="meta">'+esc([S.bt==='all'?T.one:'',w.year,w.creator].filter(Boolean).join(' · '))+(e.finished_on&&(S.bs||'seen')==='seen'?' · '+new Date(e.finished_on+'T12:00').toLocaleDateString('de-CH',{day:'numeric',month:'short',year:'numeric'}):'')+(e.imported?' · importiert':'')+'</span>'+(w.type==='serie'?(p=>p&&p.done?'<span class="eprog"><span>'+esc(p.label)+'</span>'+(p.tot?'<span class="pbar"><i style="width:'+Math.round(p.done/p.tot*100)+'%;background:var(--serie)"></i></span>':'')+'</span>':'')(epProgress(e)):'')
     +(e.review?'<div class="snip">'+esc(e.review)+'</div>':'')+'</span><span class="side"><span class="chip">'+esc(stLabel(w.type,e.status))+'</span>'+(e.rating>0?'<span class="sr">★ '+fmt(e.rating)+'</span>':'')+'</span></button>';
 }
 const SORTS=[['seen','Zuletzt gesehen'],['added','Zuletzt hinzugefügt'],['rating','Beste Bewertung'],['rlow','Schlechteste Bewertung'],['title','Titel A–Z'],['yearnew','Neueste Erscheinung'],['yearold','Älteste Erscheinung']];
@@ -831,16 +850,16 @@ function openAdd(){
 function paintAddHint(){
   const box=$('#hits');if(!box)return;
   const manual='<button class="linkbtn" data-act="manual">Nicht gefunden? Selbst eintragen</button>';
-  if(addType==='game')box.innerHTML='<p class="hint" style="margin-top:12px">Die Game-Suche kommt bald. Bis dahin trägst du Games selbst ein.</p>'+manual;
+  if(addType==='game'&&!CFG.rawg)box.innerHTML='<p class="hint" style="margin-top:12px">Die Game-Suche kommt bald. Bis dahin trägst du Games selbst ein.</p>'+manual;
   else if((addType==='film'||addType==='serie')&&!CFG.tmdb)box.innerHTML='<p class="hint" style="margin-top:12px">Die Film- und Seriensuche wird gerade eingerichtet. Bis dahin kannst du Titel selbst eintragen.</p>'+manual;
   else box.innerHTML='<p class="hint" style="margin-top:12px">Gib mindestens 2 Buchstaben ein.</p>'+manual;
 }
 async function runSearch(){
   const term=($('#sq')||{}).value||'';const box=$('#hits');if(!box)return;
-  if(term.trim().length<2||addType==='game'||((addType==='film'||addType==='serie')&&!CFG.tmdb)){paintAddHint();return}
+  if(term.trim().length<2||(addType==='game'&&!CFG.rawg)||((addType==='film'||addType==='serie')&&!CFG.tmdb)){paintAddHint();return}
   box.innerHTML='<p class="loading">Suche …</p>';
   try{
-    const t=addType,clean=term.replace(/\s+/g,' ').trim(),find=x=>t==='buch'?searchBooks(x):searchTMDB(t,x);
+    const t=addType,clean=term.replace(/\s+/g,' ').trim(),find=x=>t==='buch'?searchAllBooks(x):t==='game'?searchGames(x):searchTMDB(t,x);
     let res=await find(clean);
     if(!res.length&&clean.includes(' ')){
       // Tippfehler-Rettung: mit dem längsten Wort nochmals suchen
@@ -850,7 +869,7 @@ async function runSearch(){
     if(t!==addType||term!==($('#sq')||{}).value)return;
     lastHits=res;
     box.innerHTML=(res.length?'<ul class="hits">'+res.map((w,i)=>'<li><button class="hit" data-hit="'+i+'">'+cover(w)+'<span class="main"><span class="ttl">'+esc(w.title)+'</span><br><span class="meta">'+esc(workSub(w))+'</span></span></button></li>').join('')+'</ul>':'<p class="hint" style="margin-top:12px">Keine Treffer.</p>')
-      +'<button class="linkbtn" data-act="manual">Nicht gefunden? Selbst eintragen</button>'+(t==='buch'?'<p class="about">Bücher-Daten: Open Library</p>':'<p class="about">Daten und Bilder: TMDB</p>');
+      +'<button class="linkbtn" data-act="manual">Nicht gefunden? Selbst eintragen</button>'+(t==='buch'?'<p class="about">Bücher-Daten: Google Books und Open Library</p>':t==='game'?'<p class="about">Game-Daten: RAWG</p>':'<p class="about">Daten und Bilder: TMDB</p>');
   }catch(e){box.innerHTML='<p class="err">Suche gerade nicht möglich ('+esc(errText(e))+').</p><button class="linkbtn" data-act="manual">Selbst eintragen</button>'}
 }
 /* ---------- Eintrag bearbeiten ---------- */
@@ -866,6 +885,7 @@ function paintEntry(){
   openSheet('<div class="toolbar"><h2 class="grow">'+(isNew?'Neuer Eintrag':'Eintrag bearbeiten')+'</h2><button class="btn ghost small" data-act="close">Schließen</button></div><div class="sheet">'
     +(draft.manual?'<label for="m-title">Titel</label><input id="m-title" maxlength="300" value="'+esc(w.title||'')+'"><div class="row2"><div><label for="m-year">Jahr</label><input id="m-year" type="number" min="1000" max="2100" value="'+esc(w.year||'')+'"></div><div><label for="m-creator">'+T.by+'</label><input id="m-creator" maxlength="200" value="'+esc(w.creator||'')+'"></div></div>'
       :'<div class="whead">'+cover(w,true)+'<div><span class="meta" style="color:'+T.color+'">'+T.one+'</span><h2>'+esc(w.title)+'</h2><span class="meta">'+esc(workSub(w))+'</span>'+(w.seasons&&w.seasons.length?'<br><span class="meta">'+w.seasons.length+' Staffeln</span>':'')+'</div></div>')
+    +(!isNew&&w.type==='serie'?(p=>'<button class="epbtn" data-act="eps">'+icon('serie')+'<span><b>Staffeln & Episoden</b><br><span class="meta">'+(p&&p.done?esc(p.label):'Gesehene Folgen abhaken')+'</span></span><span class="go">›</span></button>')(epProgress(S.mine.find(x=>x.id===draft.entryId)||{})):'')
     +'<label for="f-status">Status</label><select id="f-status">'+T.st.map(s=>'<option value="'+s[0]+'"'+(draft.status===s[0]?' selected':'')+'>'+s[1]+'</option>').join('')+'</select>'
     +'<label>Bewertung</label><div class="stars" data-t="rating">'+stars(draft.rating)+'</div><p class="hint">Linke Hälfte eines Sterns für halbe Sterne. Nochmal antippen löscht die Wertung.</p>'
     +'<label for="f-review">Deine Meinung</label><textarea id="f-review" maxlength="6000" placeholder="Was hat dir gefallen?">'+esc(draft.review)+'</textarea>'
@@ -887,6 +907,7 @@ async function saveDraft(btn){
   btn.disabled=true;btn.textContent='Speichert …';
   try{
     if(!draft.entryId&&!draft.work.id&&draft.work.source==='tmdb')await detailTMDB(draft.work);
+    if(!draft.entryId&&!draft.work.id&&draft.work.source==='rawg')await detailGame(draft.work);
     const wasEdit=!!draft.entryId;
     await saveEntry(draft.work,draft,draft.entryId);
     closeSheet();toast(wasEdit?'Gespeichert.':'Eingetragen!');render();
@@ -911,7 +932,7 @@ async function sendRec(btn){
 }
 /* ---------- Overlay ---------- */
 function openSheet(html){$('#panel').classList.remove('asheet');$('#panel').innerHTML=html;const o=$('#overlay');o.classList.add('open');o.setAttribute('aria-hidden','false');o.scrollTop=0}
-function closeSheet(){$('#panel').classList.remove('asheet');const o=$('#overlay');o.classList.remove('open');o.setAttribute('aria-hidden','true');draft=null}
+function closeSheet(){epState=null;$('#panel').classList.remove('asheet');const o=$('#overlay');o.classList.remove('open');o.setAttribute('aria-hidden','true');draft=null}
 
 /* ---------- Freunde ---------- */
 let userHits=[];
@@ -999,7 +1020,7 @@ function openMeMenu(){
   const me=S.me,it=(act,ic,label,sub,cls)=>'<button class="mitem'+(cls?' '+cls:'')+'" '+act+'>'+icon(ic)+'<span><b>'+label+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</span></button>';
   openSheet('<div class="msheet"><div class="mgrab" aria-hidden="true"></div><div class="mhead">'+av(me.id)+'<span><b>'+esc(me.display_name||me.username)+'</b><small>@'+esc(me.username)+'</small></span><button class="mclose" data-act="close" aria-label="Schließen">✕</button></div>'
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
-    +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Daten importieren','Von Letterboxd oder Goodreads')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
+    +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +'<p class="mabout">PlotPals · Testphase<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Open Library.</p></div>');
   $('#panel').classList.add('asheet');
@@ -1163,6 +1184,7 @@ async function matchAny(it){
   // Letterboxd führt Miniserien als Filme: zuerst Film, sonst Serie
   if(it.type==='film'||it.type==='serie'){const a=it.type==='serie'?matchTV:matchFilm,b=it.type==='serie'?matchFilm:matchTV;return (await a(it))||(await b(it))}
   if(it.type==='buch')return matchBook(it);
+  if(it.type==='game')return matchGame(it);
   return null;
 }
 async function matchBook(it){
@@ -1171,6 +1193,8 @@ async function matchBook(it){
   let d=[];
   if(it.isbn)d=await ask('https://openlibrary.org/search.json?isbn='+encodeURIComponent(it.isbn)+F);
   let x=d[0];
+  if(!x&&it.isbn){const g=await searchGoogleBooks('isbn:'+it.isbn,1).catch(()=>[]);if(g[0])return g[0]}
+  if(!x){const g=await searchGoogleBooks('intitle:'+it.title+(it.creator?' inauthor:'+it.creator.split(',')[0]:''),5).catch(()=>[]);const m=g.find(b=>sameTitle(b.title,it.title)||sameTitle(b.title.split(':')[0],it.title));if(m)return m}
   if(!x){d=await ask('https://openlibrary.org/search.json?title='+encodeURIComponent(it.title)+(it.creator?'&author='+encodeURIComponent(it.creator):'')+F.replace('limit=1','limit=5'));x=d.find(b=>sameTitle(b.title,it.title))}
   if(!x||!x.key)return null;
   return {type:'buch',source:'openlibrary',source_id:String(x.key).replace('/works/',''),title:x.title||it.title,year:x.first_publish_year||it.year,creator:(x.author_name||[]).slice(0,2).join(', ')||it.creator,cover_url:x.cover_i?'https://covers.openlibrary.org/b/id/'+x.cover_i+'-M.jpg':''};
@@ -1207,7 +1231,7 @@ async function runImport(){
   try{
     for(let c=0;c<items.length;c+=40){
       const chunk=items.slice(c,c+40);
-      await pool(chunk,chunk[0].type==='buch'?2:4,async it=>{try{it._w=(await matchAny(it))||null}catch(e){it._w=null}if(!it._w){it._w=manualWork(it);res.manual.push(it.fullTitle||it.title)}});
+      await pool(chunk,chunk.some(x=>x.type==='buch')?2:4,async it=>{try{it._w=(it._src&&it._sid&&it._src!=='manual'?{type:it.type,source:it._src,source_id:it._sid,title:it.title,year:it.year,creator:it.creator,cover_url:''}:null)||(await matchAny(it))||null}catch(e){it._w=null}if(!it._w){it._w=manualWork(it);res.manual.push(it.fullTitle||it.title)}});
       const look=await ensureWorksBulk(chunk.map(it=>it._w));
       const rows=[],seen=new Set();
       for(const it of chunk){const w=look(it._w.type+'|'+it._w.source+'|'+it._w.source_id);
@@ -1226,7 +1250,7 @@ async function runImport(){
 }
 async function repairCovers(){
   if(IMP.running)return;IMP.running=true;IMP.fix=null;render();
-  const todo=S.mine.map(e=>({e,w:S.works.get(e.work_id)})).filter(x=>x.w&&x.w.source==='manual'&&x.w.type!=='game');
+  const todo=S.mine.map(e=>({e,w:S.works.get(e.work_id)})).filter(x=>x.w&&x.w.source==='manual'&&(x.w.type!=='game'||CFG.rawg));
   const res={fixed:0,series:0,left:0,total:todo.length},have=new Set(S.mine.map(e=>e.work_id));
   const prog=n=>{const b=$('#imp-bar'),t=$('#imp-txt');if(b)b.style.width=Math.round(n/todo.length*100)+'%';if(t)t.textContent='Geprüft: '+n+' von '+todo.length};
   let n=0;
@@ -1249,14 +1273,14 @@ async function repairCovers(){
   if(S.view==='import')render();
 }
 function renderImport(el){
-  let h='<h2 style="margin:4px 0 6px">Daten importieren</h2><p class="hint">Hol deine Geschichte von Letterboxd und Goodreads zu PlotPals. Titel, die du schon hast, werden übersprungen.</p>';
+  let h='<h2 style="margin:4px 0 6px">Import & Export</h2><p class="hint">Hol deine Geschichte zu PlotPals oder nimm deine Daten mit. Titel, die du schon hast, werden beim Import übersprungen.</p>';
   if(IMP.running)h+='<div class="recbox" style="margin-top:14px"><b id="imp-txt">Läuft …</b><div class="pbar" style="margin-top:10px"><i id="imp-bar" style="width:0%;background:var(--accent)"></i></div><p class="hint" style="margin-top:8px">Bitte die App offen lassen. Bei vielen Titeln dauert es ein paar Minuten.</p></div>';
   else if(IMP.result){const r=IMP.result;
     h+='<div class="recbox" style="margin-top:14px"><h3>Fertig! ✓</h3><p style="margin:0">'+r.done+' Titel importiert'+(r.skipped?', '+r.skipped+' waren schon da':'')+(r.failed?', '+r.failed+' fehlgeschlagen':'')+'.</p>'
       +(r.manual.length?'<p class="hint" style="margin-top:8px">'+r.manual.length+' Titel ohne Treffer in der Datenbank. Sie wurden trotzdem eingetragen, aber ohne Cover:</p><ul style="margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:.9rem">'+r.manual.slice(0,40).map(t=>'<li>'+esc(t)+'</li>').join('')+(r.manual.length>40?'<li>… und '+(r.manual.length-40)+' weitere</li>':'')+'</ul>':'')
       +'<div class="btnrow" style="margin-top:12px"><a class="btn" href="#bib" style="text-decoration:none">Zur Bibliothek</a><button class="btn ghost" data-act="impreset">Weitere Datei</button></div></div>';}
   else if(IMP.items){const it=IMP.items,c=s=>it.filter(x=>x.status===s).length;
-    h+='<div class="recbox" style="margin-top:14px"><h3>'+(IMP.src==='lb'?'Letterboxd':'Goodreads')+': '+it.length+' Titel gefunden</h3><p class="hint">'+[[c('done'),IMP.src==='lb'?'gesehen':'gelesen'],[c('doing'),'am Lesen'],[c('watchlist'),'auf der Watchlist'],[it.filter(x=>x.rating>0).length,'mit Bewertung'],[it.filter(x=>x.review).length,'mit Review']].filter(x=>x[0]).map(x=>x[0]+' '+x[1]).join(' · ')+'</p>'
+    h+='<div class="recbox" style="margin-top:14px"><h3>'+({lb:'Letterboxd',gr:'Goodreads',sg:'StoryGraph',csv:'CSV-Datei'}[IMP.src]||'Datei')+': '+it.length+' Titel gefunden</h3><p class="hint">'+[[c('done'),IMP.src==='lb'?'gesehen':'gelesen'],[c('doing'),'am Lesen'],[c('watchlist'),'auf der Watchlist'],[it.filter(x=>x.rating>0).length,'mit Bewertung'],[it.filter(x=>x.review).length,'mit Review']].filter(x=>x[0]).map(x=>x[0]+' '+x[1]).join(' · ')+'</p>'
       +'<label class="check" style="margin-top:10px"><input type="checkbox" id="imp-pub"'+(IMP.pub?' checked':'')+'> Für Freunde im Profil sichtbar</label><p class="hint">Importierte Titel erscheinen nicht im Feed, damit er nicht überflutet wird.</p>'
       +'<div class="btnrow" style="margin-top:12px"><button class="btn" data-act="impgo">Import starten</button><button class="btn ghost" data-act="impreset">Abbrechen</button></div></div>';}
   else{
@@ -1264,8 +1288,15 @@ function renderImport(el){
       +'<label class="btn" style="display:inline-block;cursor:pointer">ZIP-Datei wählen<input type="file" id="imp-lb" accept=".zip,.csv,application/zip,text/csv" multiple hidden></label></div>'
       +'<div class="recbox"><h3>'+icon('buch')+' Goodreads</h3><ol class="hint" style="padding-left:18px;margin:0 0 10px"><li>Auf goodreads.com: My Books → <b>Import and export</b> → <b>Export Library</b></li><li>Die CSV-Datei herunterladen</li><li>Hier auswählen</li></ol>'
       +'<label class="btn" style="display:inline-block;cursor:pointer">CSV-Datei wählen<input type="file" id="imp-gr" accept=".csv,text/csv" hidden></label></div>'
+      +'<div class="recbox"><h3>'+icon('buch')+' StoryGraph</h3><ol class="hint" style="padding-left:18px;margin:0 0 10px"><li>Auf thestorygraph.com: Profil → <b>Manage Account</b> → <b>Export StoryGraph Library</b></li><li>CSV-Datei herunterladen und hier auswählen</li></ol>'
+      +'<label class="btn" style="display:inline-block;cursor:pointer">CSV-Datei wählen<input type="file" id="imp-sg" accept=".csv,text/csv" hidden></label></div>'
+      +'<div class="recbox"><h3>'+icon('upload')+' Andere Listen (CSV)</h3><p class="hint" style="margin:0 0 8px">Für alles andere, zum Beispiel Backloggd, TV Time, Serializd, Excel-Listen oder einen PlotPals-Export. Die erste Zeile braucht mindestens eine Spalte <b>Titel</b> (oder Title). Erkannt werden auch Typ, Jahr, Status, Bewertung, Review und Datum.</p>'
+      +'<label for="imp-deft" class="meta">Wenn keine Spalte „Typ“ vorhanden ist, sind es:</label><select id="imp-deft" style="display:block;margin:6px 0 10px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:16px">'+ORDER.map(t=>'<option value="'+t+'"'+(IMP.deft===t?' selected':'')+'>'+TYPES[t].label+'</option>').join('')+'</select>'
+      +'<label class="btn" style="display:inline-block;cursor:pointer">CSV-Datei wählen<input type="file" id="imp-csv" accept=".csv,text/csv,.txt" hidden></label></div>'
       +'<div class="err" id="imp-err" role="alert"></div>';
-    const nNo=S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&w.source==='manual'&&w.type!=='game'}).length;
+    h+='<h2 style="margin:26px 0 6px">Export</h2><div class="recbox"><h3>'+icon('upload')+' Deine Daten herunterladen</h3><p class="hint" style="margin:0 0 10px">Alle '+S.mine.length+' Einträge mit Bewertungen, Reviews, Datum und gesehenen Folgen. Die CSV-Datei öffnet sich in Excel oder Numbers und lässt sich hier wieder importieren.</p>'
+      +'<div class="btnrow"><button class="btn" data-act="expcsv">Als Tabelle (CSV)</button><button class="btn ghost" data-act="expjson">Komplette Sicherung (JSON)</button></div></div>';
+    const nNo=S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&w.source==='manual'&&(w.type!=='game'||CFG.rawg)}).length;
     if(IMP.fix)h+='<div class="recbox"><h3>Reparatur fertig ✓</h3><p style="margin:0">'+IMP.fix.fixed+' von '+IMP.fix.total+' Titeln haben jetzt ein Cover'+(IMP.fix.series?', davon '+IMP.fix.series+' als Serie erkannt':'')+'.'+(IMP.fix.left?' '+IMP.fix.left+' blieben ohne Treffer.':'')+'</p></div>';
     if(nNo)h+='<div class="recbox"><h3>'+icon('refresh')+' Fehlende Cover reparieren</h3><p class="hint">'+nNo+' Titel haben kein Cover. PlotPals sucht sie nochmals bei TMDB und Open Library. Miniserien, die Letterboxd als Film führt, werden dabei als <b>Serie</b> erkannt.</p><button class="btn" data-act="fixcovers" style="margin-top:6px">Jetzt reparieren</button></div>';
     const nImp=S.mine.filter(e=>e.imported).length;
@@ -1280,9 +1311,14 @@ document.addEventListener('change',async ev=>{
   if(t.dataset&&t.dataset.sel){t.checked?S.sel.add(t.dataset.sel):S.sel.delete(t.dataset.sel);S.selConfirm=false;paintRows();return}
   if(t.id==='imp-pub'){IMP.pub=t.checked;return}
   if(t.id==='k-wl'){try{await q(sb.from('profiles').update({share_watchlist:t.checked}).eq('id',myId()));S.me.share_watchlist=t.checked;toast('Gespeichert.')}catch(e){fail(e)}return}
-  if(t.id!=='imp-lb'&&t.id!=='imp-gr')return;
+  if(t.id==='imp-deft'){IMP.deft=t.value;return}
+  if(!['imp-lb','imp-gr','imp-sg','imp-csv'].includes(t.id))return;
   const err=$('#imp-err');if(err)err.textContent='Datei wird gelesen …';
-  try{const files=await readFiles([...t.files]);IMP.src=t.id==='imp-lb'?'lb':'gr';IMP.items=IMP.src==='lb'?parseLetterboxd(files):parseGoodreads(files);
+  try{const files=await readFiles([...t.files]);IMP.src={'imp-lb':'lb','imp-gr':'gr','imp-sg':'sg','imp-csv':'csv'}[t.id];
+    if(IMP.src==='lb')IMP.items=parseLetterboxd(files);
+    else if(IMP.src==='gr'){try{IMP.items=parseGoodreads(files)}catch(e){const sg=parseStoryGraph(files);if(!sg)throw e;IMP.src='sg';IMP.items=sg}}
+    else if(IMP.src==='sg'){IMP.items=parseStoryGraph(files);if(!IMP.items)throw new Error('Keine StoryGraph-Daten gefunden. Bitte die CSV-Datei aus dem StoryGraph-Export wählen.')}
+    else IMP.items=parseGeneric(files,IMP.deft||($('#imp-deft')||{}).value||'film');
     if(!IMP.items.length)throw new Error('In der Datei wurden keine Titel gefunden.');render()}
   catch(e){IMP.items=null;if(err)err.textContent=e.message||String(e)}
 });
@@ -1401,8 +1437,195 @@ function renderFriends(el){
   el.innerHTML=h;
 }
 
+/* ---------- Games (RAWG) und Bücher (Google Books) ---------- */
+async function searchGames(term){
+  if(!CFG.rawg)throw new Error('NO_RAWG');
+  const r=await fetch('https://api.rawg.io/api/games?page_size=15&search_precise=true&key='+encodeURIComponent(CFG.rawg)+'&search='+encodeURIComponent(term));
+  if(!r.ok)throw new Error('RAWG '+r.status);
+  const j=await r.json();
+  return (j.results||[]).map(x=>({type:'game',source:'rawg',source_id:String(x.id),title:x.name,year:+(String(x.released||'').slice(0,4))||null,creator:'',cover_url:x.background_image||''}));
+}
+async function detailGame(w){
+  if(!CFG.rawg||w.source!=='rawg')return w;
+  try{const r=await fetch('https://api.rawg.io/api/games/'+encodeURIComponent(w.source_id)+'?key='+encodeURIComponent(CFG.rawg));if(r.ok){const j=await r.json();w.creator=(j.developers||[]).map(d=>d.name).slice(0,2).join(', ')}}catch(e){}
+  return w;
+}
+function gbMap(x){
+  const v=x.volumeInfo||{},img=((v.imageLinks||{}).thumbnail||(v.imageLinks||{}).smallThumbnail||'').replace(/^http:/,'https:').replace('&edge=curl','');
+  return {type:'buch',source:'googlebooks',source_id:String(x.id),title:v.title+(v.subtitle&&v.title.length<30?': '+v.subtitle:''),year:+(String(v.publishedDate||'').slice(0,4))||null,creator:(v.authors||[]).slice(0,2).join(', '),cover_url:img,_isbn:((v.industryIdentifiers||[]).find(i=>i.type==='ISBN_13')||{}).identifier||''};
+}
+async function searchGoogleBooks(q,n){
+  const r=await fetch('https://www.googleapis.com/books/v1/volumes?printType=books&maxResults='+(n||15)+'&q='+encodeURIComponent(q));
+  if(!r.ok)throw new Error('Google Books '+r.status);
+  return ((await r.json()).items||[]).filter(x=>(x.volumeInfo||{}).title).map(gbMap);
+}
+async function searchAllBooks(term){
+  // Google Books (gut für deutschsprachige Titel) und Open Library zusammen, Doppelte weg
+  const [g,o]=await Promise.all([searchGoogleBooks(term).catch(()=>[]),searchBooks(term).catch(()=>[])]);
+  const seen=new Set(),out=[];
+  for(const b of g.concat(o)){const k=normT(b.title)+'|'+normT((b.creator||'').split(',')[0]);if(seen.has(k))continue;seen.add(k);out.push(b)}
+  return out.slice(0,20);
+}
+async function matchGame(it){
+  if(!CFG.rawg)return null;
+  const res=await searchGames(it.title).catch(()=>[]);
+  const x=res.find(g=>sameTitle(g.title,it.title)&&(!it.year||!g.year||Math.abs(g.year-it.year)<=1));
+  return x||null;
+}
+/* ---------- Serien: Staffeln und Episoden ---------- */
+const EP=new Map(); // entry_id -> [{season,episode,rating}]
+async function loadEpisodes(){
+  const ids=S.mine.filter(e=>(S.works.get(e.work_id)||{}).type==='serie').map(e=>e.id);EP.clear();
+  for(let i=0;i<ids.length;i+=150){
+    const rows=await q(sb.from('episode_ratings').select('entry_id,season,episode,rating').in('entry_id',ids.slice(i,i+150)));
+    rows.forEach(r=>{if(!EP.has(r.entry_id))EP.set(r.entry_id,[]);EP.get(r.entry_id).push(r)});
+  }
+}
+function epProgress(e){
+  const w=S.works.get(e.work_id)||{},eps=EP.get(e.id)||[],tot=(w.seasons||[]).reduce((a,b)=>a+b,0);
+  if(!eps.length)return tot?{done:0,tot,label:tot+' Folgen'}:null;
+  const last=eps.slice().sort((a,b)=>b.season-a.season||b.episode-a.episode)[0];
+  return {done:eps.length,tot,label:'S'+last.season+' · F'+last.episode+(tot?' · '+eps.length+'/'+tot:' · '+eps.length+' gesehen')};
+}
+const SEAS={}; // Cache: tvId|staffel -> Episoden
+async function tmdbSeason(tvId,n){
+  const k=tvId+'|'+n;if(SEAS[k])return SEAS[k];
+  const r=await fetch('https://api.themoviedb.org/3/tv/'+encodeURIComponent(tvId)+'/season/'+n+'?language=de-DE&api_key='+encodeURIComponent(CFG.tmdb));
+  if(!r.ok)throw new Error('TMDB '+r.status);
+  const j=await r.json();return SEAS[k]=(j.episodes||[]).map(x=>({n:x.episode_number,title:x.name,date:x.air_date,still:x.still_path}));
+}
+async function ensureSeasons(w){
+  if(w.seasons&&w.seasons.length)return w.seasons;
+  if(w.source!=='tmdb'||!CFG.tmdb)return [];
+  const r=await fetch('https://api.themoviedb.org/3/tv/'+encodeURIComponent(w.source_id)+'?language=de-DE&api_key='+encodeURIComponent(CFG.tmdb));
+  if(!r.ok)return [];
+  const j=await r.json();w.seasons=(j.seasons||[]).filter(s=>s.season_number>0&&s.episode_count>0).sort((a,b)=>a.season_number-b.season_number).map(s=>Math.min(s.episode_count,999)).slice(0,40);
+  return w.seasons;
+}
+let epState=null;
+async function openEpisodes(entryId){
+  const e=S.mine.find(x=>x.id===entryId);if(!e)return;const w=S.works.get(e.work_id);
+  epState={e,w,season:1,list:null,err:null,open:null};
+  const eps=EP.get(e.id)||[];if(eps.length)epState.season=Math.max(...eps.map(x=>x.season));
+  paintEpisodes();
+  try{await ensureSeasons(w);if(epState.season>(w.seasons||[]).length)epState.season=1;await loadSeasonList()}catch(err){epState.err=errText(err)}
+  paintEpisodes();
+}
+async function loadSeasonList(){
+  const st=epState;st.list=null;paintEpisodes();
+  if(st.w.source==='tmdb'&&CFG.tmdb){try{st.list=await tmdbSeason(st.w.source_id,st.season)}catch(e){st.list=null}}
+  if(!st.list){const n=(st.w.seasons||[])[st.season-1]||0;st.list=Array.from({length:n},(_,i)=>({n:i+1,title:'Folge '+(i+1)}))}
+  paintEpisodes();
+}
+function paintEpisodes(){
+  const st=epState;if(!st)return;const w=st.w,eps=EP.get(st.e.id)||[],has=(s,n)=>eps.find(x=>x.season===s&&x.episode===n);
+  const seasons=w.seasons||[],pr=epProgress(st.e);
+  let h='<div class="toolbar"><h2 class="grow">'+esc(w.title)+'</h2><button class="btn ghost small" data-act="epback">Zurück</button></div>';
+  h+='<p class="meta" style="margin:-6px 0 10px">'+(pr&&pr.done?pr.done+(pr.tot?' von '+pr.tot:'')+' Folgen gesehen':'Tippe auf eine Folge, um sie als gesehen zu markieren.')+'</p>';
+  if(pr&&pr.tot)h+='<span class="pbar" style="margin-bottom:12px"><i style="width:'+Math.round(pr.done/pr.tot*100)+'%;background:var(--serie)"></i></span>';
+  if(!seasons.length&&!st.list)h+=st.err?'<p class="err">'+esc(st.err)+'</p>':'<p class="loading">Staffeln werden geladen …</p>';
+  else if(!seasons.length)h+='<p class="hint">Für diese Serie sind keine Staffeln bekannt. Sie ist ohne Datenbank-Verknüpfung eingetragen. Tipp: Eintrag löschen und über die Suche neu hinzufügen.</p>';
+  else{
+    h+='<div class="seasons" role="tablist">'+seasons.map((n,i)=>{const s=i+1,c=eps.filter(x=>x.season===s).length;return '<button role="tab" data-season="'+s+'" aria-selected="'+(st.season===s)+'" class="'+(c===n?'full':c?'part':'')+'">S'+s+'<small>'+c+'/'+n+'</small></button>'}).join('')+'</div>';
+    if(!st.list)h+='<p class="loading">Folgen werden geladen …</p>';
+    else{
+      const all=st.list.length&&st.list.every(x=>has(st.season,x.n));
+      h+='<div class="btnrow" style="margin:4px 0 8px"><button class="btn small'+(all?' ghost':'')+'" data-act="epseason">'+(all?'Staffel '+st.season+' zurücksetzen':'Ganze Staffel '+st.season+' gesehen')+'</button></div>';
+      h+='<ul class="eplist">'+st.list.map(x=>{const r=has(st.season,x.n),future=x.date&&x.date>new Date().toISOString().slice(0,10);
+        return '<li class="'+(r?'seen':'')+'"><button class="epchk" data-ep="'+x.n+'" aria-pressed="'+!!r+'" aria-label="Folge '+x.n+(r?' gesehen':' nicht gesehen')+'">'+(r?icon('check'):'')+'</button>'
+          +'<button class="epmain" data-epopen="'+x.n+'"><b>'+x.n+'. '+esc(x.title||('Folge '+x.n))+'</b><span class="meta">'+(x.date?new Date(x.date+'T12:00').toLocaleDateString('de-CH'):'')+(future?' · noch nicht erschienen':'')+(r&&r.rating?' · ★ '+fmt(r.rating):'')+'</span></button>'
+          +(st.open===x.n&&r?'<div class="eprate"><span class="meta">Folge bewerten:</span><div class="stars" data-ep-rate="'+x.n+'">'+stars(+r.rating||0)+'</div></div>':'')+'</li>'}).join('')+'</ul>';
+    }
+  }
+  h+='<p class="about">Episodendaten: TMDB</p>';
+  $('#panel').innerHTML=h;
+}
+async function toggleEp(n,force){
+  const st=epState,eid=st.e.id,eps=EP.get(eid)||[],had=eps.find(x=>x.season===st.season&&x.episode===n);
+  const on=force===undefined?!had:force;if(on===!!had)return;
+  if(on){eps.push({entry_id:eid,season:st.season,episode:n,rating:null});EP.set(eid,eps)}else EP.set(eid,eps.filter(x=>x!==had));
+  paintEpisodes();
+  const r=on?await sb.from('episode_ratings').insert({entry_id:eid,season:st.season,episode:n}):await sb.from('episode_ratings').delete().eq('entry_id',eid).eq('season',st.season).eq('episode',n);
+  if(r.error&&r.error.code!=='23505'){fail(r.error);await loadEpisodes();paintEpisodes();return}
+  await autoStatus();
+}
+async function seasonAll(){
+  const st=epState,eid=st.e.id,eps=EP.get(eid)||[],all=st.list.every(x=>eps.find(y=>y.season===st.season&&y.episode===x.n));
+  if(all){EP.set(eid,eps.filter(x=>x.season!==st.season));paintEpisodes();const r=await sb.from('episode_ratings').delete().eq('entry_id',eid).eq('season',st.season);if(r.error)fail(r.error)}
+  else{const today=new Date().toISOString().slice(0,10),add=st.list.filter(x=>!(x.date&&x.date>today)&&!eps.find(y=>y.season===st.season&&y.episode===x.n)).map(x=>({entry_id:eid,season:st.season,episode:x.n}));
+    EP.set(eid,eps.concat(add.map(a=>Object.assign({rating:null},a))));paintEpisodes();
+    if(add.length){const r=await sb.from('episode_ratings').insert(add);if(r.error){fail(r.error);await loadEpisodes();paintEpisodes()}}}
+  await autoStatus();
+}
+async function autoStatus(){
+  // Erste Folge → „Schaue ich“; alle erschienenen Folgen → „Gesehen“
+  const st=epState,e=st.e,eps=EP.get(e.id)||[],tot=(st.w.seasons||[]).reduce((a,b)=>a+b,0);
+  let ns=null;
+  if(eps.length&&e.status==='watchlist')ns='doing';
+  if(tot&&eps.length>=tot&&e.status!=='done')ns='done';
+  if(!ns)return;
+  const vals={status:ns};if(ns==='done'&&!e.finished_on)vals.finished_on=new Date().toISOString().slice(0,10);
+  const {error}=await sb.from('entries').update(vals).eq('id',e.id);
+  if(!error){Object.assign(e,vals);toast(ns==='done'?'Alle Folgen gesehen – als „Gesehen“ markiert.':'Status: Schaue ich');loadFeed().then(()=>{},()=>{})}
+}
+async function rateEp(n,v){
+  const st=epState,eps=EP.get(st.e.id)||[],r=eps.find(x=>x.season===st.season&&x.episode===n);if(!r)return;
+  r.rating=r.rating==v?null:v;paintEpisodes();
+  const {error}=await sb.from('episode_ratings').update({rating:r.rating}).eq('entry_id',st.e.id).eq('season',st.season).eq('episode',n);if(error)fail(error);
+}
+/* ---------- Export ---------- */
+function csvCell(v){v=v==null?'':String(v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function download(name,text,mime){
+  const blob=new Blob([text],{type:mime}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},1500);
+}
+const EXPORT_HEAD=['Typ','Titel','Jahr','Von','Status','Bewertung','Review','Spoiler','Beendet am','Für Freunde sichtbar','Folgen gesehen','Quelle','Quellen-ID','Hinzugefügt am'];
+function exportCSV(){
+  const rows=S.mine.map(e=>{const w=S.works.get(e.work_id)||{},eps=EP.get(e.id)||[];
+    return [w.type,w.title,w.year,w.creator,e.status,e.rating,e.review,e.spoiler?'ja':'',e.finished_on,e.is_public?'ja':'nein',eps.map(x=>'S'+x.season+'E'+x.episode+(x.rating?'='+x.rating:'')).join(' '),w.source,w.source_id,String(e.created_at||'').slice(0,10)]});
+  const csv='﻿'+[EXPORT_HEAD].concat(rows).map(r=>r.map(csvCell).join(',')).join('\r\n');
+  download('plotpals-export-'+new Date().toISOString().slice(0,10)+'.csv',csv,'text/csv;charset=utf-8');toast('Export erstellt: '+rows.length+' Titel.');
+}
+function exportJSON(){
+  const data={app:'PlotPals',version:1,exported_at:new Date().toISOString(),profile:{username:S.me.username,display_name:S.me.display_name,bio:S.me.bio},
+    entries:S.mine.map(e=>({work:S.works.get(e.work_id),status:e.status,rating:e.rating,review:e.review,spoiler:!!e.spoiler,finished_on:e.finished_on,is_public:e.is_public,created_at:e.created_at,episodes:(EP.get(e.id)||[]).map(x=>({season:x.season,episode:x.episode,rating:x.rating}))}))};
+  download('plotpals-backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(data,null,1),'application/json');toast('Sicherung erstellt.');
+}
+/* ---------- Weitere Import-Quellen ---------- */
+const TYPE_ALIAS={film:'film',movie:'film',movies:'film',filme:'film',serie:'serie',serien:'serie',tv:'serie',show:'serie',series:'serie',tvshow:'serie',buch:'buch',book:'buch',books:'buch',bücher:'buch',game:'game',games:'game',spiel:'game',videogame:'game'};
+const STATUS_ALIAS={done:'done',read:'done',watched:'done',gesehen:'done',gelesen:'done',completed:'done',played:'done',durchgespielt:'done',beendet:'done',doing:'doing','currently-reading':'doing',reading:'doing',watching:'doing',playing:'doing','schaue ich':'doing','lese ich':'doing','zocke ich':'doing',watchlist:'watchlist','to-read':'watchlist',want:'watchlist',wishlist:'watchlist',backlog:'watchlist',planned:'watchlist',vorgemerkt:'watchlist'};
+function pick(r,names){for(const n of names){const k=Object.keys(r).find(h=>h.trim().toLowerCase()===n);if(k&&String(r[k]).trim())return String(r[k]).trim()}return''}
+function parseStoryGraph(files){
+  const rows=csvParse(Object.values(files)[0]||'');
+  if(!rows.length||!('Read Status' in rows[0]))return null;
+  return rows.filter(r=>r['Title']).map(r=>{const st=r['Read Status'];const rating=halfStar(r['Star Rating']);
+    return {type:'buch',title:r['Title'],creator:(r['Authors']||'').split(',')[0].trim(),year:null,isbn:(r['ISBN/UID']||'').replace(/[^0-9X]/gi,''),
+      status:st==='read'?'done':st==='currently-reading'?'doing':st==='to-read'?'watchlist':(st==='did-not-finish'?'done':'watchlist'),rating,review:cleanHtml(r['Review']),finished_on:isoDate(r['Last Date Read'])}});
+}
+function parseGeneric(files,defType){
+  const rows=csvParse(Object.values(files)[0]||'');
+  if(!rows.length)throw new Error('Die Datei ist leer.');
+  const out=rows.map(r=>{
+    const title=pick(r,['titel','title','name','film','serie','buch','game','spiel']);if(!title)return null;
+    const t=TYPE_ALIAS[pick(r,['typ','type','art','kategorie','category','medium']).toLowerCase()]||defType;
+    let st=STATUS_ALIAS[pick(r,['status','shelf','regal','exclusive shelf','read status']).toLowerCase()];
+    const rating=halfStar(pick(r,['bewertung','rating','my rating','star rating','sterne','stars','score'])),fin=isoDate(pick(r,['beendet am','finished','date read','watched date','datum','date','last date read']));
+    if(!st)st=rating||fin?'done':'watchlist';
+    const eps=pick(r,['folgen gesehen']);
+    return {type:t,title,year:+pick(r,['jahr','year','release year','erscheinungsjahr'])||null,creator:pick(r,['von','creator','author','authors','autor','regie','director','studio','developer']),status:st,rating,
+      review:cleanHtml(pick(r,['review','meinung','rezension','my review','notes','notiz'])),spoiler:/^(ja|yes|true|1)$/i.test(pick(r,['spoiler'])),finished_on:fin,
+      _src:pick(r,['quelle']),_sid:pick(r,['quellen-id']),_eps:eps};
+  }).filter(Boolean);
+  if(!out.length)throw new Error('Keine Spalte mit Titeln gefunden. Die erste Zeile braucht eine Spalte „Titel“ oder „Title“.');
+  return out;
+}
+
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click',async ev=>{
+  const er=ev.target.closest('[data-ep-rate] .st');if(er&&epState){const r=er.getBoundingClientRect(),half=ev.detail>0&&(ev.clientX-r.left)<r.width/2;rateEp(+er.closest('[data-ep-rate]').dataset.epRate,+er.dataset.v-(half?.5:0));return}
+  const sn=ev.target.closest('[data-season]');if(sn&&epState){epState.season=+sn.dataset.season;epState.open=null;loadSeasonList();return}
+  const ek=ev.target.closest('[data-ep]');if(ek&&epState){toggleEp(+ek.dataset.ep);return}
+  const eo=ev.target.closest('[data-epopen]');if(eo&&epState){const n=+eo.dataset.epopen,has=(EP.get(epState.e.id)||[]).some(x=>x.season===epState.season&&x.episode===n);if(!has)toggleEp(n,true);epState.open=epState.open===n?null:n;paintEpisodes();return}
   const st=ev.target.closest('.st');
   if(st&&draft){const r=st.getBoundingClientRect(),half=ev.detail>0&&(ev.clientX-r.left)<r.width/2,v=+st.dataset.v-(half?.5:0);draft.rating=draft.rating===v?0:v;st.parentElement.innerHTML=stars(draft.rating);return}
   const mr=ev.target.closest('[data-mr]');if(mr){S.meRange=mr.dataset.mr;render();return}
@@ -1415,6 +1638,11 @@ document.addEventListener('click',async ev=>{
   const a=ev.target.closest('[data-act]');if(!a)return;
   const act=a.dataset.act;
   if(act==='admretry')loadAdmin();
+  else if(act==='eps'){readDraft();openEpisodes(draft.entryId)}
+  else if(act==='epback'){epState=null;paintEntry()}
+  else if(act==='epseason'){seasonAll()}
+  else if(act==='expcsv')exportCSV();
+  else if(act==='expjson')exportJSON();
   else if(act==='memenu')openMeMenu();
   else if(act==='profedit')openProfileEdit();
   else if(act==='go'){closeSheet();location.hash='#'+a.dataset.h}
