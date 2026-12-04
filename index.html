@@ -363,6 +363,38 @@ details.season summary{cursor:pointer;display:flex;justify-content:space-between
 header.top{position:sticky}
 .mebtn{display:flex;align-items:center;gap:10px;width:100%;margin:4px 0 18px;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg);text-decoration:none;font-weight:600}
 .mebtn .ic{width:20px;height:20px;color:var(--accent)}.mebtn .go{margin-left:auto;color:var(--muted);font-weight:400}
+.ptop{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;margin:2px 0 6px}
+.ptop b{text-align:center;font-size:1rem;color:var(--muted);font-weight:600}
+.pdots{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--fg);display:grid;place-items:center;cursor:pointer}
+.pdots .ic{width:22px;height:22px}.pdots:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.phero{text-align:center;padding:8px 0 18px}
+.phero .av{width:96px;height:96px;font-size:2rem;margin:0 auto 12px;box-shadow:0 0 0 4px var(--bg),0 0 0 6px var(--line)}
+.phero h2{margin:0;font-size:1.45rem}.phero p{color:var(--muted);margin:6px auto 0;max-width:36ch;line-height:1.45}
+.pstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 18px}
+.pstats button{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 4px 10px;color:var(--fg);display:grid;justify-items:center;gap:2px;cursor:pointer;font:inherit}
+.pstats .ic{color:var(--c);width:22px;height:22px}.pstats b{font-size:1.35rem;font-variant-numeric:tabular-nums;line-height:1.1}.pstats span{font-size:.72rem;color:var(--muted)}
+.phist{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 14px 12px;margin:0 0 18px}
+.phead2{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}.phead2 h3{margin:0;font-size:1rem}
+.hist{display:flex;align-items:flex-end;gap:8px;height:90px}
+.hbars{flex:1;display:flex;align-items:flex-end;gap:3px;height:100%;border-bottom:1px solid var(--line)}
+.hbars i{flex:1;background:#3b4d68;border-radius:3px 3px 0 0;min-height:2px;transition:height .3s}
+.hbars i[style*="height:2%"]{background:var(--line)}
+.hist .hs1,.hist .hs5{color:var(--star);font-size:.8rem;letter-spacing:-1px;white-space:nowrap;padding-bottom:2px}
+.plist{border-top:1px solid var(--line)}
+.plist button,.plist a{display:flex;align-items:center;gap:12px;width:100%;padding:15px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--fg);font:inherit;text-decoration:none;cursor:pointer;text-align:left}
+.plist .ic{color:var(--muted);width:20px;height:20px}.plist span:not(.go){flex:1}.plist b{color:var(--muted);font-weight:500;font-variant-numeric:tabular-nums}.plist .go{color:var(--muted)}
+#panel.asheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:520px;border-radius:20px 20px 0 0;padding:8px 16px calc(16px + env(safe-area-inset-bottom,0px));border-bottom:0;animation:sheetup .22s ease-out}
+@keyframes sheetup{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.mgrab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 12px}
+.mhead{display:flex;align-items:center;gap:12px;padding:0 4px 12px}.mhead .av{flex:none;width:44px;height:44px;border-radius:50%}
+.mhead span{flex:1;display:grid}.mhead small{color:var(--muted)}
+.mclose{width:36px;height:36px;border-radius:50%;border:0;background:var(--surface2);color:var(--muted);font-size:1rem;cursor:pointer}
+.mgroup{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:0 0 10px}
+.mitem{display:flex;align-items:center;gap:14px;width:100%;padding:14px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer;min-height:52px}
+.mitem:last-child{border-bottom:0}.mitem .ic{width:22px;height:22px;color:var(--accent);flex:none}
+.mitem span{display:grid}.mitem small{color:var(--muted);font-size:.8rem;margin-top:1px}
+.mitem.danger,.mitem.danger .ic{color:var(--danger)}
+.mabout{color:var(--muted);font-size:.72rem;line-height:1.5;text-align:center;margin:12px 8px 4px}
 .now{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 14px;margin:0 0 6px;scrollbar-width:none}
 .now::-webkit-scrollbar{display:none}
 .nowi{flex:none;width:78px;scroll-snap-align:start;background:none;border:0;padding:0;color:var(--fg);font:inherit;text-align:center;cursor:pointer}
@@ -383,7 +415,7 @@ body{padding-top:env(safe-area-inset-top,0px)}
 </style></head><body>
 <div id="splash" role="dialog" aria-label="Willkommen" aria-live="polite"><h1 class="sbrand"><span class="pp">P</span>lot<span class="pp">P</span>als</h1><span class="sline"></span><blockquote id="squote"></blockquote><div class="ssrc" id="ssrc"></div><span class="stap">Tippen zum Starten</span></div>
 <div class="wrap">
-  <header class="top"><a href="#start" class="brand" aria-label="PlotPals, zur Startseite"><h1 aria-hidden="true"><span class="pp">P</span>lot<span class="pp">P</span>als</h1></a><a href="#konto" class="hgear" id="hgear" aria-label="Einstellungen" title="Einstellungen" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"></svg><span>Einstellungen</span></a></header>
+  <header class="top"><a href="#start" class="brand" aria-label="PlotPals, zur Startseite"><h1 aria-hidden="true"><span class="pp">P</span>lot<span class="pp">P</span>als</h1></a></header>
   <main id="view"><p class="loading">Wird geladen …</p></main>
 </div>
 <nav class="bnav" aria-label="Bereiche" hidden><div id="bnav"></div></nav>
@@ -432,6 +464,11 @@ const IC={
  talk:'<circle cx="5.6" cy="15" r="2.1"/><path d="M2 21.5c.3-2.3 1.7-3.6 3.6-3.6s3.3 1.3 3.6 3.6"/><circle cx="18.4" cy="15" r="2.1"/><path d="M14.8 21.5c.3-2.3 1.7-3.6 3.6-3.6s3.3 1.3 3.6 3.6"/><path d="M3.8 2.5h6.4a1.6 1.6 0 0 1 1.6 1.6v2.6a1.6 1.6 0 0 1-1.6 1.6H6.8l-2 2.1V8.3h-1a1.6 1.6 0 0 1-1.6-1.6V4.1a1.6 1.6 0 0 1 1.6-1.6z"/><path d="M13.8 5h6.4a1.6 1.6 0 0 1 1.6 1.6v2a1.6 1.6 0 0 1-1.6 1.6h-1v1.8l-2-1.8h-3.4a1.6 1.6 0 0 1-1.6-1.6v-2A1.6 1.6 0 0 1 13.8 5z"/>',
  heart:'<path d="M12 20.2S4 15.4 4 9.6A4.1 4.1 0 0 1 12 7.4a4.1 4.1 0 0 1 8 2.2c0 5.8-8 10.6-8 10.6z"/>',
  check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+ dots:'<circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
+ pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+ upload:'<path d="M12 15V4"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M5 15v4h14v-4"/>',
+ refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/>',
+ logout:'<path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4"/><path d="M18 12H9"/>',
  gear:'<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/>',
  flag:'<path d="M5.5 21V4"/><path d="M5.5 4.5h11l-2 4 2 4h-11"/>',
  shield:'<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6z"/><path d="m8.8 12 2.3 2.3 4.3-4.6"/>',
@@ -837,8 +874,8 @@ async function sendRec(btn){
   catch(e){$('#r-err').textContent=errText(e);btn.disabled=false}
 }
 /* ---------- Overlay ---------- */
-function openSheet(html){$('#panel').innerHTML=html;const o=$('#overlay');o.classList.add('open');o.setAttribute('aria-hidden','false');o.scrollTop=0}
-function closeSheet(){const o=$('#overlay');o.classList.remove('open');o.setAttribute('aria-hidden','true');draft=null}
+function openSheet(html){$('#panel').classList.remove('asheet');$('#panel').innerHTML=html;const o=$('#overlay');o.classList.add('open');o.setAttribute('aria-hidden','false');o.scrollTop=0}
+function closeSheet(){$('#panel').classList.remove('asheet');const o=$('#overlay');o.classList.remove('open');o.setAttribute('aria-hidden','true');draft=null}
 
 /* ---------- Freunde ---------- */
 let userHits=[];
@@ -894,24 +931,43 @@ function personRowEntry(e){const w=S.works.get(e.work_id);if(!w)return'';const h
 /* ---------- Ich ---------- */
 function renderMe(el){
   const me=S.me,logged=S.mine.filter(e=>e.status!=='watchlist'),wl=S.mine.length-logged.length;
-  const counts=ORDER.map(t=>logged.filter(e=>(S.works.get(e.work_id)||{}).type===t).length),tot=counts.reduce((a,b)=>a+b,0);
-  let h='<div class="me">'+av(me.id)+'<div><h2>'+esc(me.display_name||me.username)+'</h2><span class="meta">@'+esc(me.username)+' · '+tot+' geloggt · '+wl+' auf der Watchlist</span></div></div>';
-  h+='<a class="mebtn" href="#konto">'+icon('gear')+'<span>Einstellungen<br><span class="meta" style="font-weight:400">Passwort, E-Mail, Konto löschen</span></span><span class="go">›</span></a>';
+  const ty=e=>(S.works.get(e.work_id)||{}).type;
+  const counts=ORDER.map(t=>logged.filter(e=>ty(e)===t).length);
+  const rated=logged.filter(e=>e.rating>0),reviews=logged.filter(e=>e.review).length;
+  // Bewertungs-Verteilung in halben Sternen (0.5 … 5)
+  const buckets=Array.from({length:10},(_,i)=>rated.filter(e=>Math.round(e.rating*2)===i+1).length),mx=Math.max(1,...buckets);
+  const avg=rated.length?rated.reduce((s,e)=>s+ +e.rating,0)/rated.length:0;
+  let h='<div class="ptop"><span></span><b>@'+esc(me.username)+'</b><button class="pdots" data-act="memenu" aria-label="Menü: Profil, Einstellungen und mehr" aria-haspopup="dialog">'+icon('dots')+'</button></div>';
+  h+='<div class="phero">'+av(me.id)+'<h2>'+esc(me.display_name||me.username)+'</h2>'+(me.bio?'<p>'+esc(me.bio)+'</p>':'<button class="linkbtn" data-act="profedit">+ Etwas über dich schreiben</button>')+'</div>';
   if(isBanned())h+='<div class="banner">Dein Konto ist zurzeit gesperrt.</div>';
-  if(tot)h+='<h3 class="shareh">Deine Verteilung</h3><div class="share" role="img" aria-label="'+ORDER.map((t,k)=>TYPES[t].label+' '+counts[k]).join(', ')+'">'+ORDER.map((t,k)=>counts[k]?'<span style="flex:'+counts[k]+';background:'+TYPES[t].color+'">'+(counts[k]/tot>=.12?Math.round(counts[k]/tot*100)+'%':'')+'</span>':'').join('')+'</div>';
-  h+=ORDER.map((t,k)=>{const T=TYPES[t],p=tot?Math.round(counts[k]/tot*100):0;const rs=logged.filter(e=>(S.works.get(e.work_id)||{}).type===t&&e.rating>0),a=rs.length?rs.reduce((s,e)=>s+ +e.rating,0)/rs.length:0;
-    return '<div class="srow"><span class="ricon" style="--c:'+T.color+'">'+icon(t)+'</span><span class="main">'+T.label+'<br><span class="meta">'+counts[k]+' '+T.verb+(a?' · Ø '+fmt(a)+' ★':'')+'</span><span class="pbar"><i style="width:'+p+'%;background:'+T.color+'"></i></span></span><b style="color:'+T.color+'">'+p+' %</b></div>'}).join('');
-  h+='<h3 class="shareh">Profil</h3><form id="proff" class="form"><label for="p-name">Angezeigter Name</label><input id="p-name" maxlength="40" value="'+esc(me.display_name)+'">'
-    +'<label for="p-bio">Über mich</label><textarea id="p-bio" maxlength="300" style="min-height:70px">'+esc(me.bio)+'</textarea>'
-    +'<label class="check" style="font-weight:500"><input type="checkbox" id="p-wl"'+(me.share_watchlist?' checked':'')+'> Watchlist für Freunde sichtbar</label>'
-    +'<button class="btn" type="submit">Profil speichern</button></form>';
-  h+='<div class="menu" style="margin-top:24px"><a href="#konto">Einstellungen: Passwort, E-Mail, Konto<span class="go">›</span></a><a href="#import">Von Letterboxd oder Goodreads importieren<span class="go">›</span></a>'+(isAdmin()?'<a href="#admin">Admin-Bereich<span class="go">›</span></a>':'')
-    +'<button data-act="reload">Daten aktualisieren<span class="go">›</span></button><button data-act="logout">Abmelden<span class="go">›</span></button></div>'
-    +'<p class="about">PlotPals · Testphase. Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Open Library.</p>';
+  h+='<div class="pstats">'+ORDER.map((t,k)=>'<button data-act="bibgo" data-t="'+t+'" style="--c:'+TYPES[t].color+'" aria-label="'+counts[k]+' '+TYPES[t].label+'">'+icon(t)+'<b>'+counts[k]+'</b><span>'+TYPES[t].label+'</span></button>').join('')+'</div>';
+  h+='<section class="phist"><div class="phead2"><h3>Bewertungen</h3><span class="meta">'+(rated.length?rated.length+' bewertet · Ø '+fmt(avg)+' ★':'Noch keine Bewertungen')+'</span></div>'
+    +'<div class="hist" role="img" aria-label="Verteilung deiner Bewertungen von einem halben bis fünf Sternen"><span class="hs1">★</span><div class="hbars">'+buckets.map((n,i)=>'<i style="height:'+(n?Math.max(6,Math.round(n/mx*100)):2)+'%" title="'+((i+1)/2).toLocaleString('de-CH')+' ★: '+n+'"></i>').join('')+'</div><span class="hs5">★★★★★</span></div></section>';
+  h+='<div class="plist">'
+    +'<button data-act="bibgo" data-t="all">'+icon('bib')+'<span>Logbuch</span><b>'+logged.length+'</b><span class="go">›</span></button>'
+    +'<button data-act="bibgo" data-t="all" data-w="watchlist">'+icon('bookmark')+'<span>Watchlist</span><b>'+wl+'</b><span class="go">›</span></button>'
+    +'<button data-act="person" data-u="'+esc(me.id)+'">'+icon('talk')+'<span>Reviews</span><b>'+reviews+'</b><span class="go">›</span></button>'
+    +'<a href="#freunde">'+icon('freunde')+'<span>Freunde</span><b>'+S.friends.length+'</b><span class="go">›</span></a></div>';
   el.innerHTML=h;
 }
+function openMeMenu(){
+  const me=S.me,it=(act,ic,label,sub,cls)=>'<button class="mitem'+(cls?' '+cls:'')+'" '+act+'>'+icon(ic)+'<span><b>'+label+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</span></button>';
+  openSheet('<div class="msheet"><div class="mgrab" aria-hidden="true"></div><div class="mhead">'+av(me.id)+'<span><b>'+esc(me.display_name||me.username)+'</b><small>@'+esc(me.username)+'</small></span><button class="mclose" data-act="close" aria-label="Schließen">✕</button></div>'
+    +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
+    +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Daten importieren','Von Letterboxd oder Goodreads')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
+    +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
+    +'<p class="mabout">PlotPals · Testphase<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Open Library.</p></div>');
+  $('#panel').classList.add('asheet');
+}
+function openProfileEdit(){
+  const me=S.me;
+  openSheet('<div class="toolbar"><h2 class="grow">Profil bearbeiten</h2><button class="btn ghost small" data-act="close">Schließen</button></div><form id="proff" class="sheet"><label for="p-name">Angezeigter Name</label><input id="p-name" maxlength="40" value="'+esc(me.display_name)+'">'
+    +'<label for="p-bio">Über mich</label><textarea id="p-bio" maxlength="300" style="min-height:90px" placeholder="Was schaust, liest und zockst du am liebsten?">'+esc(me.bio)+'</textarea>'
+    +'<label class="check"><input type="checkbox" id="p-wl"'+(me.share_watchlist?' checked':'')+'> Watchlist für Freunde sichtbar</label>'
+    +'<div class="actions"><span></span><button class="btn" type="submit">Speichern</button></div></form>');
+}
 async function saveProfile(){
-  try{await q(sb.from('profiles').update({display_name:$('#p-name').value.trim().slice(0,40),bio:$('#p-bio').value.trim().slice(0,300),share_watchlist:$('#p-wl').checked}).eq('id',myId()));await loadMe();toast('Profil gespeichert.');render()}catch(e){fail(e)}
+  try{await q(sb.from('profiles').update({display_name:$('#p-name').value.trim().slice(0,40),bio:$('#p-bio').value.trim().slice(0,300),share_watchlist:$('#p-wl').checked}).eq('id',myId()));await loadMe();closeSheet();toast('Profil gespeichert.');render()}catch(e){fail(e)}
 }
 /* ---------- Melden ---------- */
 function openReport(kind,id){
@@ -1262,13 +1318,17 @@ document.addEventListener('click',async ev=>{
   const a=ev.target.closest('[data-act]');if(!a)return;
   const act=a.dataset.act;
   if(act==='admretry')loadAdmin();
+  else if(act==='memenu')openMeMenu();
+  else if(act==='profedit')openProfileEdit();
+  else if(act==='go'){closeSheet();location.hash='#'+a.dataset.h}
+  else if(act==='bibgo'){S.bt=a.dataset.t||'all';S.bw=a.dataset.w||'log';S.q='';location.hash='#bib'}
   else if(act==='forgot')sendReset();
   else if(act==='delstart'){delConfirm=true;render()}
   else if(act==='delcancel'){delConfirm=false;render()}
   else if(act==='impgo'){if(isBanned())return toast('Dein Konto ist gesperrt.');const pr=runImport();render();await pr}
   else if(act==='impreset'){IMP.items=null;IMP.result=null;render()}
   else if(act==='authswitch'){authMode=authMode==='reg'?'login':'reg';render()}
-  else if(act==='logout'){await sb.auth.signOut();}
+  else if(act==='logout'){closeSheet();await sb.auth.signOut();}
   else if(act==='add'){if(isBanned())return toast('Dein Konto ist gesperrt.');openAdd()}
   else if(act==='addsearch'){if(isBanned())return toast('Dein Konto ist gesperrt.');if(S.bt!=='all')addType=S.bt;openAdd();const i=$('#sq');if(i){i.value=S.q.trim();runSearch()}}
   else if(act==='close')closeSheet();
@@ -1287,7 +1347,7 @@ document.addEventListener('click',async ev=>{
   else if(act==='wladd'){a.disabled=true;try{const w=S.works.get(+a.dataset.w);await saveEntry(w,{status:'watchlist',is_public:true});toast('Auf deiner Watchlist.');render()}catch(e){fail(e)}}
   else if(act==='recadd'||act==='rechide'){const r=S.recs.find(x=>x.id===a.dataset.r);if(!r)return;a.disabled=true;
     try{if(act==='recadd')await saveEntry(S.works.get(r.work_id),{status:'watchlist',is_public:true});await q(sb.from('recommendations').update({dismissed:true}).eq('id',r.id));await loadRecs();toast(act==='recadd'?'Auf deiner Watchlist.':'Ausgeblendet.');render()}catch(e){fail(e)}}
-  else if(act==='reload'){S.loaded=false;render();try{await loadAll()}catch(e){fail(e)}S.loaded=true;render();toast('Aktualisiert.')}
+  else if(act==='reload'){closeSheet();S.loaded=false;render();try{await loadAll()}catch(e){fail(e)}S.loaded=true;render();toast('Aktualisiert.')}
 });
 async function existingWork(w){
   try{const f=await q(sb.from('works').select('*').eq('type',w.type).eq('source',w.source).eq('source_id',String(w.source_id)).maybeSingle());if(f){S.works.set(f.id,f);return f}}catch(e){}
