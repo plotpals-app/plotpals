@@ -28,7 +28,7 @@ create table public.profiles (
 create table public.works (
   id          bigint generated always as identity primary key,
   type        public.media_type not null,
-  source      text not null check (source in ('tmdb', 'igdb', 'openlibrary', 'manual')),
+  source      text not null check (source in ('tmdb', 'igdb', 'openlibrary', 'googlebooks', 'rawg', 'manual')),
   source_id   text not null check (char_length(source_id) between 1 and 100),
   title       text not null check (char_length(title) between 1 and 300),
   year        int  check (year between 1000 and 2100),
