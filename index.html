@@ -357,6 +357,12 @@ details.season summary{cursor:pointer;display:flex;justify-content:space-between
 .recbox{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 14px}
 .recbox h3{margin:0 0 8px;font-size:1rem}
 .mp{isolation:isolate;overflow:hidden}
+.hgear{position:absolute;right:4px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--muted);text-decoration:none;padding:6px 8px;border-radius:10px;min-width:44px;min-height:44px;justify-content:center}
+.hgear .ic{width:22px;height:22px}.hgear span{font-size:.62rem;font-weight:600}
+.hgear[hidden]{display:none}.hgear[aria-current=page]{color:var(--fg)}.hgear:focus-visible{outline:2px solid var(--accent)}
+header.top{position:sticky}
+.mebtn{display:flex;align-items:center;gap:10px;width:100%;margin:4px 0 18px;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg);text-decoration:none;font-weight:600}
+.mebtn .ic{width:20px;height:20px;color:var(--accent)}.mebtn .go{margin-left:auto;color:var(--muted);font-weight:400}
 .now{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 14px;margin:0 0 6px;scrollbar-width:none}
 .now::-webkit-scrollbar{display:none}
 .nowi{flex:none;width:78px;scroll-snap-align:start;background:none;border:0;padding:0;color:var(--fg);font:inherit;text-align:center;cursor:pointer}
@@ -377,7 +383,7 @@ body{padding-top:env(safe-area-inset-top,0px)}
 </style></head><body>
 <div id="splash" role="dialog" aria-label="Willkommen" aria-live="polite"><h1 class="sbrand"><span class="pp">P</span>lot<span class="pp">P</span>als</h1><span class="sline"></span><blockquote id="squote"></blockquote><div class="ssrc" id="ssrc"></div><span class="stap">Tippen zum Starten</span></div>
 <div class="wrap">
-  <header class="top"><a href="#start" class="brand" aria-label="PlotPals, zur Startseite"><h1 aria-hidden="true"><span class="pp">P</span>lot<span class="pp">P</span>als</h1></a></header>
+  <header class="top"><a href="#start" class="brand" aria-label="PlotPals, zur Startseite"><h1 aria-hidden="true"><span class="pp">P</span>lot<span class="pp">P</span>als</h1></a><a href="#konto" class="hgear" id="hgear" aria-label="Einstellungen" title="Einstellungen" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"></svg><span>Einstellungen</span></a></header>
   <main id="view"><p class="loading">Wird geladen …</p></main>
 </div>
 <nav class="bnav" aria-label="Bereiche" hidden><div id="bnav"></div></nav>
@@ -426,6 +432,7 @@ const IC={
  talk:'<circle cx="5.6" cy="15" r="2.1"/><path d="M2 21.5c.3-2.3 1.7-3.6 3.6-3.6s3.3 1.3 3.6 3.6"/><circle cx="18.4" cy="15" r="2.1"/><path d="M14.8 21.5c.3-2.3 1.7-3.6 3.6-3.6s3.3 1.3 3.6 3.6"/><path d="M3.8 2.5h6.4a1.6 1.6 0 0 1 1.6 1.6v2.6a1.6 1.6 0 0 1-1.6 1.6H6.8l-2 2.1V8.3h-1a1.6 1.6 0 0 1-1.6-1.6V4.1a1.6 1.6 0 0 1 1.6-1.6z"/><path d="M13.8 5h6.4a1.6 1.6 0 0 1 1.6 1.6v2a1.6 1.6 0 0 1-1.6 1.6h-1v1.8l-2-1.8h-3.4a1.6 1.6 0 0 1-1.6-1.6v-2A1.6 1.6 0 0 1 13.8 5z"/>',
  heart:'<path d="M12 20.2S4 15.4 4 9.6A4.1 4.1 0 0 1 12 7.4a4.1 4.1 0 0 1 8 2.2c0 5.8-8 10.6-8 10.6z"/>',
  check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+ gear:'<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/>',
  flag:'<path d="M5.5 21V4"/><path d="M5.5 4.5h11l-2 4 2 4h-11"/>',
  shield:'<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6z"/><path d="m8.8 12 2.3 2.3 4.3-4.6"/>',
  x:'<path d="M6 6l12 12M18 6 6 18"/>'
@@ -595,10 +602,11 @@ function route(){
 window.addEventListener('hashchange',route);
 function render(){
   const el=$('#view'),nav=$('.bnav');
-  if(!S.session){nav.hidden=true;renderAuth(el);return}
+  if(!S.session){nav.hidden=true;const hg=$('#hgear');if(hg)hg.hidden=true;renderAuth(el);return}
   if(!S.me){nav.hidden=true;el.innerHTML='<p class="loading">Wird geladen …</p>';return}
   if(!S.me.username){nav.hidden=true;renderSetup(el);return}
   nav.hidden=false;renderTabs();
+  const hg=$('#hgear');if(hg){hg.hidden=false;if(!hg.dataset.ok){hg.querySelector('svg').innerHTML=IC.gear;hg.dataset.ok=1}if(S.view==='konto')hg.setAttribute('aria-current','page');else hg.removeAttribute('aria-current')}
   if(!S.loaded){el.innerHTML='<p class="loading">Wird geladen …</p>';return}
   const v=S.view;
   if(v==='admin'&&!isAdmin()){location.hash='#ich';return}
@@ -888,6 +896,7 @@ function renderMe(el){
   const me=S.me,logged=S.mine.filter(e=>e.status!=='watchlist'),wl=S.mine.length-logged.length;
   const counts=ORDER.map(t=>logged.filter(e=>(S.works.get(e.work_id)||{}).type===t).length),tot=counts.reduce((a,b)=>a+b,0);
   let h='<div class="me">'+av(me.id)+'<div><h2>'+esc(me.display_name||me.username)+'</h2><span class="meta">@'+esc(me.username)+' · '+tot+' geloggt · '+wl+' auf der Watchlist</span></div></div>';
+  h+='<a class="mebtn" href="#konto">'+icon('gear')+'<span>Einstellungen<br><span class="meta" style="font-weight:400">Passwort, E-Mail, Konto löschen</span></span><span class="go">›</span></a>';
   if(isBanned())h+='<div class="banner">Dein Konto ist zurzeit gesperrt.</div>';
   if(tot)h+='<h3 class="shareh">Deine Verteilung</h3><div class="share" role="img" aria-label="'+ORDER.map((t,k)=>TYPES[t].label+' '+counts[k]).join(', ')+'">'+ORDER.map((t,k)=>counts[k]?'<span style="flex:'+counts[k]+';background:'+TYPES[t].color+'">'+(counts[k]/tot>=.12?Math.round(counts[k]/tot*100)+'%':'')+'</span>':'').join('')+'</div>';
   h+=ORDER.map((t,k)=>{const T=TYPES[t],p=tot?Math.round(counts[k]/tot*100):0;const rs=logged.filter(e=>(S.works.get(e.work_id)||{}).type===t&&e.rating>0),a=rs.length?rs.reduce((s,e)=>s+ +e.rating,0)/rs.length:0;
