@@ -337,6 +337,10 @@ details.season summary{cursor:pointer;display:flex;justify-content:space-between
 .hit{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px;color:var(--fg);font:inherit}
 .cov{width:48px;height:72px;border-radius:6px;background:var(--surface2);flex:none;object-fit:cover;display:grid;place-items:center;color:var(--muted);overflow:hidden}
 .cov.lg{width:96px;height:144px}
+.cov.ph{display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;padding:5px 4px;text-align:left;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 55%,#0b1220),color-mix(in srgb,var(--c) 22%,#0b1220));border:1px solid color-mix(in srgb,var(--c) 40%,transparent);color:#fff}
+.cov.ph b{font-size:8.5px;line-height:1.15;font-weight:700;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.cov.ph i{font-size:7px;font-style:normal;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cov.ph.lg{padding:10px 8px}.cov.ph.lg b{font-size:15px}.cov.ph.lg i{font-size:11px}
 .hit .main{flex:1;min-width:0}
 .hit .ttl{font-weight:600}
 .whead{display:flex;gap:14px;align-items:flex-start;margin:4px 0 14px}
@@ -783,7 +787,10 @@ function recsHTML(){
     return '<li class="hit" style="cursor:default">'+cover(w)+'<span class="main"><span class="ttl">'+esc(w.title)+'</span><br><span class="meta">'+esc(nm(r.from_user))+' empfiehlt dir dieses '+esc(TYPES[w.type].one)+'</span>'+(r.note?'<div class="snip">„'+esc(r.note)+'“</div>':'')
       +'<div class="btnrow" style="margin-top:6px">'+(have?'':'<button class="btn small" data-act="recadd" data-r="'+esc(r.id)+'">Auf Watchlist</button>')+'<button class="btn ghost small" data-act="rechide" data-r="'+esc(r.id)+'">'+(have?'Erledigt':'Ausblenden')+'</button></div></span></li>'}).join('')+'</ul></div>';
 }
-function cover(w,lg){const img=safeImg(w.cover_url);return img?'<img class="cov'+(lg?' lg':'')+'" src="'+esc(img)+'" alt="" loading="lazy" onerror="this.removeAttribute(\'src\');this.classList.add(\'noimg\')">':'<span class="cov'+(lg?' lg':'')+'" style="color:'+TYPES[w.type].color+'">'+icon(w.type)+'</span>'}
+// Ersatz-Cover: farbige Kachel mit Titel und Autor, wenn kein Bild da ist oder es nicht lädt
+function phCover(w,lg){const T=TYPES[w.type]||TYPES.buch;return '<span class="cov ph'+(lg?' lg':'')+'" style="--c:'+T.color+'" aria-hidden="true"><b>'+esc(String(w.title||'').slice(0,60))+'</b>'+(w.creator?'<i>'+esc(String(w.creator).split(',')[0].slice(0,30))+'</i>':'')+'</span>'}
+function covFail(img){try{const w={type:img.dataset.t||'buch',title:img.dataset.ti||'',creator:img.dataset.cr||''};img.outerHTML=phCover(w,img.classList.contains('lg'))}catch(e){}}
+function cover(w,lg){const img=/\/b\/isbn\//.test(w.cover_url||'')?'':safeImg(w.cover_url);return img?'<img class="cov'+(lg?' lg':'')+'" src="'+esc(img)+'" alt="" loading="lazy" data-t="'+esc(w.type||'')+'" data-ti="'+esc(String(w.title||'').slice(0,60))+'" data-cr="'+esc(String(w.creator||'').slice(0,60))+'" onerror="covFail(this)">':phCover(w,lg)}
 function nowHTML(){
   // Pro Freund der neueste Titel, an dem er gerade dran ist
   const seen=new Set(),items=[];
@@ -1035,7 +1042,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 4.12.e<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 4.12.f<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -1219,7 +1226,12 @@ async function matchBookFast(it){
   const [g,o]=await Promise.all([
     searchGoogleBooks('intitle:'+t0+(au?' inauthor:'+au:''),5).catch(()=>[]),
     fetchT('https://openlibrary.org/search.json?limit=5&fields=key,title,author_name,first_publish_year,cover_i&title='+encodeURIComponent(t0)+(au?'&author='+encodeURIComponent(au):''),{},9000).then(r=>r.ok?r.json():{docs:[]}).then(j=>j.docs||[]).catch(()=>[])]);
-  const gm=g.filter(ok),om=o.filter(ok);
+  let gm=g.filter(ok),om=o.filter(ok);
+  if(!gm.length&&!om.length&&au){
+    // zweiter Versuch: nur Titel, aber ein Namensteil des Autors muss passen
+    const parts=normT(au).split(' ').filter(x=>x.length>2),auOk=b=>parts.some(p=>normT(b.creator||(b.author_name||[]).join(' ')).includes(p));
+    const g2=await searchGoogleBooks('intitle:'+t0,10).catch(()=>[]);gm=g2.filter(b=>ok(b)&&auOk(b));
+  }
   const gc=gm.find(b=>b.cover_url),oc=om.find(b=>b.cover_i);
   const ol=x=>({type:'buch',source:'openlibrary',source_id:String(x.key).replace('/works/',''),title:x.title||it.title,year:x.first_publish_year||it.year,creator:(x.author_name||[]).slice(0,2).join(', ')||it.creator,cover_url:x.cover_i?'https://covers.openlibrary.org/b/id/'+x.cover_i+'-M.jpg':''});
   if(gc)return gc;if(oc&&oc.key)return ol(oc);
