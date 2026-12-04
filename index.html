@@ -804,10 +804,12 @@ function renderStart(el){
   el.querySelectorAll('[data-ci]').forEach(x=>{if(keep[x.dataset.ci])x.value=keep[x.dataset.ci]});
 }
 /* ---------- Bibliothek ---------- */
+const seenYear=e=>String(e.finished_on||(e.imported?'':e.created_at)||'').slice(0,4);
 function renderBib(el){
   const wl=S.mine.filter(e=>e.status==='watchlist').length;
   el.innerHTML='<div class="seg">'+[['log','Mein Logbuch'],['watchlist','Watchlist'+(wl?' · '+wl:'')]].map(b=>'<button data-bw="'+b[0]+'" aria-pressed="'+(S.bw===b[0])+'">'+b[1]+'</button>').join('')+'</div>'
     +'<div class="chips">'+[['all','Alle']].concat(ORDER.map(t=>[t,TYPES[t].label])).map(c=>'<button class="chipb" data-bt="'+c[0]+'" aria-pressed="'+(S.bt===c[0])+'" aria-label="'+c[1]+'">'+(c[0]==='all'?'Alle':icon(c[0])+'<span>'+c[1]+'</span>')+'</button>').join('')+'</div>'
+    +(S.bw==='log'?'<div class="chips yrchips"><button class="chipb" data-act="byr" aria-pressed="'+(!!S.by)+'">'+(S.by?'Nur '+S.by+' ✕':'Nur dieses Jahr')+'</button></div>':'')
     +'<input type="search" id="q" placeholder="In deiner Bibliothek suchen" value="'+esc(S.q)+'" aria-label="In deiner Bibliothek suchen">'
     +'<div class="sortbar"><span class="meta" id="cnt"></span><span class="sbr"><button class="btn ghost small" data-act="selmode" aria-pressed="'+(!!S.sel)+'">'+(S.sel?'Fertig':'Auswählen')+'</button><label class="sortsel">'+icon('sort')+'<select id="bsort" aria-label="Sortieren">'+SORTS.map(o=>'<option value="'+o[0]+'"'+((S.bs||'seen')===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label></span></div><div id="rows"></div><div id="selbar"></div>';
   paintRows();
@@ -834,8 +836,8 @@ function paintSelBar(){
 function paintRows(){
   const box=$('#rows');if(!box)return;
   const term=S.q.trim().toLowerCase(),wl=S.bw==='watchlist';
-  let l=S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&(e.status==='watchlist')===wl&&(S.bt==='all'||w.type===S.bt)&&(!term||(w.title+' '+(w.creator||'')).toLowerCase().includes(term))});
-  setTimeout(paintSelBar,0);l=sortList(l);S.visible=l.map(e=>e.id);const c=$('#cnt');if(c)c.textContent=l.length+(l.length===1?' Titel':' Titel');
+  let l=S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&(e.status==='watchlist')===wl&&(wl||!S.by||seenYear(e)===String(S.by))&&(S.bt==='all'||w.type===S.bt)&&(!term||(w.title+' '+(w.creator||'')).toLowerCase().includes(term))});
+  setTimeout(paintSelBar,0);l=sortList(l);S.visible=l.map(e=>e.id);const c=$('#cnt');if(c)c.textContent=l.length+' Titel'+(S.by&&!wl?' · '+S.by:'');
   box.innerHTML=l.length?(S.sel?'<button class="linkbtn" data-act="selall" style="margin:4px 0">'+(l.every(e=>S.sel.has(e.id))?'Keine auswählen':'Alle '+l.length+' auswählen')+'</button>':'')+'<ul class="list'+(S.sel?' selecting':'')+'" style="border-top:0">'+l.map(e=>'<li>'+(S.sel?'<label class="selrow"><input type="checkbox" data-sel="'+esc(e.id)+'"'+(S.sel.has(e.id)?' checked':'')+' aria-label="Auswählen">'+rowHTML(e).replace('data-act="edit"','tabindex="-1" data-act="seltoggle"')+'</label>':rowHTML(e))+'</li>').join('')+'</ul>'
     :'<div class="empty">'+(term?'Nicht in deiner Bibliothek.<br><button class="btn" style="margin-top:12px" data-act="addsearch">+ Neu hinzufügen: „'+esc(S.q.trim())+'“</button>':wl?'Deine Watchlist ist leer. Tippe auf das Plus, um etwas vorzumerken.':'Hier ist noch nichts. Tippe unten auf das Plus.')+'</div>';
 }
@@ -991,27 +993,28 @@ function renderMe(el){
   const me=S.me,logged=S.mine.filter(e=>e.status!=='watchlist'),wl=S.mine.length-logged.length;
   const ty=e=>(S.works.get(e.work_id)||{}).type;
   const counts=ORDER.map(t=>logged.filter(e=>ty(e)===t).length);
-  const rated=logged.filter(e=>e.rating>0),reviews=logged.filter(e=>e.review).length;
-  // Bewertungs-Verteilung in halben Sternen (0.5 … 5)
-  const buckets=Array.from({length:10},(_,i)=>rated.filter(e=>Math.round(e.rating*2)===i+1).length),mx=Math.max(1,...buckets);
-  const avg=rated.length?rated.reduce((s,e)=>s+ +e.rating,0)/rated.length:0;
+  const reviews=logged.filter(e=>e.review).length;
   let h='<div class="ptop"><span></span><b>@'+esc(me.username)+'</b><button class="pdots" data-act="memenu" aria-label="Menü: Profil, Einstellungen und mehr" aria-haspopup="dialog">'+icon('dots')+'</button></div>';
   h+='<div class="phero">'+av(me.id)+'<h2>'+esc(me.display_name||me.username)+'</h2>'+(me.bio?'<p>'+esc(me.bio)+'</p>':'<button class="linkbtn" data-act="profedit">+ Etwas über dich schreiben</button>')+'</div>';
   if(isBanned())h+='<div class="banner">Dein Konto ist zurzeit gesperrt.</div>';
   // Statistik: dieses Jahr oder insgesamt, mit farbiger Verteilungsleiste
-  const yr=new Date().getFullYear(),inYear=e=>String(e.finished_on||(e.imported?'':e.created_at)||'').slice(0,4)===String(yr);
-  const range=S.meRange||'year',base=range==='year'?logged.filter(inYear):logged;
+  const yr=new Date().getFullYear(),inYear=e=>seenYear(e)===String(yr);
+  const range=S.meRange||'year',base=range==='year'?logged.filter(inYear):logged,yAttr=range==='year'?' data-y="'+yr+'"':'';
+  // Bewertungs-Verteilung in halben Sternen (0.5 … 5), passend zum Zeitraum
+  const rated=base.filter(e=>e.rating>0);
+  const buckets=Array.from({length:10},(_,i)=>rated.filter(e=>Math.round(e.rating*2)===i+1).length),mx=Math.max(1,...buckets);
+  const avg=rated.length?rated.reduce((s,e)=>s+ +e.rating,0)/rated.length:0;
   const c2=ORDER.map(t=>base.filter(e=>ty(e)===t).length),tot2=c2.reduce((a,b)=>a+b,0);
   h+='<section class="pstat"><div class="seg" role="group" aria-label="Zeitraum">'+[['year','Dieses Jahr'],['all','Insgesamt']].map(b=>'<button data-mr="'+b[0]+'" aria-pressed="'+(range===b[0])+'">'+b[1]+'</button>').join('')+'</div>'
     +'<p class="psum"><b>'+tot2+'</b> Titel'+(range==='year'?' im Jahr '+yr:' insgesamt')+'</p>'
     +'<div class="share" role="img" aria-label="'+ORDER.map((t,k)=>TYPES[t].label+' '+c2[k]).join(', ')+'">'+(tot2?ORDER.map((t,k)=>c2[k]?'<span style="flex:'+c2[k]+';background:'+TYPES[t].color+'">'+(c2[k]/tot2>=.12?Math.round(c2[k]/tot2*100)+'%':'')+'</span>':'').join(''):'<span style="flex:1;background:var(--surface2)"></span>')+'</div>'
     +ORDER.map((t,k)=>{const T=TYPES[t],p=tot2?Math.round(c2[k]/tot2*100):0;
-      return '<button class="srow" data-act="bibgo" data-t="'+t+'"><span class="ricon" style="--c:'+T.color+'">'+icon(t)+'</span><span class="main">'+T.label+'<br><span class="meta">'+c2[k]+' '+T.verb+(range==='year'?' dieses Jahr':' insgesamt')+'</span><span class="pbar"><i style="width:'+p+'%;background:'+T.color+'"></i></span></span><b style="color:'+T.color+'">'+c2[k]+'</b></button>'}).join('')
+      return '<button class="srow" data-act="bibgo" data-t="'+t+'"'+yAttr+'><span class="ricon" style="--c:'+T.color+'">'+icon(t)+'</span><span class="main">'+T.label+'<br><span class="meta">'+c2[k]+' '+T.verb+(range==='year'?' dieses Jahr':' insgesamt')+'</span><span class="pbar"><i style="width:'+p+'%;background:'+T.color+'"></i></span></span><b style="color:'+T.color+'">'+c2[k]+'</b></button>'}).join('')
     +'</section>';
-  h+='<section class="phist"><div class="phead2"><h3>Bewertungen</h3><span class="meta">'+(rated.length?rated.length+' bewertet · Ø '+fmt(avg)+' ★':'Noch keine Bewertungen')+'</span></div>'
+  h+='<section class="phist"><div class="phead2"><h3>Bewertungen</h3><span class="meta">'+(rated.length?rated.length+' bewertet'+(range==='year'?' '+yr:'')+' · Ø '+fmt(avg)+' ★':(range==='year'?'Dieses Jahr noch keine Bewertungen':'Noch keine Bewertungen'))+'</span></div>'
     +'<div class="hist" role="img" aria-label="Verteilung deiner Bewertungen von einem halben bis fünf Sternen"><span class="hs1">★</span><div class="hbars">'+buckets.map((n,i)=>'<i style="height:'+(n?Math.max(6,Math.round(n/mx*100)):2)+'%" title="'+((i+1)/2).toLocaleString('de-CH')+' ★: '+n+'"></i>').join('')+'</div><span class="hs5">★★★★★</span></div></section>';
   h+='<div class="plist">'
-    +'<button data-act="bibgo" data-t="all">'+icon('bib')+'<span>Logbuch</span><b>'+logged.length+'</b><span class="go">›</span></button>'
+    +'<button data-act="bibgo" data-t="all"'+yAttr+'>'+icon('bib')+'<span>Logbuch'+(range==='year'?' '+yr:'')+'</span><b>'+base.length+'</b><span class="go">›</span></button>'
     +'<button data-act="bibgo" data-t="all" data-w="watchlist">'+icon('bookmark')+'<span>Watchlist</span><b>'+wl+'</b><span class="go">›</span></button>'
     +'<button data-act="person" data-u="'+esc(me.id)+'">'+icon('talk')+'<span>Reviews</span><b>'+reviews+'</b><span class="go">›</span></button>'
     +'<a href="#freunde">'+icon('freunde')+'<span>Freunde</span><b>'+S.friends.length+'</b><span class="go">›</span></a></div>';
@@ -1647,7 +1650,8 @@ document.addEventListener('click',async ev=>{
   else if(act==='memenu')openMeMenu();
   else if(act==='profedit')openProfileEdit();
   else if(act==='go'){closeSheet();location.hash='#'+a.dataset.h}
-  else if(act==='bibgo'){S.bt=a.dataset.t||'all';S.bw=a.dataset.w||'log';S.q='';location.hash='#bib'}
+  else if(act==='byr'){S.by=S.by?null:new Date().getFullYear();render()}
+  else if(act==='bibgo'){S.bt=a.dataset.t||'all';S.bw=a.dataset.w||'log';S.q='';S.by=a.dataset.y?+a.dataset.y:null;location.hash='#bib'}
   else if(act==='forgot')sendReset();
   else if(act==='delstart'){delConfirm=true;render()}
   else if(act==='delcancel'){delConfirm=false;render()}
