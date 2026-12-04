@@ -373,6 +373,8 @@ header.top{position:sticky}
 .pstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 18px}
 .pstats button{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 4px 10px;color:var(--fg);display:grid;justify-items:center;gap:2px;cursor:pointer;font:inherit}
 .pstats .ic{color:var(--c);width:22px;height:22px}.pstats b{font-size:1.35rem;font-variant-numeric:tabular-nums;line-height:1.1}.pstats span{font-size:.72rem;color:var(--muted)}
+.pstat{margin:0 0 18px}.pstat .seg{margin-bottom:12px}.psum{margin:0 0 8px;color:var(--muted)}.psum b{color:var(--fg);font-size:1.3rem;margin-right:2px}
+.pstat .srow{cursor:pointer;color:var(--fg);font:inherit}
 .phist{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 14px 12px;margin:0 0 18px}
 .phead2{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}.phead2 h3{margin:0;font-size:1rem}
 .hist{display:flex;align-items:flex-end;gap:8px;height:90px}
@@ -940,7 +942,16 @@ function renderMe(el){
   let h='<div class="ptop"><span></span><b>@'+esc(me.username)+'</b><button class="pdots" data-act="memenu" aria-label="Menü: Profil, Einstellungen und mehr" aria-haspopup="dialog">'+icon('dots')+'</button></div>';
   h+='<div class="phero">'+av(me.id)+'<h2>'+esc(me.display_name||me.username)+'</h2>'+(me.bio?'<p>'+esc(me.bio)+'</p>':'<button class="linkbtn" data-act="profedit">+ Etwas über dich schreiben</button>')+'</div>';
   if(isBanned())h+='<div class="banner">Dein Konto ist zurzeit gesperrt.</div>';
-  h+='<div class="pstats">'+ORDER.map((t,k)=>'<button data-act="bibgo" data-t="'+t+'" style="--c:'+TYPES[t].color+'" aria-label="'+counts[k]+' '+TYPES[t].label+'">'+icon(t)+'<b>'+counts[k]+'</b><span>'+TYPES[t].label+'</span></button>').join('')+'</div>';
+  // Statistik: dieses Jahr oder insgesamt, mit farbiger Verteilungsleiste
+  const yr=new Date().getFullYear(),inYear=e=>String(e.finished_on||e.created_at||'').slice(0,4)===String(yr);
+  const range=S.meRange||'year',base=range==='year'?logged.filter(inYear):logged;
+  const c2=ORDER.map(t=>base.filter(e=>ty(e)===t).length),tot2=c2.reduce((a,b)=>a+b,0);
+  h+='<section class="pstat"><div class="seg" role="group" aria-label="Zeitraum">'+[['year','Dieses Jahr'],['all','Insgesamt']].map(b=>'<button data-mr="'+b[0]+'" aria-pressed="'+(range===b[0])+'">'+b[1]+'</button>').join('')+'</div>'
+    +'<p class="psum"><b>'+tot2+'</b> Titel'+(range==='year'?' im Jahr '+yr:' insgesamt')+'</p>'
+    +'<div class="share" role="img" aria-label="'+ORDER.map((t,k)=>TYPES[t].label+' '+c2[k]).join(', ')+'">'+(tot2?ORDER.map((t,k)=>c2[k]?'<span style="flex:'+c2[k]+';background:'+TYPES[t].color+'">'+(c2[k]/tot2>=.12?Math.round(c2[k]/tot2*100)+'%':'')+'</span>':'').join(''):'<span style="flex:1;background:var(--surface2)"></span>')+'</div>'
+    +ORDER.map((t,k)=>{const T=TYPES[t],p=tot2?Math.round(c2[k]/tot2*100):0;
+      return '<button class="srow" data-act="bibgo" data-t="'+t+'"><span class="ricon" style="--c:'+T.color+'">'+icon(t)+'</span><span class="main">'+T.label+'<br><span class="meta">'+c2[k]+' '+T.verb+(range==='year'?' dieses Jahr':' insgesamt')+'</span><span class="pbar"><i style="width:'+p+'%;background:'+T.color+'"></i></span></span><b style="color:'+T.color+'">'+c2[k]+'</b></button>'}).join('')
+    +'</section>';
   h+='<section class="phist"><div class="phead2"><h3>Bewertungen</h3><span class="meta">'+(rated.length?rated.length+' bewertet · Ø '+fmt(avg)+' ★':'Noch keine Bewertungen')+'</span></div>'
     +'<div class="hist" role="img" aria-label="Verteilung deiner Bewertungen von einem halben bis fünf Sternen"><span class="hs1">★</span><div class="hbars">'+buckets.map((n,i)=>'<i style="height:'+(n?Math.max(6,Math.round(n/mx*100)):2)+'%" title="'+((i+1)/2).toLocaleString('de-CH')+' ★: '+n+'"></i>').join('')+'</div><span class="hs5">★★★★★</span></div></section>';
   h+='<div class="plist">'
@@ -1309,6 +1320,7 @@ function renderFriends(el){
 document.addEventListener('click',async ev=>{
   const st=ev.target.closest('.st');
   if(st&&draft){const r=st.getBoundingClientRect(),half=ev.detail>0&&(ev.clientX-r.left)<r.width/2,v=+st.dataset.v-(half?.5:0);draft.rating=draft.rating===v?0:v;st.parentElement.innerHTML=stars(draft.rating);return}
+  const mr=ev.target.closest('[data-mr]');if(mr){S.meRange=mr.dataset.mr;render();return}
   const bw=ev.target.closest('[data-bw]');if(bw){S.bw=bw.dataset.bw;render();return}
   const bt=ev.target.closest('[data-bt]');if(bt){S.bt=bt.dataset.bt;render();return}
   const at=ev.target.closest('[data-addt]');if(at){addType=at.dataset.addt;document.querySelectorAll('[data-addt]').forEach(b=>b.setAttribute('aria-pressed',b===at));runSearch();return}
