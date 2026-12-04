@@ -779,7 +779,7 @@ function recsHTML(){
     return '<li class="hit" style="cursor:default">'+cover(w)+'<span class="main"><span class="ttl">'+esc(w.title)+'</span><br><span class="meta">'+esc(nm(r.from_user))+' empfiehlt dir dieses '+esc(TYPES[w.type].one)+'</span>'+(r.note?'<div class="snip">„'+esc(r.note)+'“</div>':'')
       +'<div class="btnrow" style="margin-top:6px">'+(have?'':'<button class="btn small" data-act="recadd" data-r="'+esc(r.id)+'">Auf Watchlist</button>')+'<button class="btn ghost small" data-act="rechide" data-r="'+esc(r.id)+'">'+(have?'Erledigt':'Ausblenden')+'</button></div></span></li>'}).join('')+'</ul></div>';
 }
-function cover(w,lg){const img=safeImg(w.cover_url);return img?'<img class="cov'+(lg?' lg':'')+'" src="'+esc(img)+'" alt="" loading="lazy">':'<span class="cov'+(lg?' lg':'')+'" style="color:'+TYPES[w.type].color+'">'+icon(w.type)+'</span>'}
+function cover(w,lg){const img=safeImg(w.cover_url);return img?'<img class="cov'+(lg?' lg':'')+'" src="'+esc(img)+'" alt="" loading="lazy" onerror="this.removeAttribute(\'src\');this.classList.add(\'noimg\')">':'<span class="cov'+(lg?' lg':'')+'" style="color:'+TYPES[w.type].color+'">'+icon(w.type)+'</span>'}
 function nowHTML(){
   // Pro Freund der neueste Titel, an dem er gerade dran ist
   const seen=new Set(),items=[];
@@ -1205,6 +1205,7 @@ async function matchBook(it){
   if(!x||!x.key)return null;
   return {type:'buch',source:'openlibrary',source_id:String(x.key).replace('/works/',''),title:x.title||it.title,year:x.first_publish_year||it.year,creator:(x.author_name||[]).slice(0,2).join(', ')||it.creator,cover_url:x.cover_i?'https://covers.openlibrary.org/b/id/'+x.cover_i+'-M.jpg':''};
 }
+const isbnWork=it=>({type:'buch',source:'manual',source_id:('isbn:'+it.isbn).slice(0,100),title:it.title,year:it.year,creator:it.creator||'',cover_url:'https://covers.openlibrary.org/b/isbn/'+it.isbn+'-M.jpg?default=false'});
 const manualWork=it=>({type:it.type,source:'manual',source_id:(it.title.toLowerCase().replace(/\s+/g,' ').slice(0,80)+'|'+(it.year||'')).slice(0,100),title:it.title,year:it.year,creator:it.creator||'',cover_url:''});
 async function pool(list,n,fn){let i=0;await Promise.all(Array.from({length:n},async()=>{while(i<list.length){const k=i++;await fn(list[k],k)}}))}
 async function ensureWorksBulk(ws){
@@ -1237,7 +1238,7 @@ async function runImport(){
   try{
     for(let c=0;c<items.length;c+=40){
       const chunk=items.slice(c,c+40);
-      await pool(chunk,4,async it=>{try{it._w=(it._src&&it._sid&&it._src!=='manual'?{type:it.type,source:it._src,source_id:it._sid,title:it.title,year:it.year,creator:it.creator,cover_url:''}:null)||(await matchAny(it))||null}catch(e){it._w=null}if(!it._w){it._w=manualWork(it);res.manual.push(it.fullTitle||it.title)}looked++;prog(looked,'Suche Titel: '+looked+' von '+items.length)});
+      await pool(chunk,4,async it=>{try{it._w=(it.type==='buch'&&/^(\d{9}[\dX]|\d{13})$/i.test(it.isbn||'')?isbnWork(it):null)||(it._src&&it._sid&&it._src!=='manual'?{type:it.type,source:it._src,source_id:it._sid,title:it.title,year:it.year,creator:it.creator,cover_url:''}:null)||(await matchAny(it))||null}catch(e){it._w=null}if(!it._w){it._w=manualWork(it);res.manual.push(it.fullTitle||it.title)}looked++;prog(looked,'Suche Titel: '+looked+' von '+items.length)});
       const look=await ensureWorksBulk(chunk.map(it=>it._w));
       const rows=[],seen=new Set();
       for(const it of chunk){const w=look(it._w.type+'|'+it._w.source+'|'+it._w.source_id);
@@ -1256,7 +1257,7 @@ async function runImport(){
 }
 async function repairCovers(){
   if(IMP.running)return;IMP.running=true;IMP.fix=null;render();
-  const todo=S.mine.map(e=>({e,w:S.works.get(e.work_id)})).filter(x=>x.w&&x.w.source==='manual'&&(x.w.type!=='game'||CFG.rawg));
+  const todo=S.mine.map(e=>({e,w:S.works.get(e.work_id)})).filter(x=>x.w&&x.w.source==='manual'&&!x.w.cover_url&&(x.w.type!=='game'||CFG.rawg));
   const res={fixed:0,series:0,left:0,total:todo.length},have=new Set(S.mine.map(e=>e.work_id));
   const prog=n=>{const b=$('#imp-bar'),t=$('#imp-txt');if(b)b.style.width=Math.round(n/todo.length*100)+'%';if(t)t.textContent='Geprüft: '+n+' von '+todo.length};
   let n=0;
@@ -1302,7 +1303,7 @@ function renderImport(el){
       +'<div class="err" id="imp-err" role="alert"></div>';
     h+='<h2 style="margin:26px 0 6px">Export</h2><div class="recbox"><h3>'+icon('upload')+' Deine Daten herunterladen</h3><p class="hint" style="margin:0 0 10px">Alle '+S.mine.length+' Einträge mit Bewertungen, Reviews, Datum und gesehenen Folgen. Die CSV-Datei öffnet sich in Excel oder Numbers und lässt sich hier wieder importieren.</p>'
       +'<div class="btnrow"><button class="btn" data-act="expcsv">Als Tabelle (CSV)</button><button class="btn ghost" data-act="expjson">Komplette Sicherung (JSON)</button></div></div>';
-    const nNo=S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&w.source==='manual'&&(w.type!=='game'||CFG.rawg)}).length;
+    const nNo=S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&w.source==='manual'&&!w.cover_url&&(w.type!=='game'||CFG.rawg)}).length;
     if(IMP.fix)h+='<div class="recbox"><h3>Reparatur fertig ✓</h3><p style="margin:0">'+IMP.fix.fixed+' von '+IMP.fix.total+' Titeln haben jetzt ein Cover'+(IMP.fix.series?', davon '+IMP.fix.series+' als Serie erkannt':'')+'.'+(IMP.fix.left?' '+IMP.fix.left+' blieben ohne Treffer.':'')+'</p></div>';
     if(nNo)h+='<div class="recbox"><h3>'+icon('refresh')+' Fehlende Cover reparieren</h3><p class="hint">'+nNo+' Titel haben kein Cover. PlotPals sucht sie nochmals bei TMDB und Open Library. Miniserien, die Letterboxd als Film führt, werden dabei als <b>Serie</b> erkannt.</p><button class="btn" data-act="fixcovers" style="margin-top:6px">Jetzt reparieren</button></div>';
     const nImp=S.mine.filter(e=>e.imported).length;
