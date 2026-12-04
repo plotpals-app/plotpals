@@ -511,6 +511,8 @@ const IC={
 const icon=k=>'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'+(IC[k]||'')+'</svg>';
 const fmt=n=>Number(n).toLocaleString('de-CH',{maximumFractionDigits:1});
 const uniq=a=>[...new Set(a.filter(Boolean))];
+// Netzwerkanfrage mit Zeitlimit, damit nichts ewig hängt
+const fetchT=(u,o={},ms=12000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);return fetch(u,Object.assign({},o,{signal:c.signal})).finally(()=>clearTimeout(t))};
 const safeImg=u=>/^https:\/\/(image\.tmdb\.org|covers\.openlibrary\.org|books\.google\.com|books\.googleusercontent\.com|media\.rawg\.io)\//.test(u||'')?u:'';
 function ago(t){const d=(Date.now()-new Date(t).getTime())/1000;if(d<60)return'gerade eben';if(d<3600)return'vor '+Math.floor(d/60)+' Min.';if(d<86400)return'vor '+Math.floor(d/3600)+' Std.';if(d<604800){const n=Math.floor(d/86400);return'vor '+n+(n===1?' Tag':' Tagen')}return new Date(t).toLocaleDateString('de-CH')}
 let toastT=0;
@@ -640,7 +642,7 @@ async function saveEntry(work,f,entryId){
 async function searchTMDB(type,term){
   if(!CFG.tmdb)throw new Error('NO_TMDB');
   const kind=type==='film'?'movie':'tv';
-  const r=await fetch('https://api.themoviedb.org/3/search/'+kind+'?language=de-DE&include_adult=false&api_key='+encodeURIComponent(CFG.tmdb)+'&query='+encodeURIComponent(term));
+  const r=await fetchT('https://api.themoviedb.org/3/search/'+kind+'?language=de-DE&include_adult=false&api_key='+encodeURIComponent(CFG.tmdb)+'&query='+encodeURIComponent(term));
   if(!r.ok)throw new Error('TMDB '+r.status);
   const j=await r.json();
   return (j.results||[]).slice(0,15).map(x=>({type,source:'tmdb',source_id:String(x.id),title:x.title||x.name,
@@ -650,7 +652,7 @@ async function detailTMDB(w){
   if(!CFG.tmdb)return w;
   try{
     const kind=w.type==='film'?'movie':'tv';
-    const r=await fetch('https://api.themoviedb.org/3/'+kind+'/'+encodeURIComponent(w.source_id)+'?language=de-DE&api_key='+encodeURIComponent(CFG.tmdb)+(kind==='movie'?'&append_to_response=credits':''));
+    const r=await fetchT('https://api.themoviedb.org/3/'+kind+'/'+encodeURIComponent(w.source_id)+'?language=de-DE&api_key='+encodeURIComponent(CFG.tmdb)+(kind==='movie'?'&append_to_response=credits':''));
     if(!r.ok)return w;const j=await r.json();
     if(kind==='movie'){const d=((j.credits||{}).crew||[]).filter(c=>c.job==='Director').map(c=>c.name);w.creator=d.slice(0,2).join(', ')}
     else{w.creator=(j.created_by||[]).map(c=>c.name).slice(0,2).join(', ')||((j.networks||[])[0]||{}).name||'';
@@ -659,7 +661,7 @@ async function detailTMDB(w){
   return w;
 }
 async function searchBooks(term){
-  const r=await fetch('https://openlibrary.org/search.json?limit=15&fields=key,title,author_name,first_publish_year,cover_i&q='+encodeURIComponent(term));
+  const r=await fetchT('https://openlibrary.org/search.json?limit=15&fields=key,title,author_name,first_publish_year,cover_i&q='+encodeURIComponent(term));
   if(!r.ok)throw new Error('Open Library '+r.status);
   const j=await r.json();
   return (j.docs||[]).map(x=>({type:'buch',source:'openlibrary',source_id:String(x.key||'').replace('/works/',''),title:x.title,
@@ -1167,7 +1169,7 @@ function parseGoodreads(files){
 const normT=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').replace(/\b(the|a|an|der|die|das|le|la|les|el)\b/g,' ').replace(/\s+/g,' ').trim();
 function sameTitle(a,b){const x=normT(a),y=normT(b);if(!x||!y)return false;if(x===y)return true;const s1=x.length<y.length?x:y,s2=s1===x?y:x;return s1.length>=6&&s2.startsWith(s1)&&s1.length/s2.length>=.6}
 async function matchFilm(it){
-  const q=async(withYear)=>{const r=await fetch('https://api.themoviedb.org/3/search/movie?language=de-DE&include_adult=false&api_key='+encodeURIComponent(CFG.tmdb)+'&query='+encodeURIComponent(it.title)+(withYear&&it.year?'&primary_release_year='+it.year:''));
+  const q=async(withYear)=>{const r=await fetchT('https://api.themoviedb.org/3/search/movie?language=de-DE&include_adult=false&api_key='+encodeURIComponent(CFG.tmdb)+'&query='+encodeURIComponent(it.title)+(withYear&&it.year?'&primary_release_year='+it.year:''));
     if(r.status===429){await new Promise(s=>setTimeout(s,1500));return q(withYear)}if(!r.ok)throw new Error('TMDB '+r.status);return (await r.json()).results||[]};
   const fits=x=>{const y=+(String(x.release_date||'').slice(0,4));const yOk=!it.year||!y||Math.abs(y-it.year)<=1;return yOk&&(sameTitle(x.original_title,it.title)||sameTitle(x.title,it.title))};
   let res=await q(true),x=res.slice(0,8).find(fits);
@@ -1176,7 +1178,7 @@ async function matchFilm(it){
   return {type:'film',source:'tmdb',source_id:String(x.id),title:x.title||it.title,year:+(String(x.release_date||'').slice(0,4))||it.year,creator:'',cover_url:x.poster_path?'https://image.tmdb.org/t/p/w342'+x.poster_path:''};
 }
 async function matchTV(it){
-  const q=async(withYear)=>{const r=await fetch('https://api.themoviedb.org/3/search/tv?language=de-DE&include_adult=false&api_key='+encodeURIComponent(CFG.tmdb)+'&query='+encodeURIComponent(it.title)+(withYear&&it.year?'&first_air_date_year='+it.year:''));
+  const q=async(withYear)=>{const r=await fetchT('https://api.themoviedb.org/3/search/tv?language=de-DE&include_adult=false&api_key='+encodeURIComponent(CFG.tmdb)+'&query='+encodeURIComponent(it.title)+(withYear&&it.year?'&first_air_date_year='+it.year:''));
     if(r.status===429){await new Promise(s=>setTimeout(s,1500));return q(withYear)}if(!r.ok)throw new Error('TMDB '+r.status);return (await r.json()).results||[]};
   const fits=x=>{const y=+(String(x.first_air_date||'').slice(0,4));const yOk=!it.year||!y||Math.abs(y-it.year)<=1;return yOk&&(sameTitle(x.original_name,it.title)||sameTitle(x.name,it.title))};
   let res=await q(true),x=res.slice(0,8).find(fits);
@@ -1192,7 +1194,7 @@ async function matchAny(it){
   return null;
 }
 async function matchBook(it){
-  const ask=async url=>{const r=await fetch(url);if(!r.ok)throw new Error('Open Library '+r.status);return (await r.json()).docs||[]};
+  const ask=async url=>{const r=await fetchT(url);if(!r.ok)throw new Error('Open Library '+r.status);return (await r.json()).docs||[]};
   const F='&limit=1&fields=key,title,author_name,first_publish_year,cover_i';
   let d=[];
   if(it.isbn)d=await ask('https://openlibrary.org/search.json?isbn='+encodeURIComponent(it.isbn)+F);
@@ -1230,12 +1232,12 @@ async function insertEntries(rows){
 async function runImport(){
   if(IMP.running||!IMP.items)return;IMP.running=true;
   const items=IMP.items,res={done:0,skipped:0,manual:[],failed:0,total:items.length};IMP.result=null;
-  const have=new Set(S.mine.map(e=>e.work_id));
+  const have=new Set(S.mine.map(e=>e.work_id));let looked=0;
   const prog=(n,txt)=>{const b=$('#imp-bar'),t=$('#imp-txt');if(b)b.style.width=Math.round(n/items.length*100)+'%';if(t)t.textContent=txt};
   try{
     for(let c=0;c<items.length;c+=40){
       const chunk=items.slice(c,c+40);
-      await pool(chunk,chunk.some(x=>x.type==='buch')?2:4,async it=>{try{it._w=(it._src&&it._sid&&it._src!=='manual'?{type:it.type,source:it._src,source_id:it._sid,title:it.title,year:it.year,creator:it.creator,cover_url:''}:null)||(await matchAny(it))||null}catch(e){it._w=null}if(!it._w){it._w=manualWork(it);res.manual.push(it.fullTitle||it.title)}});
+      await pool(chunk,4,async it=>{try{it._w=(it._src&&it._sid&&it._src!=='manual'?{type:it.type,source:it._src,source_id:it._sid,title:it.title,year:it.year,creator:it.creator,cover_url:''}:null)||(await matchAny(it))||null}catch(e){it._w=null}if(!it._w){it._w=manualWork(it);res.manual.push(it.fullTitle||it.title)}looked++;prog(looked,'Suche Titel: '+looked+' von '+items.length)});
       const look=await ensureWorksBulk(chunk.map(it=>it._w));
       const rows=[],seen=new Set();
       for(const it of chunk){const w=look(it._w.type+'|'+it._w.source+'|'+it._w.source_id);
@@ -1245,7 +1247,7 @@ async function runImport(){
         rows.push({...(it.spoiler&&!S.noSpoilerCol?{spoiler:true}:{}),work_id:w.id,status:it.status,rating:it.rating>0?it.rating:null,review:it.review?it.review.slice(0,6000):null,finished_on:it.finished_on||null,is_public:IMP.pub});
       }
       if(rows.length){const ok=await insertEntries(rows);res.done+=ok;res.failed+=rows.length-ok}
-      prog(Math.min(c+40,items.length),'Importiert: '+Math.min(c+40,items.length)+' von '+items.length);
+      prog(Math.min(c+40,items.length),'Gespeichert: '+res.done+' · geprüft '+Math.min(c+40,items.length)+' von '+items.length);
     }
   }catch(e){toast(errText(e))}
   IMP.running=false;IMP.items=null;IMP.result=res;
@@ -1444,14 +1446,14 @@ function renderFriends(el){
 /* ---------- Games (RAWG) und Bücher (Google Books) ---------- */
 async function searchGames(term){
   if(!CFG.rawg)throw new Error('NO_RAWG');
-  const r=await fetch('https://api.rawg.io/api/games?page_size=15&search_precise=true&key='+encodeURIComponent(CFG.rawg)+'&search='+encodeURIComponent(term));
+  const r=await fetchT('https://api.rawg.io/api/games?page_size=15&search_precise=true&key='+encodeURIComponent(CFG.rawg)+'&search='+encodeURIComponent(term));
   if(!r.ok)throw new Error('RAWG '+r.status);
   const j=await r.json();
   return (j.results||[]).map(x=>({type:'game',source:'rawg',source_id:String(x.id),title:x.name,year:+(String(x.released||'').slice(0,4))||null,creator:'',cover_url:x.background_image||''}));
 }
 async function detailGame(w){
   if(!CFG.rawg||w.source!=='rawg')return w;
-  try{const r=await fetch('https://api.rawg.io/api/games/'+encodeURIComponent(w.source_id)+'?key='+encodeURIComponent(CFG.rawg));if(r.ok){const j=await r.json();w.creator=(j.developers||[]).map(d=>d.name).slice(0,2).join(', ')}}catch(e){}
+  try{const r=await fetchT('https://api.rawg.io/api/games/'+encodeURIComponent(w.source_id)+'?key='+encodeURIComponent(CFG.rawg));if(r.ok){const j=await r.json();w.creator=(j.developers||[]).map(d=>d.name).slice(0,2).join(', ')}}catch(e){}
   return w;
 }
 function gbMap(x){
@@ -1459,7 +1461,7 @@ function gbMap(x){
   return {type:'buch',source:'googlebooks',source_id:String(x.id),title:v.title+(v.subtitle&&v.title.length<30?': '+v.subtitle:''),year:+(String(v.publishedDate||'').slice(0,4))||null,creator:(v.authors||[]).slice(0,2).join(', '),cover_url:img,_isbn:((v.industryIdentifiers||[]).find(i=>i.type==='ISBN_13')||{}).identifier||''};
 }
 async function searchGoogleBooks(q,n){
-  const r=await fetch('https://www.googleapis.com/books/v1/volumes?printType=books&maxResults='+(n||15)+'&q='+encodeURIComponent(q));
+  const r=await fetchT('https://www.googleapis.com/books/v1/volumes?printType=books&maxResults='+(n||15)+'&q='+encodeURIComponent(q));
   if(!r.ok)throw new Error('Google Books '+r.status);
   return ((await r.json()).items||[]).filter(x=>(x.volumeInfo||{}).title).map(gbMap);
 }
@@ -1494,14 +1496,14 @@ function epProgress(e){
 const SEAS={}; // Cache: tvId|staffel -> Episoden
 async function tmdbSeason(tvId,n){
   const k=tvId+'|'+n;if(SEAS[k])return SEAS[k];
-  const r=await fetch('https://api.themoviedb.org/3/tv/'+encodeURIComponent(tvId)+'/season/'+n+'?language=de-DE&api_key='+encodeURIComponent(CFG.tmdb));
+  const r=await fetchT('https://api.themoviedb.org/3/tv/'+encodeURIComponent(tvId)+'/season/'+n+'?language=de-DE&api_key='+encodeURIComponent(CFG.tmdb));
   if(!r.ok)throw new Error('TMDB '+r.status);
   const j=await r.json();return SEAS[k]=(j.episodes||[]).map(x=>({n:x.episode_number,title:x.name,date:x.air_date,still:x.still_path}));
 }
 async function ensureSeasons(w){
   if(w.seasons&&w.seasons.length)return w.seasons;
   if(w.source!=='tmdb'||!CFG.tmdb)return [];
-  const r=await fetch('https://api.themoviedb.org/3/tv/'+encodeURIComponent(w.source_id)+'?language=de-DE&api_key='+encodeURIComponent(CFG.tmdb));
+  const r=await fetchT('https://api.themoviedb.org/3/tv/'+encodeURIComponent(w.source_id)+'?language=de-DE&api_key='+encodeURIComponent(CFG.tmdb));
   if(!r.ok)return [];
   const j=await r.json();w.seasons=(j.seasons||[]).filter(s=>s.season_number>0&&s.episode_count>0).sort((a,b)=>a.season_number-b.season_number).map(s=>Math.min(s.episode_count,999)).slice(0,40);
   return w.seasons;
