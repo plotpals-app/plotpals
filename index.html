@@ -943,7 +943,7 @@ function renderMe(el){
   h+='<div class="phero">'+av(me.id)+'<h2>'+esc(me.display_name||me.username)+'</h2>'+(me.bio?'<p>'+esc(me.bio)+'</p>':'<button class="linkbtn" data-act="profedit">+ Etwas über dich schreiben</button>')+'</div>';
   if(isBanned())h+='<div class="banner">Dein Konto ist zurzeit gesperrt.</div>';
   // Statistik: dieses Jahr oder insgesamt, mit farbiger Verteilungsleiste
-  const yr=new Date().getFullYear(),inYear=e=>String(e.finished_on||e.created_at||'').slice(0,4)===String(yr);
+  const yr=new Date().getFullYear(),inYear=e=>String(e.finished_on||(e.imported?'':e.created_at)||'').slice(0,4)===String(yr);
   const range=S.meRange||'year',base=range==='year'?logged.filter(inYear):logged;
   const c2=ORDER.map(t=>base.filter(e=>ty(e)===t).length),tot2=c2.reduce((a,b)=>a+b,0);
   h+='<section class="pstat"><div class="seg" role="group" aria-label="Zeitraum">'+[['year','Dieses Jahr'],['all','Insgesamt']].map(b=>'<button data-mr="'+b[0]+'" aria-pressed="'+(range===b[0])+'">'+b[1]+'</button>').join('')+'</div>'
