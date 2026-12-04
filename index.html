@@ -1035,7 +1035,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 4.12.c<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 4.12.d<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -1227,7 +1227,7 @@ async function matchBookFast(it){
 }
 // Prüft, ob ein Bild wirklich lädt
 const imgOk=u=>new Promise(res=>{const i=new Image(),t=setTimeout(()=>res(false),8000);i.onload=()=>{clearTimeout(t);res(i.naturalWidth>1)};i.onerror=()=>{clearTimeout(t);res(false)};i.src=u});
-const isbnWork=it=>({type:'buch',source:'manual',source_id:('isbn:'+it.isbn).slice(0,100),title:it.title,year:it.year,creator:it.creator||'',cover_url:'https://covers.openlibrary.org/b/isbn/'+it.isbn+'-M.jpg?default=false'});
+const isbnWork=it=>({type:'buch',source:'manual',source_id:('isbn:'+it.isbn).slice(0,100),title:it.title,year:it.year,creator:it.creator||'',cover_url:''});
 const manualWork=it=>({type:it.type,source:'manual',source_id:(it.title.toLowerCase().replace(/\s+/g,' ').slice(0,80)+'|'+(it.year||'')).slice(0,100),title:it.title,year:it.year,creator:it.creator||'',cover_url:''});
 async function pool(list,n,fn){let i=0;await Promise.all(Array.from({length:n},async()=>{while(i<list.length){const k=i++;await fn(list[k],k)}}))}
 async function ensureWorksBulk(ws){
@@ -1281,16 +1281,18 @@ async function repairCovers(){
   if(IMP.running)return;IMP.running=true;IMP.fix=null;render();
   const cand=S.mine.map(e=>({e,w:S.works.get(e.work_id)})).filter(x=>x.w&&x.w.source==='manual'&&(x.w.type!=='game'||CFG.rawg));
   // Bücher mit ISBN-Cover: nur reparieren, wenn das Bild nicht lädt
-  const bad=new Set();{const t=$('#imp-txt');if(t)t.textContent='Prüfe vorhandene Cover …'}
-  await pool(cand.filter(x=>/\/b\/isbn\//.test(x.w.cover_url||'')),8,async x=>{if(!(await imgOk(x.w.cover_url)))bad.add(x.w.id)});
-  const todo=cand.filter(x=>!x.w.cover_url||bad.has(x.w.id));
+  const todo=cand.filter(x=>!x.w.cover_url||/\/b\/isbn\//.test(x.w.cover_url));
+  {const t=$('#imp-txt');if(t)t.textContent='Geprüft: 0 von '+todo.length}
   const res={fixed:0,series:0,left:0,total:todo.length},have=new Set(S.mine.map(e=>e.work_id));
   const prog=n=>{const b=$('#imp-bar'),t=$('#imp-txt');if(b)b.style.width=Math.round(n/todo.length*100)+'%';if(t)t.textContent='Geprüft: '+n+' von '+todo.length};
   let n=0;
   await pool(todo,6,async x=>{
     try{
       const it={type:x.w.type,title:x.w.title,year:x.w.year,creator:x.w.creator||''};
-      const m=x.w.type==='buch'?await matchBookFast(it):await matchAny(it);
+      const isbn=(String(x.w.source_id).match(/^isbn:([\dX]+)$/i)||[])[1]||((x.w.cover_url||'').match(/\/b\/isbn\/([\dX]+)/i)||[])[1];
+      let m=null;
+      if(x.w.type==='buch'&&isbn){const g=await searchGoogleBooks('isbn:'+isbn,1).catch(()=>[]);if(g[0]&&g[0].cover_url)m=g[0]}
+      if(!m)m=x.w.type==='buch'?await matchBookFast(it):await matchAny(it);
       if(m){const look=await ensureWorksBulk([m]),nw=look(m.type+'|'+m.source+'|'+m.source_id);
         if(nw&&nw.id!==x.w.id){
           if(!have.has(nw.id)){const e=x.e,row={work_id:nw.id,status:e.status==='doing'||e.status==='done'||e.status==='watchlist'?e.status:'done',rating:e.rating,review:e.review,finished_on:e.finished_on,is_public:e.is_public};
