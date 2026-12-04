@@ -1130,6 +1130,21 @@ async function matchFilm(it){
   if(!x)return null; // lieber ohne Cover eintragen als einen falschen Film
   return {type:'film',source:'tmdb',source_id:String(x.id),title:x.title||it.title,year:+(String(x.release_date||'').slice(0,4))||it.year,creator:'',cover_url:x.poster_path?'https://image.tmdb.org/t/p/w342'+x.poster_path:''};
 }
+async function matchTV(it){
+  const q=async(withYear)=>{const r=await fetch('https://api.themoviedb.org/3/search/tv?language=de-DE&include_adult=false&api_key='+encodeURIComponent(CFG.tmdb)+'&query='+encodeURIComponent(it.title)+(withYear&&it.year?'&first_air_date_year='+it.year:''));
+    if(r.status===429){await new Promise(s=>setTimeout(s,1500));return q(withYear)}if(!r.ok)throw new Error('TMDB '+r.status);return (await r.json()).results||[]};
+  const fits=x=>{const y=+(String(x.first_air_date||'').slice(0,4));const yOk=!it.year||!y||Math.abs(y-it.year)<=1;return yOk&&(sameTitle(x.original_name,it.title)||sameTitle(x.name,it.title))};
+  let res=await q(true),x=res.slice(0,8).find(fits);
+  if(!x&&it.year){res=await q(false);x=res.slice(0,10).find(fits)}
+  if(!x)return null;
+  return {type:'serie',source:'tmdb',source_id:String(x.id),title:x.name||it.title,year:+(String(x.first_air_date||'').slice(0,4))||it.year,creator:'',cover_url:x.poster_path?'https://image.tmdb.org/t/p/w342'+x.poster_path:''};
+}
+async function matchAny(it){
+  // Letterboxd führt Miniserien als Filme: zuerst Film, sonst Serie
+  if(it.type==='film'||it.type==='serie'){const a=it.type==='serie'?matchTV:matchFilm,b=it.type==='serie'?matchFilm:matchTV;return (await a(it))||(await b(it))}
+  if(it.type==='buch')return matchBook(it);
+  return null;
+}
 async function matchBook(it){
   const ask=async url=>{const r=await fetch(url);if(!r.ok)throw new Error('Open Library '+r.status);return (await r.json()).docs||[]};
   const F='&limit=1&fields=key,title,author_name,first_publish_year,cover_i';
@@ -1172,7 +1187,7 @@ async function runImport(){
   try{
     for(let c=0;c<items.length;c+=40){
       const chunk=items.slice(c,c+40);
-      await pool(chunk,chunk[0].type==='buch'?2:4,async it=>{try{it._w=(it.type==='film'?await matchFilm(it):await matchBook(it))||null}catch(e){it._w=null}if(!it._w){it._w=manualWork(it);res.manual.push(it.fullTitle||it.title)}});
+      await pool(chunk,chunk[0].type==='buch'?2:4,async it=>{try{it._w=(await matchAny(it))||null}catch(e){it._w=null}if(!it._w){it._w=manualWork(it);res.manual.push(it.fullTitle||it.title)}});
       const look=await ensureWorksBulk(chunk.map(it=>it._w));
       const rows=[],seen=new Set();
       for(const it of chunk){const w=look(it._w.type+'|'+it._w.source+'|'+it._w.source_id);
@@ -1189,9 +1204,33 @@ async function runImport(){
   try{await Promise.all([loadMine(),loadFeed()])}catch(e){}
   if(S.view==='import')render();
 }
+async function repairCovers(){
+  if(IMP.running)return;IMP.running=true;IMP.fix=null;render();
+  const todo=S.mine.map(e=>({e,w:S.works.get(e.work_id)})).filter(x=>x.w&&x.w.source==='manual'&&x.w.type!=='game');
+  const res={fixed:0,series:0,left:0,total:todo.length},have=new Set(S.mine.map(e=>e.work_id));
+  const prog=n=>{const b=$('#imp-bar'),t=$('#imp-txt');if(b)b.style.width=Math.round(n/todo.length*100)+'%';if(t)t.textContent='Geprüft: '+n+' von '+todo.length};
+  let n=0;
+  await pool(todo,4,async x=>{
+    try{
+      const m=await matchAny({type:x.w.type,title:x.w.title,year:x.w.year,creator:x.w.creator||''});
+      if(m){const look=await ensureWorksBulk([m]),nw=look(m.type+'|'+m.source+'|'+m.source_id);
+        if(nw&&nw.id!==x.w.id){
+          if(!have.has(nw.id)){const e=x.e,row={work_id:nw.id,status:e.status==='doing'||e.status==='done'||e.status==='watchlist'?e.status:'done',rating:e.rating,review:e.review,finished_on:e.finished_on,is_public:e.is_public};
+            if(e.imported)row.imported=true;
+            if(await insertEntries([row])){have.add(nw.id);await sb.from('entries').delete().eq('id',e.id);res.fixed++;if(nw.type!==x.w.type)res.series++}else res.left++}
+          else{await sb.from('entries').delete().eq('id',x.e.id);res.fixed++}
+        }else res.left++}
+      else res.left++;
+    }catch(e){res.left++}
+    prog(++n);
+  });
+  IMP.running=false;IMP.fix=res;
+  try{await Promise.all([loadMine(),loadFeed()])}catch(e){}
+  if(S.view==='import')render();
+}
 function renderImport(el){
   let h='<h2 style="margin:4px 0 6px">Daten importieren</h2><p class="hint">Hol deine Geschichte von Letterboxd und Goodreads zu PlotPals. Titel, die du schon hast, werden übersprungen.</p>';
-  if(IMP.running)h+='<div class="recbox" style="margin-top:14px"><b id="imp-txt">Import läuft …</b><div class="pbar" style="margin-top:10px"><i id="imp-bar" style="width:0%;background:var(--accent)"></i></div><p class="hint" style="margin-top:8px">Bitte die App offen lassen. Bei vielen Titeln dauert es ein paar Minuten.</p></div>';
+  if(IMP.running)h+='<div class="recbox" style="margin-top:14px"><b id="imp-txt">Läuft …</b><div class="pbar" style="margin-top:10px"><i id="imp-bar" style="width:0%;background:var(--accent)"></i></div><p class="hint" style="margin-top:8px">Bitte die App offen lassen. Bei vielen Titeln dauert es ein paar Minuten.</p></div>';
   else if(IMP.result){const r=IMP.result;
     h+='<div class="recbox" style="margin-top:14px"><h3>Fertig! ✓</h3><p style="margin:0">'+r.done+' Titel importiert'+(r.skipped?', '+r.skipped+' waren schon da':'')+(r.failed?', '+r.failed+' fehlgeschlagen':'')+'.</p>'
       +(r.manual.length?'<p class="hint" style="margin-top:8px">'+r.manual.length+' Titel ohne Treffer in der Datenbank. Sie wurden trotzdem eingetragen, aber ohne Cover:</p><ul style="margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:.9rem">'+r.manual.slice(0,40).map(t=>'<li>'+esc(t)+'</li>').join('')+(r.manual.length>40?'<li>… und '+(r.manual.length-40)+' weitere</li>':'')+'</ul>':'')
@@ -1206,6 +1245,9 @@ function renderImport(el){
       +'<div class="recbox"><h3>'+icon('buch')+' Goodreads</h3><ol class="hint" style="padding-left:18px;margin:0 0 10px"><li>Auf goodreads.com: My Books → <b>Import and export</b> → <b>Export Library</b></li><li>Die CSV-Datei herunterladen</li><li>Hier auswählen</li></ol>'
       +'<label class="btn" style="display:inline-block;cursor:pointer">CSV-Datei wählen<input type="file" id="imp-gr" accept=".csv,text/csv" hidden></label></div>'
       +'<div class="err" id="imp-err" role="alert"></div>';
+    const nNo=S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&w.source==='manual'&&w.type!=='game'}).length;
+    if(IMP.fix)h+='<div class="recbox"><h3>Reparatur fertig ✓</h3><p style="margin:0">'+IMP.fix.fixed+' von '+IMP.fix.total+' Titeln haben jetzt ein Cover'+(IMP.fix.series?', davon '+IMP.fix.series+' als Serie erkannt':'')+'.'+(IMP.fix.left?' '+IMP.fix.left+' blieben ohne Treffer.':'')+'</p></div>';
+    if(nNo)h+='<div class="recbox"><h3>'+icon('refresh')+' Fehlende Cover reparieren</h3><p class="hint">'+nNo+' Titel haben kein Cover. PlotPals sucht sie nochmals bei TMDB und Open Library. Miniserien, die Letterboxd als Film führt, werden dabei als <b>Serie</b> erkannt.</p><button class="btn" data-act="fixcovers" style="margin-top:6px">Jetzt reparieren</button></div>';
     const nImp=S.mine.filter(e=>e.imported).length;
     if(nImp)h+='<div class="recbox" style="border-color:#5a2a2a"><h3>Import rückgängig machen</h3><p class="hint">Löscht alle '+nImp+' importierten Einträge. Was du selbst in PlotPals eingetragen hast, bleibt. Danach kannst du neu importieren.</p>'
       +(IMP.undo?'<div class="btnrow" style="margin-top:8px"><button class="btn danger" data-act="impundo2">Ja, '+nImp+' Einträge löschen</button><button class="btn ghost" data-act="impundo0">Abbrechen</button></div>':'<button class="btn danger" data-act="impundo1" style="margin-top:6px">Importierte Einträge löschen …</button>')+'</div>';
@@ -1361,6 +1403,7 @@ document.addEventListener('click',async ev=>{
   else if(act==='delcancel'){delConfirm=false;render()}
   else if(act==='impgo'){if(isBanned())return toast('Dein Konto ist gesperrt.');const pr=runImport();render();await pr}
   else if(act==='impreset'){IMP.items=null;IMP.result=null;render()}
+  else if(act==='fixcovers'){const pr=repairCovers();await pr}
   else if(act==='impundo1'){IMP.undo=true;render()}
   else if(act==='impundo0'){IMP.undo=false;render()}
   else if(act==='impundo2'){a.disabled=true;a.textContent='Wird gelöscht …';try{await q(sb.from('entries').delete().eq('user_id',myId()).eq('imported',true));IMP.undo=false;await Promise.all([loadMine(),loadFeed()]);toast('Importierte Einträge gelöscht.')}catch(e){fail(e)}render()}
