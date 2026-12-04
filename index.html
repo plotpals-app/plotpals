@@ -373,6 +373,10 @@ header.top{position:sticky}
 .pstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 18px}
 .pstats button{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 4px 10px;color:var(--fg);display:grid;justify-items:center;gap:2px;cursor:pointer;font:inherit}
 .pstats .ic{color:var(--c);width:22px;height:22px}.pstats b{font-size:1.35rem;font-variant-numeric:tabular-nums;line-height:1.1}.pstats span{font-size:.72rem;color:var(--muted)}
+.sbr{display:flex;gap:8px;align-items:center}#cnt{white-space:nowrap}
+.selrow{display:flex;align-items:center;gap:10px}.selrow input{width:22px;height:22px;flex:none;accent-color:var(--danger)}.selrow .row{flex:1;min-width:0}
+.selbar{position:fixed;left:0;right:0;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:30;margin:0 auto;max-width:600px;display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--surface2);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.selbar span{flex:1}.list.selecting{padding-bottom:80px}
 .sortbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 2px}
 .sortsel{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:0 4px 0 10px;color:var(--muted)}
 .sortsel .ic{width:18px;height:18px}.sortsel select{background:transparent;border:0;color:var(--fg);font:inherit;font-size:16px;padding:9px 6px;min-height:42px}
@@ -639,7 +643,7 @@ const VIEWS=['start','bib','freunde','ich','admin','profil','import','konto'];
 function route(){
   let h=location.hash.slice(1);
   const v=VIEWS.includes(h)?h:'start';
-  if(v!==S.view){S.view=v;window.scrollTo(0,0)}
+  if(v!==S.view){S.view=v;S.sel=null;window.scrollTo(0,0)}
   render();
 }
 window.addEventListener('hashchange',route);
@@ -777,7 +781,7 @@ function renderBib(el){
   el.innerHTML='<div class="seg">'+[['log','Mein Logbuch'],['watchlist','Watchlist'+(wl?' · '+wl:'')]].map(b=>'<button data-bw="'+b[0]+'" aria-pressed="'+(S.bw===b[0])+'">'+b[1]+'</button>').join('')+'</div>'
     +'<div class="chips">'+[['all','Alle']].concat(ORDER.map(t=>[t,TYPES[t].label])).map(c=>'<button class="chipb" data-bt="'+c[0]+'" aria-pressed="'+(S.bt===c[0])+'" aria-label="'+c[1]+'">'+(c[0]==='all'?'Alle':icon(c[0])+'<span>'+c[1]+'</span>')+'</button>').join('')+'</div>'
     +'<input type="search" id="q" placeholder="In deiner Bibliothek suchen" value="'+esc(S.q)+'" aria-label="In deiner Bibliothek suchen">'
-    +'<div class="sortbar"><span class="meta" id="cnt"></span><label class="sortsel">'+icon('sort')+'<select id="bsort" aria-label="Sortieren">'+SORTS.map(o=>'<option value="'+o[0]+'"'+((S.bs||'seen')===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label></div><div id="rows"></div>';
+    +'<div class="sortbar"><span class="meta" id="cnt"></span><span class="sbr"><button class="btn ghost small" data-act="selmode" aria-pressed="'+(!!S.sel)+'">'+(S.sel?'Fertig':'Auswählen')+'</button><label class="sortsel">'+icon('sort')+'<select id="bsort" aria-label="Sortieren">'+SORTS.map(o=>'<option value="'+o[0]+'"'+((S.bs||'seen')===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label></span></div><div id="rows"></div><div id="selbar"></div>';
   paintRows();
 }
 function rowHTML(e){
@@ -793,12 +797,18 @@ function sortList(l){
     title:(a,b)=>t(a).localeCompare(t(b),'de'),yearnew:(a,b)=>(W(b).year||0)-(W(a).year||0)||t(a).localeCompare(t(b),'de'),yearold:(a,b)=>(W(a).year||9999)-(W(b).year||9999)||t(a).localeCompare(t(b),'de')}[k];
   return l.slice().sort(by);
 }
+function paintSelBar(){
+  const b=$('#selbar');if(!b)return;
+  if(!S.sel){b.innerHTML='';return}
+  const n=S.sel.size;
+  b.innerHTML='<div class="selbar"><span><b>'+n+'</b> ausgewählt</span>'+(S.selConfirm?'<button class="btn danger" data-act="seldel2">Wirklich '+n+' löschen?</button><button class="btn ghost" data-act="seldel0">Nein</button>':'<button class="btn danger" data-act="seldel1"'+(n?'':' disabled')+'>Löschen</button>')+'</div>';
+}
 function paintRows(){
   const box=$('#rows');if(!box)return;
   const term=S.q.trim().toLowerCase(),wl=S.bw==='watchlist';
   let l=S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&(e.status==='watchlist')===wl&&(S.bt==='all'||w.type===S.bt)&&(!term||(w.title+' '+(w.creator||'')).toLowerCase().includes(term))});
-  l=sortList(l);const c=$('#cnt');if(c)c.textContent=l.length+(l.length===1?' Titel':' Titel');
-  box.innerHTML=l.length?'<ul class="list" style="border-top:0">'+l.map(e=>'<li>'+rowHTML(e)+'</li>').join('')+'</ul>'
+  setTimeout(paintSelBar,0);l=sortList(l);S.visible=l.map(e=>e.id);const c=$('#cnt');if(c)c.textContent=l.length+(l.length===1?' Titel':' Titel');
+  box.innerHTML=l.length?(S.sel?'<button class="linkbtn" data-act="selall" style="margin:4px 0">'+(l.every(e=>S.sel.has(e.id))?'Keine auswählen':'Alle '+l.length+' auswählen')+'</button>':'')+'<ul class="list'+(S.sel?' selecting':'')+'" style="border-top:0">'+l.map(e=>'<li>'+(S.sel?'<label class="selrow"><input type="checkbox" data-sel="'+esc(e.id)+'"'+(S.sel.has(e.id)?' checked':'')+' aria-label="Auswählen">'+rowHTML(e).replace('data-act="edit"','tabindex="-1" data-act="seltoggle"')+'</label>':rowHTML(e))+'</li>').join('')+'</ul>'
     :'<div class="empty">'+(term?'Nicht in deiner Bibliothek.<br><button class="btn" style="margin-top:12px" data-act="addsearch">+ Neu hinzufügen: „'+esc(S.q.trim())+'“</button>':wl?'Deine Watchlist ist leer. Tippe auf das Plus, um etwas vorzumerken.':'Hier ist noch nichts. Tippe unten auf das Plus.')+'</div>';
 }
 /* ---------- Hinzufügen: Suche ---------- */
@@ -854,7 +864,7 @@ function paintEntry(){
     +'<div class="row2"><div><label for="f-date">Beendet am</label><input id="f-date" type="date" value="'+esc(draft.finished_on)+'"></div><div></div></div>'
     +'<label class="check" style="font-weight:500"><input type="checkbox" id="f-pub"'+(draft.is_public?' checked':'')+'> Für Freunde sichtbar</label><p class="hint">Watchlist-Einträge erscheinen nie im Feed.</p>'
     +'<div class="err" id="f-err" role="alert"></div>'
-    +'<div class="actions"><span>'+(isNew?'':'<button class="btn danger" data-act="del">'+(draft.confirmDel?'Wirklich löschen?':'Löschen')+'</button>')+'</span><span>'+(!isNew&&S.friends.length?'<button class="btn ghost" data-act="recopen">Empfehlen</button> ':'')+'<button class="btn" data-act="save">Speichern</button></span></div></div>');
+    +'<div class="actions"><span>'+(isNew?'':'<button class="btn danger" data-act="del">'+(draft.confirmDel?'Wirklich löschen?':'Aus Logbuch löschen')+'</button>')+'</span><span>'+(!isNew&&S.friends.length?'<button class="btn ghost" data-act="recopen">Empfehlen</button> ':'')+'<button class="btn" data-act="save">Speichern</button></span></div></div>');
 }
 function readDraft(){
   draft.status=$('#f-status').value;draft.review=$('#f-review').value.trim();draft.finished_on=$('#f-date').value;draft.is_public=$('#f-pub').checked;
@@ -1257,6 +1267,7 @@ function renderImport(el){
 }
 document.addEventListener('change',async ev=>{
   const t=ev.target;
+  if(t.dataset&&t.dataset.sel){t.checked?S.sel.add(t.dataset.sel):S.sel.delete(t.dataset.sel);S.selConfirm=false;paintRows();return}
   if(t.id==='imp-pub'){IMP.pub=t.checked;return}
   if(t.id==='k-wl'){try{await q(sb.from('profiles').update({share_watchlist:t.checked}).eq('id',myId()));S.me.share_watchlist=t.checked;toast('Gespeichert.')}catch(e){fail(e)}return}
   if(t.id!=='imp-lb'&&t.id!=='imp-gr')return;
@@ -1404,6 +1415,13 @@ document.addEventListener('click',async ev=>{
   else if(act==='impgo'){if(isBanned())return toast('Dein Konto ist gesperrt.');const pr=runImport();render();await pr}
   else if(act==='impreset'){IMP.items=null;IMP.result=null;render()}
   else if(act==='fixcovers'){const pr=repairCovers();await pr}
+  else if(act==='selmode'){S.sel=S.sel?null:new Set();S.selConfirm=false;render()}
+  else if(act==='seltoggle'){const id=a.closest('.selrow').querySelector('[data-sel]').dataset.sel;S.sel.has(id)?S.sel.delete(id):S.sel.add(id);S.selConfirm=false;paintRows()}
+  else if(act==='selall'){const all=(S.visible||[]).every(id=>S.sel.has(id));(S.visible||[]).forEach(id=>all?S.sel.delete(id):S.sel.add(id));S.selConfirm=false;paintRows()}
+  else if(act==='seldel1'){S.selConfirm=true;paintSelBar()}
+  else if(act==='seldel0'){S.selConfirm=false;paintSelBar()}
+  else if(act==='seldel2'){const ids=[...S.sel];a.disabled=true;a.textContent='Wird gelöscht …';
+    try{for(let i=0;i<ids.length;i+=100)await q(sb.from('entries').delete().in('id',ids.slice(i,i+100)).eq('user_id',myId()));S.sel=null;S.selConfirm=false;await Promise.all([loadMine(),loadFeed()]);toast(ids.length+(ids.length===1?' Eintrag':' Einträge')+' gelöscht.')}catch(e){fail(e)}render()}
   else if(act==='impundo1'){IMP.undo=true;render()}
   else if(act==='impundo0'){IMP.undo=false;render()}
   else if(act==='impundo2'){a.disabled=true;a.textContent='Wird gelöscht …';try{await q(sb.from('entries').delete().eq('user_id',myId()).eq('imported',true));IMP.undo=false;await Promise.all([loadMine(),loadFeed()]);toast('Importierte Einträge gelöscht.')}catch(e){fail(e)}render()}
