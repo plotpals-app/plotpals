@@ -943,15 +943,28 @@ async function runSearch(){
 }
 /* ---------- Eintrag bearbeiten ---------- */
 let draft=null;
+// Gleicher Titel schon in der Bibliothek (z. B. auf der Watchlist aus einem Import, andere Quelle)?
+function twinEntry(work){
+  const last=c=>normT(String(c||'').split(',')[0]).split(' ').filter(Boolean).pop()||'';
+  const t=normT(work.title);if(!t)return null;
+  return S.mine.find(x=>{const w=S.works.get(x.work_id);if(!w||w.type!==work.type)return false;
+    if(normT(w.title)!==t&&!(x.edition&&normT(x.edition.t||'')===t))return false;
+    if(w.year&&work.year&&Math.abs(w.year-work.year)>1&&work.type!=='buch')return false;
+    const a=last(w.creator),b=last(work.creator);return !a||!b||a===b||a.includes(b)||b.includes(a)})||null;
+}
 function openEntry(work,entry){
-  const e=entry||S.mine.find(x=>work.id&&x.work_id===work.id);
+  let e=entry||S.mine.find(x=>work.id&&x.work_id===work.id),fromWl=false;
+  if(!e&&!entry){const tw=twinEntry(work);if(tw){e=tw;work=S.works.get(tw.work_id)||work;fromWl=tw.status==='watchlist'}}
   draft={work,entryId:e?e.id:null,progress_page:e&&e.progress_page||null,playtime_min:e&&e.playtime_min||null,edition:e&&e.edition?e.edition:null,_hadEd:!!(e&&e.edition),spoiler:e?!!e.spoiler:false,status:e?e.status:(work.type==='film'?'done':'doing'),rating:e?+e.rating||0:0,review:e?e.review||'':'',finished_on:e?e.finished_on||'':(work.type==='film'?new Date().toISOString().slice(0,10):''),is_public:e?e.is_public:true,manual:!work.id&&work.source==='manual',confirmDel:false};
   if(!e&&work.status)draft.status=work.status;
+  // Von der Watchlist geholt: gleich als gesehen/angefangen vorschlagen
+  if(fromWl){draft.status=work.type==='film'?'done':'doing';if(draft.status==='done'&&!draft.finished_on)draft.finished_on=new Date().toISOString().slice(0,10);draft.fromWl=true}
   paintEntry();
 }
 function paintEntry(){
   const w=draft.work,T=TYPES[w.type],isNew=!draft.entryId;
   openSheet('<div class="toolbar"><h2 class="grow">'+(isNew?'Neuer Eintrag':'Eintrag bearbeiten')+'</h2><button class="btn ghost small" data-act="close">Schließen</button></div><div class="sheet">'
+    +(draft.fromWl?'<p class="banner" style="margin:0 0 12px">Dieser Titel war auf deiner <b>Watchlist</b>. Beim Speichern wird er dort entfernt und ins Logbuch übernommen.</p>':'')
     +(draft.manual?'<label for="m-title">Titel</label><input id="m-title" maxlength="300" value="'+esc(w.title||'')+'"><div class="row2"><div><label for="m-year">Jahr</label><input id="m-year" type="number" min="1000" max="2100" value="'+esc(w.year||'')+'"></div><div><label for="m-creator">'+T.by+'</label><input id="m-creator" maxlength="200" value="'+esc(w.creator||'')+'"></div></div>'
       :(x=>'<div class="whead">'+cover(x,true)+'<div><span class="meta" style="color:'+T.color+'">'+T.one+'</span><h2>'+esc(x.title)+'</h2><span class="meta">'+esc(workSub(x,draft))+'</span>')(ew(draft,w))+(w.seasons&&w.seasons.length?'<br><span class="meta">'+w.seasons.length+' Staffeln</span>':'')+'</div></div>')
     +(w.type==='buch'&&!draft.manual?'<button class="epbtn" data-act="editions">'+icon('buch')+'<span><b>Ausgabe wählen</b><br><span class="meta">'+(draft.edition&&draft.edition.o&&!draft.edition.p?'Eigenes Cover':draft.edition?esc([draft.edition.l?langName(draft.edition.l):'',draft.edition.p,draft.edition.y].filter(Boolean).join(' · ')||'Gewählt'):'Sprache, Verlag, Cover wie bei Goodreads')+'</span></span><span class="go">›</span></button>':'')
@@ -1114,7 +1127,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.12.n<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.12.o<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
