@@ -679,3 +679,7 @@ grant execute on function public.set_work_stats(bigint, int, int) to authenticat
 -- ---------- Eigene Spielzeit bei Games (siehe 10_playtime.sql) ----------
 alter table public.entries add column if not exists playtime_min int check (playtime_min between 1 and 600000);
 grant insert (playtime_min), update (playtime_min) on public.entries to authenticated;
+
+-- ---------- Lesefortschritt (siehe 11_progress.sql) ----------
+alter table public.entries add column if not exists progress_page int check (progress_page between 0 and 20000);
+grant insert (progress_page), update (progress_page) on public.entries to authenticated;
