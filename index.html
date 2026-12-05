@@ -1104,7 +1104,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.12.j<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.12.k<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -1491,7 +1491,8 @@ function renderImport(el){
     if(nNo)h+='<div class="recbox"><h3>'+icon('refresh')+' Fehlende Cover reparieren</h3><p class="hint">'+nNo+' Titel haben kein Cover. PlotPals sucht sie nochmals bei TMDB und Open Library. Miniserien, die Letterboxd als Film führt, werden dabei als <b>Serie</b> erkannt.</p><button class="btn" data-act="fixcovers" style="margin-top:6px">Jetzt reparieren</button></div>';
     const nImp=S.mine.filter(e=>e.imported).length;
     if(nImp)h+='<div class="recbox" style="border-color:#5a2a2a"><h3>Import rückgängig machen</h3><p class="hint">Löscht alle '+nImp+' importierten Einträge. Was du selbst in PlotPals eingetragen hast, bleibt. Danach kannst du neu importieren.</p>'
-      +(IMP.undo?'<div class="btnrow" style="margin-top:8px"><button class="btn danger" data-act="impundo2">Ja, '+nImp+' Einträge löschen</button><button class="btn ghost" data-act="impundo0">Abbrechen</button></div>':'<button class="btn danger" data-act="impundo1" style="margin-top:6px">Importierte Einträge löschen …</button>')+'</div>';
+      +(IMP.undo?(()=>{const by=t=>S.mine.filter(e=>e.imported&&(S.works.get(e.work_id)||{}).type===t).length,nb=by('buch'),nf=by('film')+by('serie');
+        return '<p class="hint" style="margin:8px 0 4px"><b>Was soll gelöscht werden?</b> Eigene Cover, Lesefortschritt und Stunden bei diesen Einträgen gehen dabei verloren.</p><div class="btnrow" style="margin-top:4px;flex-wrap:wrap">'+(nb?'<button class="btn danger" data-act="impundo2" data-t="buch">Nur Bücher ('+nb+')</button>':'')+(nf?'<button class="btn danger" data-act="impundo2" data-t="film">Nur Filme & Serien ('+nf+')</button>':'')+'<button class="btn danger" data-act="impundo2" data-t="all">Alles ('+nImp+')</button><button class="btn ghost" data-act="impundo0">Abbrechen</button></div>'})():'<button class="btn danger" data-act="impundo1" style="margin-top:6px">Importierte Einträge löschen …</button>')+'</div>';
     if(!CFG.tmdb)h+='<p class="hint">Hinweis: Ohne TMDB-Zugang werden Filme ohne Cover eingetragen.</p>';
   }
   el.innerHTML=h;
@@ -2014,7 +2015,10 @@ document.addEventListener('click',async ev=>{
   else if(act==='spoilshow'){(S.shown=S.shown||new Set()).add(a.dataset.e);render()}
   else if(act==='impundo1'){IMP.undo=true;render()}
   else if(act==='impundo0'){IMP.undo=false;render()}
-  else if(act==='impundo2'){a.disabled=true;a.textContent='Wird gelöscht …';try{await q(sb.from('entries').delete().eq('user_id',myId()).eq('imported',true));IMP.undo=false;await Promise.all([loadMine(),loadFeed()]);toast('Importierte Einträge gelöscht.')}catch(e){fail(e)}render()}
+  else if(act==='impundo2'){a.disabled=true;a.textContent='Wird gelöscht …';try{const t=a.dataset.t||'all';
+      if(t==='all')await q(sb.from('entries').delete().eq('user_id',myId()).eq('imported',true));
+      else{const ids=S.mine.filter(e=>e.imported&&(t==='buch'?(S.works.get(e.work_id)||{}).type==='buch':['film','serie'].includes((S.works.get(e.work_id)||{}).type))).map(e=>e.id);
+        for(let i=0;i<ids.length;i+=150)await q(sb.from('entries').delete().in('id',ids.slice(i,i+150)))}IMP.undo=false;await Promise.all([loadMine(),loadFeed()]);toast('Importierte Einträge gelöscht.')}catch(e){fail(e)}render()}
   else if(act==='authswitch'){authMode=authMode==='reg'?'login':'reg';render()}
   else if(act==='logout'){closeSheet();await sb.auth.signOut();}
   else if(act==='add'){if(isBanned())return toast('Dein Konto ist gesperrt.');openAdd()}
