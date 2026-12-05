@@ -631,6 +631,7 @@ async function loadAll(){
   await loadEpisodes().catch(()=>{});
   await loadFeed();
   S.loaded=true;
+  setTimeout(bgStats,4000);
   sb.rpc('touch_last_seen').then(()=>{},()=>{});
 }
 /* Werk finden oder anlegen */
@@ -779,9 +780,16 @@ async function submitSetup(){
 }
 /* ---------- Start: Feed ---------- */
 // Gewählte Buchausgabe (Titel, Cover, Jahr) über das Werk legen
-const ew=(e,w)=>e&&e.edition&&w?Object.assign({},w,{title:e.edition.t||w.title,cover_url:e.edition.c||w.cover_url,year:e.edition.y||w.year}):w;
+const ew=(e,w)=>e&&e.edition&&w?Object.assign({},w,{title:e.edition.t||w.title,cover_url:e.edition.c||w.cover_url,year:e.edition.y||w.year,pages:e.edition.n||w.pages}):w;
 const LANGS={de:'Deutsch',en:'Englisch',fr:'Französisch',it:'Italienisch',es:'Spanisch'},langName=l=>LANGS[l]||(l?l.toUpperCase():'');
-function workSub(w){return [w.year,w.creator].filter(Boolean).join(' · ')}
+// Umfang: Seiten (Bücher), Laufzeit (Filme), Minuten pro Folge (Serien), eigene Stunden (Games)
+function workExtra(w,e){const pg=w.pages||w._pages,n=v=>Number(v).toLocaleString('de-CH');
+  if(w.type==='buch'&&pg)return n(pg)+' Seiten';
+  if(w.type==='film'&&w.runtime)return w.runtime+' Min.';
+  if(w.type==='serie'&&w.runtime)return 'ca. '+w.runtime+' Min. pro Folge';
+  if(w.type==='game'&&e&&e.playtime_min)return (Math.round(e.playtime_min/6)/10).toLocaleString('de-CH')+' Std. gespielt';
+  return ''}
+function workSub(w,e){return [w.year,w.creator,workExtra(w,e)].filter(Boolean).join(' · ')}
 function poster(w,attrs){
   const T=TYPES[w.type]||TYPES.film,img=safeImg(w.cover_url);
   if(img)return '<button class="poster img" style="--c:'+T.color+'" '+(attrs||'')+'><img src="'+esc(img)+'" alt="" loading="lazy"><span class="pinfo"><span class="ptype">'+icon(w.type)+T.one+'</span><span class="ptitle">'+esc(w.title)+'</span><span class="psub">'+esc(workSub(w))+'</span></span></button>';
@@ -850,7 +858,7 @@ function renderBib(el){
 }
 function rowHTML(e){
   const w=ew(e,S.works.get(e.work_id));if(!w)return'';const T=TYPES[w.type];
-  return '<button class="row" data-act="edit" data-e="'+esc(e.id)+'">'+cover(w)+'<span class="main"><span class="ttl">'+esc(w.title)+'</span><br><span class="meta">'+esc([S.bt==='all'?T.one:'',w.year,w.creator].filter(Boolean).join(' · '))+(e.finished_on&&(S.bs||'seen')==='seen'?' · '+new Date(e.finished_on+'T12:00').toLocaleDateString('de-CH',{day:'numeric',month:'short',year:'numeric'}):'')+(e.imported?' · importiert':'')+'</span>'+(w.type==='serie'?(p=>p&&p.done?'<span class="eprog"><span>'+esc(p.label)+'</span>'+(p.tot?'<span class="pbar"><i style="width:'+Math.round(p.done/p.tot*100)+'%;background:var(--serie)"></i></span>':'')+'</span>':'')(epProgress(e)):'')
+  return '<button class="row" data-act="edit" data-e="'+esc(e.id)+'">'+cover(w)+'<span class="main"><span class="ttl">'+esc(w.title)+'</span><br><span class="meta">'+esc([S.bt==='all'?T.one:'',w.year,w.creator,workExtra(w,e)].filter(Boolean).join(' · '))+(e.finished_on&&(S.bs||'seen')==='seen'?' · '+new Date(e.finished_on+'T12:00').toLocaleDateString('de-CH',{day:'numeric',month:'short',year:'numeric'}):'')+(e.imported?' · importiert':'')+'</span>'+(w.type==='serie'?(p=>p&&p.done?'<span class="eprog"><span>'+esc(p.label)+'</span>'+(p.tot?'<span class="pbar"><i style="width:'+Math.round(p.done/p.tot*100)+'%;background:var(--serie)"></i></span>':'')+'</span>':'')(epProgress(e)):'')
     +(e.review?'<div class="snip">'+esc(e.review)+'</div>':'')+'</span><span class="side"><span class="chip">'+esc(stLabel(w.type,e.status))+'</span>'+(e.rating>0?'<span class="sr">★ '+fmt(e.rating)+'</span>':'')+'</span></button>';
 }
 const SORTS=[['seen','Zuletzt gesehen'],['added','Zuletzt hinzugefügt'],['rating','Beste Bewertung'],['rlow','Schlechteste Bewertung'],['title','Titel A–Z'],['yearnew','Neueste Erscheinung'],['yearold','Älteste Erscheinung']];
@@ -923,7 +931,7 @@ function paintEntry(){
   const w=draft.work,T=TYPES[w.type],isNew=!draft.entryId;
   openSheet('<div class="toolbar"><h2 class="grow">'+(isNew?'Neuer Eintrag':'Eintrag bearbeiten')+'</h2><button class="btn ghost small" data-act="close">Schließen</button></div><div class="sheet">'
     +(draft.manual?'<label for="m-title">Titel</label><input id="m-title" maxlength="300" value="'+esc(w.title||'')+'"><div class="row2"><div><label for="m-year">Jahr</label><input id="m-year" type="number" min="1000" max="2100" value="'+esc(w.year||'')+'"></div><div><label for="m-creator">'+T.by+'</label><input id="m-creator" maxlength="200" value="'+esc(w.creator||'')+'"></div></div>'
-      :(x=>'<div class="whead">'+cover(x,true)+'<div><span class="meta" style="color:'+T.color+'">'+T.one+'</span><h2>'+esc(x.title)+'</h2><span class="meta">'+esc(workSub(x))+'</span>')(ew(draft,w))+(w.seasons&&w.seasons.length?'<br><span class="meta">'+w.seasons.length+' Staffeln</span>':'')+'</div></div>')
+      :(x=>'<div class="whead">'+cover(x,true)+'<div><span class="meta" style="color:'+T.color+'">'+T.one+'</span><h2>'+esc(x.title)+'</h2><span class="meta">'+esc(workSub(x,draft))+'</span>')(ew(draft,w))+(w.seasons&&w.seasons.length?'<br><span class="meta">'+w.seasons.length+' Staffeln</span>':'')+'</div></div>')
     +'<div class="covrow"><button class="btn ghost small" data-act="owncov">'+icon('plus')+' '+(draft.edition&&draft.edition.o?'Anderes Cover':'Eigenes Cover')+'</button>'+(draft.edition&&draft.edition.o?'<button class="linkbtn" data-act="owncovdel">Eigenes Cover entfernen</button>':'')+'<input type="file" id="f-cov" accept="image/*" hidden></div>'
     +(draft.edition&&draft.edition.o&&(!safeImg(w.cover_url)||w.cover_by===myId())?'<label class="check" style="font-weight:500"><input type="checkbox" id="f-share"'+(draft.shareCov!==false?' checked':'')+'> Cover für alle teilen</label><p class="hint">Andere sehen dein Cover bei diesem Titel, solange es kein offizielles gibt.</p>':'')
     +(S.me&&S.me.role==='admin'&&w.cover_by?'<button class="linkbtn" data-act="admcov">Admin: geteiltes Cover entfernen</button>':'')
@@ -956,6 +964,7 @@ async function saveDraft(btn){
     if(!draft.entryId&&!draft.work.id&&draft.work.source==='rawg')await detailGame(draft.work);
     const wasEdit=!!draft.entryId;
     await saveEntry(draft.work,draft,draft.entryId);
+    {const w=[...S.works.values()].find(x=>x.type===draft.work.type&&x.source===draft.work.source&&String(x.source_id)===String(draft.work.source_id));if(w&&needStat(w))fillStats([w]).then(n=>{if(n&&S.view==='bib')render()})}
     if(draft.pages){const w=[...S.works.values()].find(x=>x.type==='buch'&&x.source===draft.work.source&&String(x.source_id)===String(draft.work.source_id));if(w&&w.id&&!w.pages){const {error}=await sb.rpc('set_work_stats',{p_work:w.id,p_runtime:null,p_pages:draft.pages});if(!error)w.pages=draft.pages}}
     if(draft.edition&&draft.edition.o&&draft.shareCov!==false&&$('#f-share')){
       const w=[...S.works.values()].find(x=>x.type===draft.work.type&&x.source===draft.work.source&&String(x.source_id)===String(draft.work.source_id))||draft.work;
@@ -1074,7 +1083,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.12.e<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.12.f<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -1570,11 +1579,11 @@ async function loadEditions(w,term){
   let key=!term&&w.source==='openlibrary'?w.source_id:'';
   const olKey=async()=>{if(key)return key;const r=await fetchT('https://openlibrary.org/search.json?limit=5&fields=key,title,author_name&q='+encodeURIComponent(t0+(last?' '+last:'')),{},9000);if(!r.ok)return'';const docs=(await r.json()).docs||[],d=docs.find(x=>sameTitle(x.title,t0))||docs.find(x=>auOk(x.author_name))||null;return d?String(d.key).replace('/works/',''):''};
   const ol=async()=>{const k=await olKey();if(!k)return;const r=await fetchT('https://openlibrary.org/works/'+encodeURIComponent(k)+'/editions.json?limit=150',{},12000);if(!r.ok)return;
-    ((await r.json()).entries||[]).forEach(x=>{const l=((x.languages||[])[0]||{}).key||'';out.push({t:x.title||'',c:(x.covers||[]).find(c=>c>0)?'https://covers.openlibrary.org/b/id/'+(x.covers||[]).find(c=>c>0)+'-M.jpg':'',y:+((String(x.publish_date||'').match(/\d{4}/)||[])[0])||null,p:(x.publishers||[])[0]||'',l:{'/languages/ger':'de','/languages/eng':'en','/languages/fre':'fr','/languages/ita':'it','/languages/spa':'es'}[l]||(l?l.split('/').pop():''),i:isbnOf(x.isbn_13)||isbnOf(x.isbn_10)})})};
+    ((await r.json()).entries||[]).forEach(x=>{const l=((x.languages||[])[0]||{}).key||'';out.push({t:x.title||'',c:(x.covers||[]).find(c=>c>0)?'https://covers.openlibrary.org/b/id/'+(x.covers||[]).find(c=>c>0)+'-M.jpg':'',y:+((String(x.publish_date||'').match(/\d{4}/)||[])[0])||null,p:(x.publishers||[])[0]||'',l:{'/languages/ger':'de','/languages/eng':'en','/languages/fre':'fr','/languages/ita':'it','/languages/spa':'es'}[l]||(l?l.split('/').pop():''),i:isbnOf(x.isbn_13)||isbnOf(x.isbn_10),n:x.number_of_pages||null})})};
   // 2) Google Books: einzelne Ausgaben (gut für deutsche Ausgaben)
   const gb=async()=>{const r=await gbFetch('https://www.googleapis.com/books/v1/volumes?printType=books&maxResults=40&q='+encodeURIComponent(t0+(last?' inauthor:'+last:'')));if(!r.ok)return;
     ((await r.json()).items||[]).forEach(x=>{const v=x.volumeInfo||{},img=((v.imageLinks||{}).thumbnail||'').replace(/^http:/,'https:').replace('&edge=curl','');
-      out.push({t:v.title||'',c:img,y:+(String(v.publishedDate||'').slice(0,4))||null,p:v.publisher||'',l:v.language||'',i:((v.industryIdentifiers||[]).find(i=>i.type==='ISBN_13')||(v.industryIdentifiers||[])[0]||{}).identifier||''})})};
+      out.push({t:v.title||'',c:img,y:+(String(v.publishedDate||'').slice(0,4))||null,p:v.publisher||'',l:v.language||'',i:((v.industryIdentifiers||[]).find(i=>i.type==='ISBN_13')||(v.industryIdentifiers||[])[0]||{}).identifier||'',n:v.pageCount||null})})};
   await Promise.all([ol().catch(()=>{}),gb().catch(()=>{})]);
   const seen=new Set(),list=[];
   for(const x of out){if(!x.t)continue;const k=x.i||(normT(x.t)+'|'+x.y+'|'+normT(x.p));if(seen.has(k))continue;seen.add(k);list.push(x)}
@@ -1624,6 +1633,9 @@ async function statFor(w){
   }catch(e){}
   return null;
 }
+async function bgStats(){if(S.bgStats)return;S.bgStats=true;
+  try{const ws=[...new Set(S.mine.map(e=>S.works.get(e.work_id)).filter(Boolean))];const n=await fillStats(ws);if(n&&(S.view==='bib'||S.view==='ich'))render()}catch(e){}
+  S.bgStats=false}
 async function fillStats(ws,onProg){
   let n=0;const todo=ws.filter(needStat);if(!todo.length)return 0;
   await pool(todo,6,async w=>{
@@ -1691,7 +1703,7 @@ async function openEditions(term){
       +'<div class="chips">'+[['all','Alle'],['de','Deutsch'],['en','Englisch']].map(c=>'<button class="chipb" data-edl="'+c[0]+'" aria-pressed="'+(S.edLang===c[0])+'">'+c[1]+'</button>').join('')+'</div>'
       +'<form class="edsearch" data-edq><input type="search" id="edq" placeholder="Anders suchen, z. B. englischer Titel" value="'+esc(S.edTerm||'')+'"><button class="btn small">Suchen</button></form>'
       +(draft.edition?'<button class="linkbtn" data-act="edclear" style="margin:6px 0">Standard-Ausgabe verwenden</button>':'')
-      +(!f?'<p class="loading">Suche Ausgaben …</p>':f.length?'<ul class="hits">'+f.map((x,i)=>'<li><button class="hit" data-ed="'+list.indexOf(x)+'">'+cover({type:'buch',cover_url:x.c})+'<span class="main"><span class="ttl">'+esc(x.t)+'</span><br><span class="meta">'+esc([langName(x.l),x.p,x.y].filter(Boolean).join(' · '))+'</span>'+(x.i?'<br><span class="meta">ISBN '+esc(x.i)+'</span>':'')+'</span></button></li>').join('')+'</ul>':'<p class="hint" style="margin-top:12px">Keine Ausgaben gefunden. Probier oben eine andere Suche oder nimm ein eigenes Cover:</p><button class="btn" data-act="edown">'+icon('plus')+' Eigenes Cover</button>')
+      +(!f?'<p class="loading">Suche Ausgaben …</p>':f.length?'<ul class="hits">'+f.map((x,i)=>'<li><button class="hit" data-ed="'+list.indexOf(x)+'">'+cover({type:'buch',cover_url:x.c})+'<span class="main"><span class="ttl">'+esc(x.t)+'</span><br><span class="meta">'+esc([langName(x.l),x.p,x.y,x.n?x.n+' Seiten':''].filter(Boolean).join(' · '))+'</span>'+(x.i?'<br><span class="meta">ISBN '+esc(x.i)+'</span>':'')+'</span></button></li>').join('')+'</ul>':'<p class="hint" style="margin-top:12px">Keine Ausgaben gefunden. Probier oben eine andere Suche oder nimm ein eigenes Cover:</p><button class="btn" data-act="edown">'+icon('plus')+' Eigenes Cover</button>')
       +'<p class="about">Ausgaben: Open Library und Google Books</p>');
   };
   paint(null);
@@ -1875,7 +1887,7 @@ document.addEventListener('click',async ev=>{
   const bl=ev.target.closest('[data-bl]');if(bl){S.bl=bl.dataset.bl;paintBLang();runSearch();return}
   const rvy=ev.target.closest('[data-rvy]');if(rvy){S.rvYear=rvy.dataset.rvy;render();return}
   const edl=ev.target.closest('[data-edl]');if(edl){S.edLang=edl.dataset.edl;if(S.edPaint)S.edPaint();return}
-  const edb=ev.target.closest('[data-ed]');if(edb&&draft){const x=S.edList[+edb.dataset.ed];draft.edition={t:String(x.t).slice(0,300),c:safeImg(x.c)||'',y:x.y||null,p:String(x.p||'').slice(0,120),l:String(x.l||'').slice(0,8),i:String(x.i||'').slice(0,20)};paintEntry();return}
+  const edb=ev.target.closest('[data-ed]');if(edb&&draft){const x=S.edList[+edb.dataset.ed];draft.edition={t:String(x.t).slice(0,300),c:safeImg(x.c)||'',y:x.y||null,p:String(x.p||'').slice(0,120),l:String(x.l||'').slice(0,8),i:String(x.i||'').slice(0,20),n:x.n>0&&x.n<=20000?+x.n:null};paintEntry();return}
   const hit=ev.target.closest('[data-hit]');if(hit){const w=Object.assign({},lastHits[+hit.dataset.hit]);const ex=await existingWork(w);openEntry(ex||w);return}
   const adt=ev.target.closest('[data-adt]');if(adt){S.admTab=adt.dataset.adt;ADM.failed=null;ADM.reports=ADM.stats=null;render();return}
   const adm=ev.target.closest('[data-adm]');if(adm){adminAct(adm.dataset.adm,adm.dataset.id,adm);return}
