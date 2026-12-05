@@ -464,6 +464,7 @@ const CFG={
   url:'https://rfqjxilhpbvgjozsolba.supabase.co',
   key:'sb_publishable_NG3AocqAZjg_jSb-937UCA_gL50b9Z8',
   tmdb:'04c9730e2e76099cf630f0b985c2c5ee', // TMDB API Key (v3), nicht kommerzielle Testphase
+  gbooks:'AIzaSyCahKFjfIotchAbdrXIDTGWOUZYQrEwCdQ', // Google Books API Key (nur für plotpals-app.github.io freigeschaltet)
   rawg:'d349d5f5a360456abb7c2ed6a6dc1f67' // RAWG API Key für Games (gratis, Attribution nötig)
 };
 const TYPES={
@@ -519,6 +520,8 @@ const fmt=n=>Number(n).toLocaleString('de-CH',{maximumFractionDigits:1});
 const uniq=a=>[...new Set(a.filter(Boolean))];
 // Netzwerkanfrage mit Zeitlimit, damit nichts ewig hängt
 const fetchT=(u,o={},ms=12000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);return fetch(u,Object.assign({},o,{signal:c.signal})).finally(()=>clearTimeout(t))};
+// Google Books: mit eigenem Schlüssel (mehr Kontingent); lehnt Google den Schlüssel ab, ohne Schlüssel nochmals
+async function gbFetch(url,ms){if(CFG.gbooks&&!S.gbNoKey){const r=await fetchT(url+'&key='+CFG.gbooks,{},ms);if(r.status!==400&&r.status!==403)return r;S.gbNoKey=true}return fetchT(url,{},ms)}
 const safeImg=u=>/^https:\/\/(rfqjxilhpbvgjozsolba\.supabase\.co\/storage\/v1\/object\/public\/covers|image\.tmdb\.org|covers\.openlibrary\.org|books\.google\.com|books\.googleusercontent\.com|media\.rawg\.io)\//.test(u||'')?u:'';
 function ago(t){const d=(Date.now()-new Date(t).getTime())/1000;if(d<60)return'gerade eben';if(d<3600)return'vor '+Math.floor(d/60)+' Min.';if(d<86400)return'vor '+Math.floor(d/3600)+' Std.';if(d<604800){const n=Math.floor(d/86400);return'vor '+n+(n===1?' Tag':' Tagen')}return new Date(t).toLocaleDateString('de-CH')}
 let toastT=0;
@@ -1052,7 +1055,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 4.12.i<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.12.<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -1529,7 +1532,7 @@ function gbMap(x){
   return {type:'buch',source:'googlebooks',source_id:String(x.id),title:v.title+(v.subtitle&&v.title.length<30?': '+v.subtitle:''),year:+(String(v.publishedDate||'').slice(0,4))||null,creator:(v.authors||[]).slice(0,2).join(', '),cover_url:img,_lang:v.language||'',_isbn:((v.industryIdentifiers||[]).find(i=>i.type==='ISBN_13')||{}).identifier||''};
 }
 async function searchGoogleBooks(q,n,lang){
-  const r=await fetchT('https://www.googleapis.com/books/v1/volumes?printType=books&maxResults='+(n||15)+(lang&&lang!=='all'?'&langRestrict='+lang:'')+'&q='+encodeURIComponent(q));
+  const r=await gbFetch('https://www.googleapis.com/books/v1/volumes?printType=books&maxResults='+(n||15)+(lang&&lang!=='all'?'&langRestrict='+lang:'')+'&q='+encodeURIComponent(q));
   if(!r.ok)throw new Error('Google Books '+r.status);
   return ((await r.json()).items||[]).filter(x=>(x.volumeInfo||{}).title).map(gbMap);
 }
@@ -1543,7 +1546,7 @@ async function loadEditions(w,term){
   const ol=async()=>{const k=await olKey();if(!k)return;const r=await fetchT('https://openlibrary.org/works/'+encodeURIComponent(k)+'/editions.json?limit=150',{},12000);if(!r.ok)return;
     ((await r.json()).entries||[]).forEach(x=>{const l=((x.languages||[])[0]||{}).key||'';out.push({t:x.title||'',c:(x.covers||[]).find(c=>c>0)?'https://covers.openlibrary.org/b/id/'+(x.covers||[]).find(c=>c>0)+'-M.jpg':'',y:+((String(x.publish_date||'').match(/\d{4}/)||[])[0])||null,p:(x.publishers||[])[0]||'',l:{'/languages/ger':'de','/languages/eng':'en','/languages/fre':'fr','/languages/ita':'it','/languages/spa':'es'}[l]||(l?l.split('/').pop():''),i:isbnOf(x.isbn_13)||isbnOf(x.isbn_10)})})};
   // 2) Google Books: einzelne Ausgaben (gut für deutsche Ausgaben)
-  const gb=async()=>{const r=await fetchT('https://www.googleapis.com/books/v1/volumes?printType=books&maxResults=40&q='+encodeURIComponent(t0+(last?' inauthor:'+last:'')));if(!r.ok)return;
+  const gb=async()=>{const r=await gbFetch('https://www.googleapis.com/books/v1/volumes?printType=books&maxResults=40&q='+encodeURIComponent(t0+(last?' inauthor:'+last:'')));if(!r.ok)return;
     ((await r.json()).items||[]).forEach(x=>{const v=x.volumeInfo||{},img=((v.imageLinks||{}).thumbnail||'').replace(/^http:/,'https:').replace('&edge=curl','');
       out.push({t:v.title||'',c:img,y:+(String(v.publishedDate||'').slice(0,4))||null,p:v.publisher||'',l:v.language||'',i:((v.industryIdentifiers||[]).find(i=>i.type==='ISBN_13')||(v.industryIdentifiers||[])[0]||{}).identifier||''})})};
   await Promise.all([ol().catch(()=>{}),gb().catch(()=>{})]);
