@@ -651,8 +651,9 @@ async function saveEntry(work,f,entryId){
   const vals={status:f.status,rating:f.rating>0?f.rating:null,review:f.review?f.review.slice(0,6000):null,finished_on:f.finished_on||null,is_public:!!f.is_public};
   if(!S.noSpoilerCol)vals.spoiler=!!(f.spoiler&&vals.review);
   if(!S.noEdCol&&(f.edition||f._hadEd))vals.edition=f.edition||null;
+  if(!S.noPtCol&&(f.playtime_min||(f.entryId&&f.playtime_min===null&&$('#f-hours'))))vals.playtime_min=f.playtime_min||null;
   // Falls die Spoiler-Spalte noch fehlt: ohne sie speichern
-  const run=async mk=>{let {error}=await mk(vals);if(error&&/spoiler/.test(error.message||'')){S.noSpoilerCol=true;delete vals.spoiler;({error}=await mk(vals))}if(error&&/edition/.test(error.message||'')){S.noEdCol=true;delete vals.edition;({error}=await mk(vals));if(!error)toast('Ausgabe nicht gespeichert: Datenbank-Update fehlt noch.')}if(error)throw error};
+  const run=async mk=>{let {error}=await mk(vals);if(error&&/spoiler/.test(error.message||'')){S.noSpoilerCol=true;delete vals.spoiler;({error}=await mk(vals))}if(error&&/playtime/.test(error.message||'')){S.noPtCol=true;delete vals.playtime_min;({error}=await mk(vals));if(!error)toast('Stunden nicht gespeichert: Datenbank-Update fehlt noch.')}if(error&&/edition/.test(error.message||'')){S.noEdCol=true;delete vals.edition;({error}=await mk(vals));if(!error)toast('Ausgabe nicht gespeichert: Datenbank-Update fehlt noch.')}if(error)throw error};
   if(entryId){
     await run(v=>sb.from('entries').update(v).eq('id',entryId));
   }else{
@@ -914,7 +915,7 @@ async function runSearch(){
 let draft=null;
 function openEntry(work,entry){
   const e=entry||S.mine.find(x=>work.id&&x.work_id===work.id);
-  draft={work,entryId:e?e.id:null,edition:e&&e.edition?e.edition:null,_hadEd:!!(e&&e.edition),spoiler:e?!!e.spoiler:false,status:e?e.status:(work.type==='film'?'done':'doing'),rating:e?+e.rating||0:0,review:e?e.review||'':'',finished_on:e?e.finished_on||'':'',is_public:e?e.is_public:true,manual:!work.id&&work.source==='manual',confirmDel:false};
+  draft={work,entryId:e?e.id:null,playtime_min:e&&e.playtime_min||null,edition:e&&e.edition?e.edition:null,_hadEd:!!(e&&e.edition),spoiler:e?!!e.spoiler:false,status:e?e.status:(work.type==='film'?'done':'doing'),rating:e?+e.rating||0:0,review:e?e.review||'':'',finished_on:e?e.finished_on||'':'',is_public:e?e.is_public:true,manual:!work.id&&work.source==='manual',confirmDel:false};
   if(!e&&work.status)draft.status=work.status;
   paintEntry();
 }
@@ -932,7 +933,7 @@ function paintEntry(){
     +'<label>Bewertung</label><div class="stars" data-t="rating">'+stars(draft.rating)+'</div><p class="hint">Linke Hälfte eines Sterns für halbe Sterne. Nochmal antippen löscht die Wertung.</p>'
     +'<label for="f-review">Deine Meinung</label><textarea id="f-review" maxlength="6000" placeholder="Was hat dir gefallen?">'+esc(draft.review)+'</textarea>'
     +'<label class="check spoilchk"><input type="checkbox" id="f-spoil"'+(draft.spoiler?' checked':'')+'> <span><b>Enthält Spoiler</b><br><span class="meta" style="font-weight:400">Dein Review wird verdeckt, bis jemand „Spoiler anzeigen“ antippt.</span></span></label>'
-    +'<div class="row2"><div><label for="f-date">Beendet am</label><input id="f-date" type="date" value="'+esc(draft.finished_on)+'"></div><div></div></div>'
+    +'<div class="row2"><div><label for="f-date">Beendet am</label><input id="f-date" type="date" value="'+esc(draft.finished_on)+'"></div><div>'+(w.type==='game'?'<label for="f-hours">Gespielte Stunden</label><input id="f-hours" type="text" inputmode="decimal" maxlength="7" placeholder="z. B. 42" value="'+(draft.playtime_min?String(Math.round(draft.playtime_min/6)/10).replace('.',','):'')+'">':'')+'</div></div>'
     +'<label class="check" style="font-weight:500"><input type="checkbox" id="f-pub"'+(draft.is_public?' checked':'')+'> Für Freunde sichtbar</label><p class="hint">Watchlist-Einträge erscheinen nie im Feed.</p>'
     +'<div class="err" id="f-err" role="alert"></div>'
     +'<div class="actions"><span>'+(isNew?'':'<button class="btn danger" data-act="del">'+(draft.confirmDel?'Wirklich löschen?':'Aus Logbuch löschen')+'</button>')+'</span><span>'+(!isNew&&S.friends.length?'<button class="btn ghost" data-act="recopen">Empfehlen</button> ':'')+'<button class="btn" data-act="save">Speichern</button></span></div></div>');
@@ -940,6 +941,7 @@ function paintEntry(){
 function readDraft(){
   const sh=$('#f-share');if(sh)draft.shareCov=sh.checked;
   const sp=$('#f-spoil');if(sp)draft.spoiler=sp.checked;
+  const hr=$('#f-hours');if(hr){const v=parseFloat(String(hr.value).replace(',','.'));draft.playtime_min=v>0?Math.min(600000,Math.round(v*60)):null}
   draft.status=$('#f-status').value;draft.review=$('#f-review').value.trim();draft.finished_on=$('#f-date').value;draft.is_public=$('#f-pub').checked;
   if(draft.manual){draft.work.title=$('#m-title').value.trim();draft.work.year=+$('#m-year').value||null;draft.work.creator=$('#m-creator').value.trim()}
 }
@@ -1055,7 +1057,8 @@ function renderMe(el){
     +ORDER.map((t,k)=>{const T=TYPES[t],p=tot2?Math.round(c2[k]/tot2*100):0;
       return '<button class="srow" data-act="bibgo" data-t="'+t+'"'+yAttr+'><span class="ricon" style="--c:'+T.color+'">'+icon(t)+'</span><span class="main">'+T.label+'<br><span class="meta">'+c2[k]+' '+T.verb+(range==='year'?' dieses Jahr':' insgesamt')+'</span><span class="pbar"><i style="width:'+p+'%;background:'+T.color+'"></i></span></span><b style="color:'+T.color+'">'+c2[k]+'</b></button>'}).join('')
     +'</section>';
-  h+='<a class="revbtn" href="#rueckblick">'+icon('star')+'<span><b>Jahresrückblick '+yr+'</b><small>Minuten geschaut, Seiten gelesen, deine Highlights</small></span><span class="go">›</span></a>';
+  const ry=new Date().getMonth()===0?yr-1:yr;
+  h+='<a class="revbtn" href="#rueckblick">'+icon('star')+'<span><b>Jahresrückblick '+ry+'</b><small>Minuten geschaut, Seiten gelesen, deine Highlights</small></span><span class="go">›</span></a>';
   h+='<section class="phist"><div class="phead2"><h3>Bewertungen</h3><span class="meta">'+(rated.length?rated.length+' bewertet'+(range==='year'?' '+yr:'')+' · Ø '+fmt(avg)+' ★':(range==='year'?'Dieses Jahr noch keine Bewertungen':'Noch keine Bewertungen'))+'</span></div>'
     +'<div class="hist" role="img" aria-label="Verteilung deiner Bewertungen von einem halben bis fünf Sternen"><span class="hs1">★</span><div class="hbars">'+buckets.map((n,i)=>'<i style="height:'+(n?Math.max(6,Math.round(n/mx*100)):2)+'%" title="'+((i+1)/2).toLocaleString('de-CH')+' ★: '+n+'"></i>').join('')+'</div><span class="hs5">★★★★★</span></div></section>';
   h+='<div class="plist">'
@@ -1071,7 +1074,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="go" data-h="rueckblick"','star','Jahresrückblick','Minuten, Seiten, Highlights')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.12.b<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.12.c<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -1629,7 +1632,8 @@ async function fillStats(ws,onProg){
 function renderReview(el){
   const years=uniq(S.mine.filter(e=>e.status!=='watchlist').map(seenYear).filter(Boolean)).sort().reverse();
   const now=String(new Date().getFullYear());if(!years.includes(now))years.unshift(now);
-  const Y=S.rvYear&&years.includes(S.rvYear)?S.rvYear:now;
+  const def=new Date().getMonth()===0&&years.includes(String(+now-1))?String(+now-1):now;
+  const Y=S.rvYear&&years.includes(S.rvYear)?S.rvYear:def;
   const logged=S.mine.filter(e=>e.status!=='watchlist'),inY=logged.filter(e=>seenYear(e)===Y);
   const W=e=>S.works.get(e.work_id)||{},of=t=>inY.filter(e=>W(e).type===t);
   // Serien: gesehene Folgen in diesem Jahr (Datum je Folge, sonst Datum des Eintrags; ganz gesehen ohne Folgen = alle Folgen)
@@ -1641,7 +1645,7 @@ function renderReview(el){
   const films=of('film'),books=of('buch'),games=of('game'),series=of('serie');
   const fMin=films.reduce((a,e)=>a+(W(e).runtime||0),0),fNo=films.filter(e=>!W(e).runtime).length;
   const pages=books.reduce((a,e)=>a+(W(e).pages||0),0),bNo=books.filter(e=>!W(e).pages).length;
-  const gMin=games.reduce((a,e)=>a+(W(e).runtime||0),0);
+  const gOwn=games.filter(e=>e.playtime_min),gMin=games.reduce((a,e)=>a+(e.playtime_min||W(e).runtime||0),0),gEst=games.filter(e=>!e.playtime_min&&W(e).runtime).length;
   const watch=fMin+epMin,hrs=m=>Math.round(m/60).toLocaleString('de-CH'),num=n=>n.toLocaleString('de-CH');
   const rated=inY.filter(e=>e.rating>0),avg=rated.length?rated.reduce((s,e)=>s+ +e.rating,0)/rated.length:0;
   const mon=Array.from({length:12},(_,i)=>inY.filter(e=>{const d=e.finished_on||(e.imported?'':e.created_at);return d&&+String(d).slice(5,7)===i+1}).length),mx=Math.max(1,...mon);
@@ -1656,13 +1660,13 @@ function renderReview(el){
     +card('film',num(films.length),'Filme',films.length?num(fMin)+' Min.'+(fNo?' · '+fNo+' ohne Laufzeit':''):'')
     +card('serie',num(eps),'Folgen',(series.length?series.length+' Serien · ':'')+(eps?num(epMin)+' Min.':'')+(epNoRt?' · '+epNoRt+' ohne Laufzeit':''))
     +card('buch',num(books.length),'Bücher',books.length?num(pages)+' Seiten'+(bNo?' · '+bNo+' ohne Seitenzahl':''):'')
-    +card('game',num(games.length),'Games',gMin?'ca. '+hrs(gMin)+' Std. (Ø laut RAWG)':'')
+    +card('game',num(games.length),'Games',gMin?(gEst?'ca. ':'')+hrs(gMin)+' Std. gespielt'+(gEst?' · '+gEst+' geschätzt (Ø RAWG)':''):'')
     +'</div>';
   h+='<section class="rvsec"><h3>Übers Jahr</h3><div class="months" role="img" aria-label="Titel pro Monat">'+mon.map((n,i)=>'<div title="'+MF[i]+': '+n+'"><i style="height:'+(n?Math.max(4,Math.round(n/mx*100)):2)+'%"></i><small>'+MN[i]+'</small></div>').join('')+'</div>'
     +(inY.length?'<p class="meta" style="margin:10px 0 0">Stärkster Monat: <b>'+MF[best]+'</b> mit '+mon[best]+(mon[best]===1?' Titel':' Titeln')+(rated.length?' · Ø Bewertung '+fmt(avg)+' ★':'')+'</p>':'<p class="meta" style="margin:10px 0 0">In diesem Jahr ist noch nichts geloggt.</p>')+'</section>';
   ORDER.forEach(t=>{const top=of(t).filter(e=>e.rating>0).sort((a,b)=>b.rating-a.rating||String(b.finished_on||'').localeCompare(String(a.finished_on||''))).slice(0,6);
     if(top.length)h+='<section class="rvsec"><h3 style="color:'+TYPES[t].color+'">Top '+TYPES[t].label+'</h3><div class="tops">'+top.map(e=>{const w=ew(e,W(e));return '<button data-act="edit" data-e="'+esc(e.id)+'">'+cover(w)+'<small>'+esc(w.title)+'</small><em>★ '+fmt(e.rating)+'</em></button>'}).join('')+'</div></section>'});
-  h+='<p class="about">Laufzeiten: TMDB · Seiten: Google Books, Open Library · Spielzeit: RAWG (Durchschnitt aller Spieler)</p></div>';
+  h+='<p class="about">Laufzeiten: TMDB · Seiten: Google Books, Open Library · Spielzeit: deine eingetragenen Stunden, sonst Durchschnitt laut RAWG</p></div>';
   el.innerHTML=h;
   if(missing&&!S.rvBusy&&!S.rvAuto){S.rvAuto=true;runFill()}
 }

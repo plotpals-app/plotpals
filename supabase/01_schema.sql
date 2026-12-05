@@ -675,3 +675,7 @@ begin
 end $$;
 revoke all on function public.set_work_stats(bigint, int, int) from public, anon;
 grant execute on function public.set_work_stats(bigint, int, int) to authenticated;
+
+-- ---------- Eigene Spielzeit bei Games (siehe 10_playtime.sql) ----------
+alter table public.entries add column if not exists playtime_min int check (playtime_min between 1 and 600000);
+grant insert (playtime_min), update (playtime_min) on public.entries to authenticated;
