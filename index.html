@@ -355,6 +355,7 @@ details.season summary{cursor:pointer;display:flex;justify-content:space-between
 #spoilrow[hidden],#daterow[hidden],#daterow>div[hidden]{display:none!important}
 .progrow{display:flex;align-items:center;gap:8px}.progrow input{width:96px}.progrow span{color:var(--muted)}.pbar.big{display:block;height:6px;margin:8px 0 2px}
 .dupbar{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:10px 0}.dupbar span{flex:1}
+.pwwrap{position:relative}.pwwrap input{width:100%;padding-right:48px}.pweye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}.pweye svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8}.pweye[aria-pressed=true]{color:var(--accent)}
 .stseg{display:flex;gap:6px;margin:2px 0 4px}.stseg button{flex:1;padding:11px 6px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-weight:600;font-size:14px;cursor:pointer}
 .stseg button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#0b1220}
 details.more{margin:16px 0 0;border-top:1px solid var(--line);padding-top:10px}details.more summary{cursor:pointer;color:var(--muted);font-weight:600;padding:4px 0}
@@ -554,7 +555,7 @@ let toastT=0;
 function toast(msg){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');document.body.appendChild(t)}t.textContent=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),3400)}
 function errText(e){
   const m=(e&&(e.message||e.error_description))||String(e||'');
-  if(/Invalid login credentials/i.test(m))return'E-Mail oder Passwort stimmt nicht.';
+  if(/Invalid login credentials/i.test(m))return'E-Mail oder Passwort stimmt nicht. Tipp: Mit dem Auge-Symbol siehst du, was du eingetippt hast. Gross- und Kleinschreibung zählt.';
   if(/already registered|already been registered/i.test(m))return'Diese E-Mail ist schon registriert. Bitte anmelden.';
   if(/Password should be at least|weak/i.test(m))return'Das Passwort ist zu schwach. Bitte mindestens 8 Zeichen mit Zahlen und Buchstaben.';
   if(/rate limit|too many/i.test(m))return'Zu viele Versuche. Bitte ein paar Minuten warten.';
@@ -745,8 +746,8 @@ function renderAuth(el){
     +'<p class="hint">'+(reg?'Dein Logbuch für Filme, Serien, Bücher und Games, zusammen mit deinen Freunden.':'Willkommen zurück!')+'</p>'
     +'<form id="authf" novalidate>'
     +(reg?'<label for="a-name">Dein Name</label><input id="a-name" autocomplete="name" maxlength="40" required>':'')
-    +'<label for="a-mail">E-Mail</label><input id="a-mail" type="email" autocomplete="email" required>'
-    +'<label for="a-pw">Passwort</label><input id="a-pw" type="password" autocomplete="'+(reg?'new-password':'current-password')+'" minlength="8" required>'
+    +'<label for="a-mail">E-Mail</label><input id="a-mail" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>'
+    +'<label for="a-pw">Passwort</label><div class="pwwrap"><input id="a-pw" type="password" autocomplete="'+(reg?'new-password':'current-password')+'" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="8" required>'+EYE+'</div>'
     +(reg?'<p class="hint">Mindestens 8 Zeichen.</p>':'')
     +'<div class="err" id="a-err" role="alert"></div>'
     +'<button class="btn" type="submit" style="padding:13px;font-size:1rem">'+(reg?'Konto erstellen':'Anmelden')+'</button></form>'
@@ -754,8 +755,9 @@ function renderAuth(el){
     +'<button class="linkbtn" data-act="authswitch">'+(reg?'Schon ein Konto? Anmelden':'Noch kein Konto? Jetzt registrieren')+'</button>'
     +'<p class="about">Mit dem Erstellen eines Kontos bestätigst du, dass du mindestens 16 Jahre alt bist. Deine Daten liegen in der Schweiz (Supabase, Zürich).</p></section>';
 }
+const EYE='<button type="button" class="pweye" data-act="pweye" aria-label="Passwort anzeigen" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>';
 async function submitAuth(){
-  const reg=authMode==='reg',mail=$('#a-mail').value.trim(),pw=$('#a-pw').value,err=$('#a-err');
+  const reg=authMode==='reg',mail=$('#a-mail').value.trim().toLowerCase(),pw=$('#a-pw').value,err=$('#a-err');
   err.textContent='';
   if(!/^\S+@\S+\.\S+$/.test(mail)){err.textContent='Bitte eine gültige E-Mail eingeben.';return}
   if(pw.length<8){err.textContent='Das Passwort braucht mindestens 8 Zeichen.';return}
@@ -768,7 +770,10 @@ async function submitAuth(){
       if(error)throw error;
       if(!data.session){err.textContent='Fast fertig: Bitte bestätige deine E-Mail und melde dich dann an.';authMode='login';btn.disabled=false;btn.textContent='Konto erstellen';return}
     }else{
-      const {error}=await sb.auth.signInWithPassword({email:mail,password:pw});if(error)throw error;
+      let {error}=await sb.auth.signInWithPassword({email:mail,password:pw});
+      // versehentliche Leerzeichen am Anfang/Ende (Autokorrektur) abfangen
+      if(error&&pw.trim()!==pw&&pw.trim().length>=8)({error}=await sb.auth.signInWithPassword({email:mail,password:pw.trim()}));
+      if(error)throw error;
     }
   }catch(e){err.textContent=errText(e);btn.disabled=false;btn.textContent=reg?'Konto erstellen':'Anmelden'}
 }
@@ -1109,7 +1114,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.12.m<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.12.n<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -1528,7 +1533,7 @@ function renderKonto(el){
   let h='<h2 style="margin:4px 0 14px">Einstellungen</h2>';
   if(S.recovery)h+='<div class="banner" style="background:#16314f;border-color:var(--accent);color:var(--fg)">Setze jetzt dein neues Passwort.</div>';
   h+='<div class="recbox"><h3>Konto</h3><p class="hint" style="margin:0">Angemeldet als <b style="color:var(--fg)">'+esc(mail)+'</b><br>Benutzername: @'+esc(S.me.username)+'</p></div>';
-  h+='<div class="recbox"><h3>Passwort ändern</h3><form id="pwf" class="form" style="margin-top:4px"><label for="pw1">Neues Passwort</label><input id="pw1" type="password" autocomplete="new-password" minlength="8"><label for="pw2">Neues Passwort wiederholen</label><input id="pw2" type="password" autocomplete="new-password" minlength="8"><div class="err" id="pw-err" role="alert"></div><button class="btn" type="submit">Passwort speichern</button></form></div>';
+  h+='<div class="recbox"><h3>Passwort ändern</h3><form id="pwf" class="form" style="margin-top:4px"><label for="pw1">Neues Passwort</label><div class="pwwrap"><input id="pw1" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="8">'+EYE+'</div><label for="pw2">Neues Passwort wiederholen</label><div class="pwwrap"><input id="pw2" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="8">'+EYE+'</div><div class="err" id="pw-err" role="alert"></div><button class="btn" type="submit">Passwort speichern</button></form></div>';
   h+='<div class="recbox"><h3>E-Mail ändern</h3><form id="mailf" class="form" style="margin-top:4px"><label for="nm1">Neue E-Mail</label><input id="nm1" type="email" autocomplete="email"><p class="hint">Du bekommst eine Bestätigungs-Mail. Erst nach dem Klick darauf gilt die neue Adresse.</p><div class="err" id="nm-err" role="alert"></div><button class="btn" type="submit">E-Mail ändern</button></form></div>';
   h+='<div class="recbox"><h3>Privatsphäre</h3><label class="check"><input type="checkbox" id="k-wl"'+(S.me.share_watchlist?' checked':'')+'> Watchlist für Freunde sichtbar</label><p class="hint" style="margin-top:6px">Neue Einträge kannst du beim Speichern einzeln auf „nur für dich“ stellen.</p></div>';
   h+='<div class="recbox" style="border-color:#5a2a2a"><h3>Konto löschen</h3><p class="hint">Löscht dein Konto mit allen Einträgen, Reviews, Kommentaren, Daumen und Freundschaften. Das kann nicht rückgängig gemacht werden.</p>'
@@ -2004,6 +2009,7 @@ document.addEventListener('click',async ev=>{
   else if(act==='memenu')openMeMenu();
   else if(act==='profedit')openProfileEdit();
   else if(act==='go'){closeSheet();location.hash='#'+a.dataset.h}
+  else if(act==='pweye'){const i=a.parentNode.querySelector('input');const show=i.type==='password';i.type=show?'text':'password';a.setAttribute('aria-pressed',show);a.setAttribute('aria-label',show?'Passwort verbergen':'Passwort anzeigen')}
   else if(act==='brx'){S.br=null;render()}
   else if(act==='byr'){S.by=S.by?null:new Date().getFullYear();render()}
   else if(act==='bibgo'){S.bt=a.dataset.t||'all';S.bw=a.dataset.w||'log';S.q='';S.by=a.dataset.y?+a.dataset.y:null;S.br=a.dataset.r?+a.dataset.r:null;location.hash='#bib'}
