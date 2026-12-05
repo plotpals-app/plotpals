@@ -955,6 +955,7 @@ function twinEntry(work){
 function openEntry(work,entry){
   let e=entry||S.mine.find(x=>work.id&&x.work_id===work.id),fromWl=false;
   if(!e&&!entry){const tw=twinEntry(work);if(tw){e=tw;work=S.works.get(tw.work_id)||work;fromWl=tw.status==='watchlist'}}
+  else if(e&&!entry&&e.status==='watchlist')fromWl=true;
   draft={work,entryId:e?e.id:null,progress_page:e&&e.progress_page||null,playtime_min:e&&e.playtime_min||null,edition:e&&e.edition?e.edition:null,_hadEd:!!(e&&e.edition),spoiler:e?!!e.spoiler:false,status:e?e.status:(work.type==='film'?'done':'doing'),rating:e?+e.rating||0:0,review:e?e.review||'':'',finished_on:e?e.finished_on||'':(work.type==='film'?new Date().toISOString().slice(0,10):''),is_public:e?e.is_public:true,manual:!work.id&&work.source==='manual',confirmDel:false};
   if(!e&&work.status)draft.status=work.status;
   // Von der Watchlist geholt: gleich als gesehen/angefangen vorschlagen
@@ -997,7 +998,8 @@ function readDraft(){
   if(draft.manual){draft.work.title=$('#m-title').value.trim();draft.work.year=+$('#m-year').value||null;draft.work.creator=$('#m-creator').value.trim()}
 }
 async function saveDraft(btn){
-  readDraft();if(progDone())toast('Letzte Seite erreicht: als „Gelesen“ gespeichert.');const err=$('#f-err');
+  readDraft();
+  if(draft.status==='watchlist'&&(draft.rating>0||(draft.review||'').trim())){draft.status=draft.work.type==='film'?'done':(draft.work.type==='buch'?'done':'done');if(!draft.finished_on)draft.finished_on=new Date().toISOString().slice(0,10);toast('Bewertet: von der Watchlist ins Logbuch übernommen.')}if(progDone())toast('Letzte Seite erreicht: als „Gelesen“ gespeichert.');const err=$('#f-err');
   if(draft.manual&&!draft.work.title){err.textContent='Bitte einen Titel eingeben.';return}
   if(draft.manual&&!draft.work.source_id)draft.work.source_id=(draft.work.title.toLowerCase().replace(/\s+/g,' ').slice(0,80)+'|'+(draft.work.year||'')).slice(0,100);
   btn.disabled=true;btn.textContent='Speichert …';
@@ -1127,7 +1129,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.12.o<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.12.p<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
