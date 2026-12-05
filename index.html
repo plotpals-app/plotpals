@@ -354,6 +354,7 @@ details.season summary{cursor:pointer;display:flex;justify-content:space-between
 .rvprog{font-size:13px;color:var(--muted);margin:0 0 12px}
 #spoilrow[hidden],#daterow[hidden],#daterow>div[hidden]{display:none!important}
 .progrow{display:flex;align-items:center;gap:8px}.progrow input{width:96px}.progrow span{color:var(--muted)}.pbar.big{display:block;height:6px;margin:8px 0 2px}
+.dupbar{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:10px 0}.dupbar span{flex:1}
 .stseg{display:flex;gap:6px;margin:2px 0 4px}.stseg button{flex:1;padding:11px 6px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-weight:600;font-size:14px;cursor:pointer}
 .stseg button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#0b1220}
 details.more{margin:16px 0 0;border-top:1px solid var(--line);padding-top:10px}details.more summary{cursor:pointer;color:var(--muted);font-weight:600;padding:4px 0}
@@ -859,8 +860,10 @@ function renderStart(el){
 /* ---------- Bibliothek ---------- */
 const seenYear=e=>String(e.finished_on||(e.imported?'':e.created_at)||'').slice(0,4);
 function renderBib(el){
+  const nd=findDupes().reduce((a,g)=>a+g.length-1,0);
   const wl=S.mine.filter(e=>e.status==='watchlist').length;
   el.innerHTML='<div class="seg">'+[['log','Mein Logbuch'],['watchlist','Watchlist'+(wl?' · '+wl:'')]].map(b=>'<button data-bw="'+b[0]+'" aria-pressed="'+(S.bw===b[0])+'">'+b[1]+'</button>').join('')+'</div>'
+    +(nd?'<div class="banner dupbar"><span>'+nd+(nd===1?' Titel ist':' Titel sind')+' doppelt in deinem Logbuch.</span><button class="btn small" data-act="mergedupes"'+(IMP.running?' disabled':'')+'>'+(IMP.running?'Läuft …':'Zusammenführen')+'</button></div>':'')
     +'<div class="chips">'+[['all','Alle']].concat(ORDER.map(t=>[t,TYPES[t].label])).map(c=>'<button class="chipb" data-bt="'+c[0]+'" aria-pressed="'+(S.bt===c[0])+'" aria-label="'+c[1]+'">'+(c[0]==='all'?'Alle':icon(c[0])+'<span>'+c[1]+'</span>')+'</button>').join('')+'</div>'
     +(S.bw==='log'?'<div class="chips yrchips"><button class="chipb" data-act="byr" aria-pressed="'+(!!S.by)+'">'+(S.by?'Nur '+S.by+' ✕':'Nur dieses Jahr')+'</button></div>':'')
     +'<input type="search" id="q" placeholder="In deiner Bibliothek suchen" value="'+esc(S.q)+'" aria-label="In deiner Bibliothek suchen">'
@@ -1101,7 +1104,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.12.i<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.12.j<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -1369,6 +1372,48 @@ async function runImport(){
   try{await Promise.all([loadMine(),loadFeed()]);await loadEpisodes()}catch(e){}
   if(S.view==='import')render();
 }
+// Doppelte Einträge finden: gleicher Typ, gleicher Titel (auch Ausgabe-Titel), passender Autor
+function findDupes(){
+  const last=c=>normT(String(c||'').split(',')[0]).split(' ').filter(Boolean).pop()||'';
+  const groups=new Map();
+  S.mine.forEach(e=>{const w=S.works.get(e.work_id);if(!w)return;const k=w.type+'|'+normT(w.title);(groups.get(k)||groups.set(k,[]).get(k)).push({e,w})});
+  const out=[];
+  groups.forEach(g=>{if(g.length<2)return;
+    // nach Autor aufteilen (ohne Autor passt zu allen)
+    const used=new Set();
+    g.forEach((a,i)=>{if(used.has(i))return;const grp=[a];used.add(i);
+      g.forEach((b,j)=>{if(used.has(j))return;const la=last(a.w.creator),lb=last(b.w.creator);if(!la||!lb||la===lb||la.includes(lb)||lb.includes(la)){grp.push(b);used.add(j)}});
+      if(grp.length>1)out.push(grp)})});
+  return out;
+}
+async function mergeDupes(){
+  if(IMP.running)return;IMP.running=true;render();
+  const groups=findDupes();let merged=0;
+  const score=x=>(safeImg(x.w.cover_url)?4:0)+(x.w.source!=='manual'?2:0)+(x.e.review?1:0)+((EP.get(x.e.id)||[]).length?1:0);
+  try{
+    for(const g of groups){
+      g.sort((a,b)=>score(b)-score(a));const keep=g[0].e,upd={};
+      for(const {e} of g.slice(1)){
+        if(!keep.rating&&e.rating&&upd.rating==null)upd.rating=e.rating;
+        if((keep.review||'').length<(e.review||'').length)upd.review=e.review;
+        if(!keep.finished_on&&e.finished_on&&!upd.finished_on)upd.finished_on=e.finished_on;
+        if(e.spoiler&&!keep.spoiler)upd.spoiler=true;
+        if(!keep.playtime_min&&e.playtime_min)upd.playtime_min=e.playtime_min;
+        if(!keep.progress_page&&e.progress_page&&keep.status==='doing')upd.progress_page=e.progress_page;
+        if(!keep.edition&&e.edition)upd.edition=e.edition;
+        if(keep.status==='watchlist'&&e.status!=='watchlist')upd.status=e.status;
+        const eps=(EP.get(e.id)||[]).map(x=>({entry_id:keep.id,season:x.season,episode:x.episode,rating:x.rating}));
+        if(eps.length)await sb.from('episode_ratings').upsert(eps,{onConflict:'entry_id,season,episode',ignoreDuplicates:true});
+        const {error}=await sb.from('entries').delete().eq('id',e.id);if(!error)merged++;
+      }
+      if(Object.keys(upd).length){let {error}=await sb.from('entries').update(upd).eq('id',keep.id);
+        if(error){['playtime_min','progress_page','edition','spoiler'].forEach(c=>delete upd[c]);if(Object.keys(upd).length)await sb.from('entries').update(upd).eq('id',keep.id)}}
+    }
+  }catch(e){toast(errText(e))}
+  IMP.running=false;IMP.dupDone=merged;
+  try{await Promise.all([loadMine(),loadFeed()]);await loadEpisodes()}catch(e){}
+  toast(merged?merged+' doppelte Einträge zusammengeführt.':'Keine doppelten Einträge gefunden.');render();
+}
 async function repairCovers(){
   if(IMP.running)return;IMP.running=true;IMP.fix=null;render();
   const cand=S.mine.map(e=>({e,w:S.works.get(e.work_id)})).filter(x=>x.w&&x.w.source==='manual'&&(x.w.type!=='game'||CFG.rawg));
@@ -1442,6 +1487,7 @@ function renderImport(el){
       +'<div class="btnrow"><button class="btn" data-act="expcsv">Als Tabelle (CSV)</button><button class="btn ghost" data-act="expjson">Komplette Sicherung (JSON)</button></div></div>';
     const nNo=S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&w.source==='manual'&&(!w.cover_url||/\/b\/isbn\//.test(w.cover_url))&&(w.type!=='game'||CFG.rawg)}).length;
     if(IMP.fix)h+='<div class="recbox"><h3>Reparatur fertig ✓</h3><p style="margin:0">'+IMP.fix.fixed+' von '+IMP.fix.total+' Titeln haben jetzt ein Cover'+(IMP.fix.series?', davon '+IMP.fix.series+' als Serie erkannt':'')+'.'+(IMP.fix.left?' '+IMP.fix.left+' blieben ohne Treffer.':'')+'</p></div>';
+    {const dg=findDupes(),nd=dg.reduce((a,g)=>a+g.length-1,0);if(nd)h+='<div class="recbox" style="border-color:var(--accent)"><h3>'+icon('refresh')+' Doppelte Einträge zusammenführen</h3><p class="hint">'+nd+(nd===1?' Titel ist':' Titel sind')+' doppelt in deinem Logbuch, zum Beispiel „'+esc(dg[0][0].w.title)+'“. PlotPals behält jeweils den Eintrag mit Cover und übernimmt Sterne, Review, Datum und Folgen der anderen.</p><button class="btn" data-act="mergedupes">Jetzt zusammenführen</button></div>'}
     if(nNo)h+='<div class="recbox"><h3>'+icon('refresh')+' Fehlende Cover reparieren</h3><p class="hint">'+nNo+' Titel haben kein Cover. PlotPals sucht sie nochmals bei TMDB und Open Library. Miniserien, die Letterboxd als Film führt, werden dabei als <b>Serie</b> erkannt.</p><button class="btn" data-act="fixcovers" style="margin-top:6px">Jetzt reparieren</button></div>';
     const nImp=S.mine.filter(e=>e.imported).length;
     if(nImp)h+='<div class="recbox" style="border-color:#5a2a2a"><h3>Import rückgängig machen</h3><p class="hint">Löscht alle '+nImp+' importierten Einträge. Was du selbst in PlotPals eingetragen hast, bleibt. Danach kannst du neu importieren.</p>'
@@ -1956,6 +2002,7 @@ document.addEventListener('click',async ev=>{
   else if(act==='delcancel'){delConfirm=false;render()}
   else if(act==='impgo'){if(isBanned())return toast('Dein Konto ist gesperrt.');const pr=runImport();render();await pr}
   else if(act==='impreset'){IMP.items=null;IMP.result=null;render()}
+  else if(act==='mergedupes'){await mergeDupes()}
   else if(act==='fixcovers'){const pr=repairCovers();await pr}
   else if(act==='selmode'){S.sel=S.sel?null:new Set();S.selConfirm=false;render()}
   else if(act==='seltoggle'){const id=a.closest('.selrow').querySelector('[data-sel]').dataset.sel;S.sel.has(id)?S.sel.delete(id):S.sel.add(id);S.selConfirm=false;paintRows()}
