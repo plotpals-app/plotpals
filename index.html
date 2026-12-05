@@ -933,7 +933,7 @@ function paintEntry(){
     +'<label>Bewertung</label><div class="stars" data-t="rating">'+stars(draft.rating)+'</div><p class="hint">Linke Hälfte eines Sterns für halbe Sterne. Nochmal antippen löscht die Wertung.</p>'
     +'<label for="f-review">Deine Meinung</label><textarea id="f-review" maxlength="6000" placeholder="Was hat dir gefallen?">'+esc(draft.review)+'</textarea>'
     +'<label class="check spoilchk"><input type="checkbox" id="f-spoil"'+(draft.spoiler?' checked':'')+'> <span><b>Enthält Spoiler</b><br><span class="meta" style="font-weight:400">Dein Review wird verdeckt, bis jemand „Spoiler anzeigen“ antippt.</span></span></label>'
-    +'<div class="row2"><div><label for="f-date">Beendet am</label><input id="f-date" type="date" value="'+esc(draft.finished_on)+'"></div><div>'+(w.type==='game'?'<label for="f-hours">Gespielte Stunden</label><input id="f-hours" type="text" inputmode="decimal" maxlength="7" placeholder="z. B. 42" value="'+(draft.playtime_min?String(Math.round(draft.playtime_min/6)/10).replace('.',','):'')+'">':'')+'</div></div>'
+    +'<div class="row2"><div><label for="f-date">Beendet am</label><input id="f-date" type="date" value="'+esc(draft.finished_on)+'"></div><div>'+(w.type==='buch'&&!w.pages?'<label for="f-pages">Seiten</label><input id="f-pages" type="text" inputmode="numeric" maxlength="5" placeholder="z. B. 320" value="'+(draft.pages||'')+'">':'')+(w.type==='game'?'<label for="f-hours">Gespielte Stunden</label><input id="f-hours" type="text" inputmode="decimal" maxlength="7" placeholder="z. B. 42" value="'+(draft.playtime_min?String(Math.round(draft.playtime_min/6)/10).replace('.',','):'')+'">':'')+'</div></div>'
     +'<label class="check" style="font-weight:500"><input type="checkbox" id="f-pub"'+(draft.is_public?' checked':'')+'> Für Freunde sichtbar</label><p class="hint">Watchlist-Einträge erscheinen nie im Feed.</p>'
     +'<div class="err" id="f-err" role="alert"></div>'
     +'<div class="actions"><span>'+(isNew?'':'<button class="btn danger" data-act="del">'+(draft.confirmDel?'Wirklich löschen?':'Aus Logbuch löschen')+'</button>')+'</span><span>'+(!isNew&&S.friends.length?'<button class="btn ghost" data-act="recopen">Empfehlen</button> ':'')+'<button class="btn" data-act="save">Speichern</button></span></div></div>');
@@ -941,6 +941,7 @@ function paintEntry(){
 function readDraft(){
   const sh=$('#f-share');if(sh)draft.shareCov=sh.checked;
   const sp=$('#f-spoil');if(sp)draft.spoiler=sp.checked;
+  const pgf=$('#f-pages');if(pgf){const v=parseInt(pgf.value,10);draft.pages=v>0&&v<=20000?v:null}
   const hr=$('#f-hours');if(hr){const v=parseFloat(String(hr.value).replace(',','.'));draft.playtime_min=v>0?Math.min(600000,Math.round(v*60)):null}
   draft.status=$('#f-status').value;draft.review=$('#f-review').value.trim();draft.finished_on=$('#f-date').value;draft.is_public=$('#f-pub').checked;
   if(draft.manual){draft.work.title=$('#m-title').value.trim();draft.work.year=+$('#m-year').value||null;draft.work.creator=$('#m-creator').value.trim()}
@@ -955,6 +956,7 @@ async function saveDraft(btn){
     if(!draft.entryId&&!draft.work.id&&draft.work.source==='rawg')await detailGame(draft.work);
     const wasEdit=!!draft.entryId;
     await saveEntry(draft.work,draft,draft.entryId);
+    if(draft.pages){const w=[...S.works.values()].find(x=>x.type==='buch'&&x.source===draft.work.source&&String(x.source_id)===String(draft.work.source_id));if(w&&w.id&&!w.pages){const {error}=await sb.rpc('set_work_stats',{p_work:w.id,p_runtime:null,p_pages:draft.pages});if(!error)w.pages=draft.pages}}
     if(draft.edition&&draft.edition.o&&draft.shareCov!==false&&$('#f-share')){
       const w=[...S.works.values()].find(x=>x.type===draft.work.type&&x.source===draft.work.source&&String(x.source_id)===String(draft.work.source_id))||draft.work;
       if(w&&w.id){const {data,error}=await sb.rpc('set_work_cover',{p_work:w.id,p_url:draft.edition.c});if(!error&&data){w.cover_url=draft.edition.c;w.cover_by=myId()}else if(error&&/function|schema cache/i.test(error.message||''))toast('Teilen braucht noch das SQL-Update.')}
@@ -1074,7 +1076,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="go" data-h="rueckblick"','star','Jahresrückblick','Minuten, Seiten, Highlights')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.12.c<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.12.d<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -1208,7 +1210,7 @@ function parseGoodreads(files){
     const shelf=r['Exclusive Shelf'],rating=+r['My Rating']||0,dr=isoDate(r['Date Read']);
     const status=shelf==='read'?'done':shelf==='currently-reading'?'doing':shelf==='to-read'?'watchlist':(rating||dr?'done':'watchlist');
     const isbn=(r['ISBN13']||r['ISBN']||'').replace(/[^0-9X]/gi,'');
-    return {type:'buch',title:r['Title'].replace(/\s*\([^)]*#\d+[^)]*\)\s*$/,''),fullTitle:r['Title'],creator:r['Author']||'',year:+(r['Original Publication Year']||r['Year Published'])||null,isbn,status,rating:rating>0?rating:0,review:cleanHtml(r['My Review']),spoiler:/^(true|yes|1)$/i.test(r['Spoiler']||''),finished_on:dr};
+    return {type:'buch',pages:+r['Number of Pages']||null,title:r['Title'].replace(/\s*\([^)]*#\d+[^)]*\)\s*$/,''),fullTitle:r['Title'],creator:r['Author']||'',year:+(r['Original Publication Year']||r['Year Published'])||null,isbn,status,rating:rating>0?rating:0,review:cleanHtml(r['My Review']),spoiler:/^(true|yes|1)$/i.test(r['Spoiler']||''),finished_on:dr};
   });
 }
 // Titel vergleichbar machen: Kleinbuchstaben, ohne Akzente, Satzzeichen und Artikel
@@ -1300,6 +1302,9 @@ async function runImport(){
   if(IMP.running||!IMP.items)return;IMP.running=true;
   const items=IMP.items,res={done:0,skipped:0,manual:[],failed:0,total:items.length};IMP.result=null;
   const have=new Set(S.mine.map(e=>e.work_id));let looked=0;
+  // gleiche Titel schon in der Bibliothek (z. B. nach der Cover-Reparatur unter anderer Quelle) nicht doppelt anlegen
+  const tkey=(t,ti)=>t+'|'+normT(ti),haveT=new Map();S.mine.forEach(e=>{const w=S.works.get(e.work_id);if(w){haveT.set(tkey(w.type,w.title),w);if(e.edition&&e.edition.t)haveT.set(tkey(w.type,e.edition.t),w)}});
+  const statQ=[];
   const prog=(n,txt)=>{const b=$('#imp-bar'),t=$('#imp-txt');if(b)b.style.width=Math.round(n/items.length*100)+'%';if(t)t.textContent=txt};
   try{
     for(let c=0;c<items.length;c+=40){
@@ -1309,12 +1314,16 @@ async function runImport(){
       const rows=[],seen=new Set();
       for(const it of chunk){const w=look(it._w.type+'|'+it._w.source+'|'+it._w.source_id);
         if(!w){res.failed++;continue}
-        if(have.has(w.id)||seen.has(w.id)){res.skipped++;continue}
+        const old=haveT.get(tkey(it.type,it.title))||haveT.get(tkey(it.type,it.fullTitle||''));
+        if(it.pages&&it.type==='buch')statQ.push([have.has(w.id)||!old?w:old,it.pages]);
+        if(have.has(w.id)||seen.has(w.id)||(old&&old.id!==w.id)){res.skipped++;continue}
         seen.add(w.id);have.add(w.id);
         rows.push({...(it.spoiler&&!S.noSpoilerCol?{spoiler:true}:{}),work_id:w.id,status:it.status,rating:it.rating>0?it.rating:null,review:it.review?it.review.slice(0,6000):null,finished_on:it.finished_on||null,is_public:IMP.pub});
       }
       if(rows.length){const ok=await insertEntries(rows);res.done+=ok;res.failed+=rows.length-ok}
       prog(Math.min(c+40,items.length),'Gespeichert: '+res.done+' · geprüft '+Math.min(c+40,items.length)+' von '+items.length);
+      // Seitenzahlen aus Goodreads übernehmen
+      await pool(statQ.splice(0).filter(x=>x[0]&&!x[0].pages),6,async([w,pg])=>{const {error}=await sb.rpc('set_work_stats',{p_work:w.id,p_runtime:null,p_pages:pg});if(!error){w.pages=pg;res.pages=(res.pages||0)+1}});
     }
   }catch(e){toast(errText(e))}
   IMP.running=false;IMP.items=null;IMP.result=res;
@@ -1372,7 +1381,7 @@ function renderImport(el){
   let h='<h2 style="margin:4px 0 6px">Import & Export</h2><p class="hint">Hol deine Geschichte zu PlotPals oder nimm deine Daten mit. Titel, die du schon hast, werden beim Import übersprungen.</p>';
   if(IMP.running)h+='<div class="recbox" style="margin-top:14px"><b id="imp-txt">Läuft …</b><div class="pbar" style="margin-top:10px"><i id="imp-bar" style="width:0%;background:var(--accent)"></i></div><p class="hint" style="margin-top:8px">Bitte die App offen lassen. Bei vielen Titeln dauert es ein paar Minuten.</p></div>';
   else if(IMP.result){const r=IMP.result;
-    h+='<div class="recbox" style="margin-top:14px"><h3>Fertig! ✓</h3><p style="margin:0">'+r.done+' Titel importiert'+(r.skipped?', '+r.skipped+' waren schon da':'')+(r.failed?', '+r.failed+' fehlgeschlagen':'')+'.</p>'
+    h+='<div class="recbox" style="margin-top:14px"><h3>Fertig! ✓</h3><p style="margin:0">'+r.done+' Titel importiert'+(r.skipped?', '+r.skipped+' waren schon da':'')+(r.failed?', '+r.failed+' fehlgeschlagen':'')+'.'+(r.pages?' Seitenzahlen ergänzt: '+r.pages+'.':'')+'</p>'
       +(r.manual.length?'<p class="hint" style="margin-top:8px">'+r.manual.length+' Titel ohne Treffer in der Datenbank. Sie wurden trotzdem eingetragen, aber ohne Cover:</p><ul style="margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:.9rem">'+r.manual.slice(0,40).map(t=>'<li>'+esc(t)+'</li>').join('')+(r.manual.length>40?'<li>… und '+(r.manual.length-40)+' weitere</li>':'')+'</ul>':'')
       +'<div class="btnrow" style="margin-top:12px"><a class="btn" href="#bib" style="text-decoration:none">Zur Bibliothek</a><button class="btn ghost" data-act="impreset">Weitere Datei</button></div></div>';}
   else if(IMP.items){const it=IMP.items,c=s=>it.filter(x=>x.status===s).length;
