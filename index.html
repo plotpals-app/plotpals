@@ -436,7 +436,10 @@ header.top{position:sticky}
 .phead2{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}.phead2 h3{margin:0;font-size:1rem}
 .hist{display:flex;align-items:flex-end;gap:8px;height:90px}
 .hbars{flex:1;display:flex;align-items:flex-end;gap:3px;height:100%;border-bottom:1px solid var(--line)}
-.hbars i{flex:1;background:#3b4d68;border-radius:3px 3px 0 0;min-height:2px;transition:height .3s}
+.hbars button{flex:1;height:100%;display:flex;align-items:flex-end;background:none;border:0;padding:0;cursor:pointer}
+.hbars i{display:block;width:100%;background:#3b4d68;border-radius:3px 3px 0 0;min-height:2px;transition:height .3s,background .2s}
+.hbars button[aria-pressed=true] i{background:var(--star)}
+.hsel{display:flex;align-items:center;gap:10px;margin:10px 0 0}.hsel span:nth-child(2){flex:1}.hst{color:var(--star);letter-spacing:-1px}
 .hbars i[style*="height:2%"]{background:var(--line)}
 .hist .hs1,.hist .hs5{color:var(--star);font-size:.8rem;letter-spacing:-1px;white-space:nowrap;padding-bottom:2px}
 .plist{border-top:1px solid var(--line)}
@@ -865,7 +868,7 @@ function renderBib(el){
   el.innerHTML='<div class="seg">'+[['log','Mein Logbuch'],['watchlist','Watchlist'+(wl?' · '+wl:'')]].map(b=>'<button data-bw="'+b[0]+'" aria-pressed="'+(S.bw===b[0])+'">'+b[1]+'</button>').join('')+'</div>'
     +(nd?'<div class="banner dupbar"><span>'+nd+(nd===1?' Titel ist':' Titel sind')+' doppelt in deinem Logbuch.</span><button class="btn small" data-act="mergedupes"'+(IMP.running?' disabled':'')+'>'+(IMP.running?'Läuft …':'Zusammenführen')+'</button></div>':'')
     +'<div class="chips">'+[['all','Alle']].concat(ORDER.map(t=>[t,TYPES[t].label])).map(c=>'<button class="chipb" data-bt="'+c[0]+'" aria-pressed="'+(S.bt===c[0])+'" aria-label="'+c[1]+'">'+(c[0]==='all'?'Alle':icon(c[0])+'<span>'+c[1]+'</span>')+'</button>').join('')+'</div>'
-    +(S.bw==='log'?'<div class="chips yrchips"><button class="chipb" data-act="byr" aria-pressed="'+(!!S.by)+'">'+(S.by?'Nur '+S.by+' ✕':'Nur dieses Jahr')+'</button></div>':'')
+    +(S.bw==='log'?'<div class="chips yrchips"><button class="chipb" data-act="byr" aria-pressed="'+(!!S.by)+'">'+(S.by?'Nur '+S.by+' ✕':'Nur dieses Jahr')+'</button>'+(S.br?'<button class="chipb" data-act="brx" aria-pressed="true">'+S.br.toLocaleString('de-CH')+' ★ ✕</button>':'')+'</div>':'')
     +'<input type="search" id="q" placeholder="In deiner Bibliothek suchen" value="'+esc(S.q)+'" aria-label="In deiner Bibliothek suchen">'
     +'<div class="sortbar"><span class="meta" id="cnt"></span><span class="sbr"><button class="btn ghost small" data-act="selmode" aria-pressed="'+(!!S.sel)+'">'+(S.sel?'Fertig':'Auswählen')+'</button><label class="sortsel">'+icon('sort')+'<select id="bsort" aria-label="Sortieren">'+SORTS.map(o=>'<option value="'+o[0]+'"'+((S.bs||'seen')===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label></span></div><div id="rows"></div><div id="selbar"></div>';
   paintRows();
@@ -892,8 +895,8 @@ function paintSelBar(){
 function paintRows(){
   const box=$('#rows');if(!box)return;
   const term=S.q.trim().toLowerCase(),wl=S.bw==='watchlist';
-  let l=S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&(e.status==='watchlist')===wl&&(wl||!S.by||seenYear(e)===String(S.by))&&(S.bt==='all'||w.type===S.bt)&&(!term||(w.title+' '+(w.creator||'')).toLowerCase().includes(term))});
-  setTimeout(paintSelBar,0);l=sortList(l);S.visible=l.map(e=>e.id);const c=$('#cnt');if(c)c.textContent=l.length+' Titel'+(S.by&&!wl?' · '+S.by:'');
+  let l=S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&(e.status==='watchlist')===wl&&(wl||!S.by||seenYear(e)===String(S.by))&&(wl||!S.br||+e.rating===S.br)&&(S.bt==='all'||w.type===S.bt)&&(!term||(w.title+' '+(w.creator||'')).toLowerCase().includes(term))});
+  setTimeout(paintSelBar,0);l=sortList(l);S.visible=l.map(e=>e.id);const c=$('#cnt');if(c)c.textContent=l.length+' Titel'+(S.by&&!wl?' · '+S.by:'')+(S.br&&!wl?' · '+S.br.toLocaleString('de-CH')+' ★':'');
   box.innerHTML=l.length?(S.sel?'<button class="linkbtn" data-act="selall" style="margin:4px 0">'+(l.every(e=>S.sel.has(e.id))?'Keine auswählen':'Alle '+l.length+' auswählen')+'</button>':'')+'<ul class="list'+(S.sel?' selecting':'')+'" style="border-top:0">'+l.map(e=>'<li>'+(S.sel?'<label class="selrow"><input type="checkbox" data-sel="'+esc(e.id)+'"'+(S.sel.has(e.id)?' checked':'')+' aria-label="Auswählen">'+rowHTML(e).replace('data-act="edit"','tabindex="-1" data-act="seltoggle"')+'</label>':rowHTML(e))+'</li>').join('')+'</ul>'
     :'<div class="empty">'+(term?'Nicht in deiner Bibliothek.<br><button class="btn" style="margin-top:12px" data-act="addsearch">+ Neu hinzufügen: „'+esc(S.q.trim())+'“</button>':wl?'Deine Watchlist ist leer. Tippe auf das Plus, um etwas vorzumerken.':'Hier ist noch nichts. Tippe unten auf das Plus.')+'</div>';
 }
@@ -1090,7 +1093,9 @@ function renderMe(el){
       return '<button class="srow" data-act="bibgo" data-t="'+t+'"'+yAttr+'><span class="ricon" style="--c:'+T.color+'">'+icon(t)+'</span><span class="main">'+T.label+'<br><span class="meta">'+c2[k]+' '+T.verb+(range==='year'?' dieses Jahr':' insgesamt')+'</span><span class="pbar"><i style="width:'+p+'%;background:'+T.color+'"></i></span></span><b style="color:'+T.color+'">'+c2[k]+'</b></button>'}).join('')
     +'</section>';
   h+='<section class="phist"><div class="phead2"><h3>Bewertungen</h3><span class="meta">'+(rated.length?rated.length+' bewertet'+(range==='year'?' '+yr:'')+' · Ø '+fmt(avg)+' ★':(range==='year'?'Dieses Jahr noch keine Bewertungen':'Noch keine Bewertungen'))+'</span></div>'
-    +'<div class="hist" role="img" aria-label="Verteilung deiner Bewertungen von einem halben bis fünf Sternen"><span class="hs1">★</span><div class="hbars">'+buckets.map((n,i)=>'<i style="height:'+(n?Math.max(6,Math.round(n/mx*100)):2)+'%" title="'+((i+1)/2).toLocaleString('de-CH')+' ★: '+n+'"></i>').join('')+'</div><span class="hs5">★★★★★</span></div></section>';
+    +'<div class="hist" role="img" aria-label="Verteilung deiner Bewertungen von einem halben bis fünf Sternen"><span class="hs1">★</span><div class="hbars">'+buckets.map((n,i)=>'<button type="button" data-hist="'+(i+1)/2+'" aria-pressed="'+(S.hsel===(i+1)/2)+'" aria-label="'+((i+1)/2).toLocaleString('de-CH')+' Sterne: '+n+' Titel"><i style="height:'+(n?Math.max(6,Math.round(n/mx*100)):2)+'%"></i></button>').join('')+'</div><span class="hs5">★★★★★</span></div>'
+    +(S.hsel?(r=>{const n=buckets[Math.round(r*2)-1];return '<div class="hsel"><span class="hst">'+'★'.repeat(Math.floor(r))+(r%1?'½':'')+'</span><span><b>'+n+'</b> '+(n===1?'Titel':'Titel')+' mit '+r.toLocaleString('de-CH')+(r===1?' Stern':' Sternen')+(range==='year'?' in '+yr:'')+'</span>'+(n?'<button class="btn small" data-act="bibgo" data-t="all" data-r="'+r+'"'+yAttr+'>Anzeigen</button>':'')+'</div>'})(S.hsel):'<p class="hint" style="margin:8px 0 0">Tippe auf einen Balken, um zu sehen, was du so bewertet hast.</p>')
+    +'</section>';
   h+='<div class="plist">'
     +'<button data-act="bibgo" data-t="all"'+yAttr+'>'+icon('bib')+'<span>Logbuch'+(range==='year'?' '+yr:'')+'</span><b>'+base.length+'</b><span class="go">›</span></button>'
     +'<button data-act="bibgo" data-t="all" data-w="watchlist">'+icon('bookmark')+'<span>Watchlist</span><b>'+wl+'</b><span class="go">›</span></button>'
@@ -1104,7 +1109,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.12.l<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.12.m<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -1981,6 +1986,7 @@ document.addEventListener('click',async ev=>{
   const stv=ev.target.closest('[data-stv]');if(stv&&draft){readDraft();const old=draft.status;draft.status=stv.dataset.stv;
     if(draft.status==='done'&&old!=='done'&&!draft.finished_on)draft.finished_on=new Date().toISOString().slice(0,10);
     if(draft.status==='watchlist')draft.finished_on='';paintEntryKeep();return}
+  const hb=ev.target.closest('[data-hist]');if(hb){const r=+hb.dataset.hist;S.hsel=S.hsel===r?null:r;render();return}
   const rvy=ev.target.closest('[data-rvy]');if(rvy){S.rvYear=rvy.dataset.rvy;render();return}
   const edl=ev.target.closest('[data-edl]');if(edl){S.edLang=edl.dataset.edl;if(S.edPaint)S.edPaint();return}
   const edb=ev.target.closest('[data-ed]');if(edb&&draft){const x=S.edList[+edb.dataset.ed];draft.edition={t:String(x.t).slice(0,300),c:safeImg(x.c)||'',y:x.y||null,p:String(x.p||'').slice(0,120),l:String(x.l||'').slice(0,8),i:String(x.i||'').slice(0,20),n:x.n>0&&x.n<=20000?+x.n:null};paintEntry();return}
@@ -1998,8 +2004,9 @@ document.addEventListener('click',async ev=>{
   else if(act==='memenu')openMeMenu();
   else if(act==='profedit')openProfileEdit();
   else if(act==='go'){closeSheet();location.hash='#'+a.dataset.h}
+  else if(act==='brx'){S.br=null;render()}
   else if(act==='byr'){S.by=S.by?null:new Date().getFullYear();render()}
-  else if(act==='bibgo'){S.bt=a.dataset.t||'all';S.bw=a.dataset.w||'log';S.q='';S.by=a.dataset.y?+a.dataset.y:null;location.hash='#bib'}
+  else if(act==='bibgo'){S.bt=a.dataset.t||'all';S.bw=a.dataset.w||'log';S.q='';S.by=a.dataset.y?+a.dataset.y:null;S.br=a.dataset.r?+a.dataset.r:null;location.hash='#bib'}
   else if(act==='forgot')sendReset();
   else if(act==='delstart'){delConfirm=true;render()}
   else if(act==='delcancel'){delConfirm=false;render()}
