@@ -352,6 +352,11 @@ details.season summary{cursor:pointer;display:flex;justify-content:space-between
 .tops{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}.tops button{flex:none;width:86px;background:none;border:0;color:var(--text);text-align:left;padding:0;font:inherit}
 .tops .cov{width:86px;height:129px}.tops small{display:block;font-size:12px;margin-top:4px;line-height:1.2;max-height:2.4em;overflow:hidden}.tops em{font-style:normal;color:var(--star);font-size:12px}
 .rvprog{font-size:13px;color:var(--muted);margin:0 0 12px}
+#spoilrow[hidden],#daterow[hidden],#daterow>div[hidden]{display:none!important}
+.stseg{display:flex;gap:6px;margin:2px 0 4px}.stseg button{flex:1;padding:11px 6px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-weight:600;font-size:14px;cursor:pointer}
+.stseg button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#0b1220}
+details.more{margin:16px 0 0;border-top:1px solid var(--line);padding-top:10px}details.more summary{cursor:pointer;color:var(--muted);font-weight:600;padding:4px 0}
+.actions.sticky{position:sticky;bottom:-18px;background:var(--bg);margin:14px -18px -18px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);z-index:2}
 .covrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 2px}
 .cov.ph{display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;padding:5px 4px;text-align:left;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 55%,#0b1220),color-mix(in srgb,var(--c) 22%,#0b1220));border:1px solid color-mix(in srgb,var(--c) 40%,transparent);color:#fff}
 .cov.ph b{font-size:8.5px;line-height:1.15;font-weight:700;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
@@ -923,7 +928,7 @@ async function runSearch(){
 let draft=null;
 function openEntry(work,entry){
   const e=entry||S.mine.find(x=>work.id&&x.work_id===work.id);
-  draft={work,entryId:e?e.id:null,playtime_min:e&&e.playtime_min||null,edition:e&&e.edition?e.edition:null,_hadEd:!!(e&&e.edition),spoiler:e?!!e.spoiler:false,status:e?e.status:(work.type==='film'?'done':'doing'),rating:e?+e.rating||0:0,review:e?e.review||'':'',finished_on:e?e.finished_on||'':'',is_public:e?e.is_public:true,manual:!work.id&&work.source==='manual',confirmDel:false};
+  draft={work,entryId:e?e.id:null,playtime_min:e&&e.playtime_min||null,edition:e&&e.edition?e.edition:null,_hadEd:!!(e&&e.edition),spoiler:e?!!e.spoiler:false,status:e?e.status:(work.type==='film'?'done':'doing'),rating:e?+e.rating||0:0,review:e?e.review||'':'',finished_on:e?e.finished_on||'':(work.type==='film'?new Date().toISOString().slice(0,10):''),is_public:e?e.is_public:true,manual:!work.id&&work.source==='manual',confirmDel:false};
   if(!e&&work.status)draft.status=work.status;
   paintEntry();
 }
@@ -932,20 +937,23 @@ function paintEntry(){
   openSheet('<div class="toolbar"><h2 class="grow">'+(isNew?'Neuer Eintrag':'Eintrag bearbeiten')+'</h2><button class="btn ghost small" data-act="close">Schließen</button></div><div class="sheet">'
     +(draft.manual?'<label for="m-title">Titel</label><input id="m-title" maxlength="300" value="'+esc(w.title||'')+'"><div class="row2"><div><label for="m-year">Jahr</label><input id="m-year" type="number" min="1000" max="2100" value="'+esc(w.year||'')+'"></div><div><label for="m-creator">'+T.by+'</label><input id="m-creator" maxlength="200" value="'+esc(w.creator||'')+'"></div></div>'
       :(x=>'<div class="whead">'+cover(x,true)+'<div><span class="meta" style="color:'+T.color+'">'+T.one+'</span><h2>'+esc(x.title)+'</h2><span class="meta">'+esc(workSub(x,draft))+'</span>')(ew(draft,w))+(w.seasons&&w.seasons.length?'<br><span class="meta">'+w.seasons.length+' Staffeln</span>':'')+'</div></div>')
-    +'<div class="covrow"><button class="btn ghost small" data-act="owncov">'+icon('plus')+' '+(draft.edition&&draft.edition.o?'Anderes Cover':'Eigenes Cover')+'</button>'+(draft.edition&&draft.edition.o?'<button class="linkbtn" data-act="owncovdel">Eigenes Cover entfernen</button>':'')+'<input type="file" id="f-cov" accept="image/*" hidden></div>'
-    +(draft.edition&&draft.edition.o&&(!safeImg(w.cover_url)||w.cover_by===myId())?'<label class="check" style="font-weight:500"><input type="checkbox" id="f-share"'+(draft.shareCov!==false?' checked':'')+'> Cover für alle teilen</label><p class="hint">Andere sehen dein Cover bei diesem Titel, solange es kein offizielles gibt.</p>':'')
-    +(S.me&&S.me.role==='admin'&&w.cover_by?'<button class="linkbtn" data-act="admcov">Admin: geteiltes Cover entfernen</button>':'')
     +(w.type==='buch'&&!draft.manual?'<button class="epbtn" data-act="editions">'+icon('buch')+'<span><b>Ausgabe wählen</b><br><span class="meta">'+(draft.edition&&draft.edition.o&&!draft.edition.p?'Eigenes Cover':draft.edition?esc([draft.edition.l?langName(draft.edition.l):'',draft.edition.p,draft.edition.y].filter(Boolean).join(' · ')||'Gewählt'):'Sprache, Verlag, Cover wie bei Goodreads')+'</span></span><span class="go">›</span></button>':'')
     +(!isNew&&w.type==='serie'?(p=>'<button class="epbtn" data-act="eps">'+icon('serie')+'<span><b>Staffeln & Episoden</b><br><span class="meta">'+(p&&p.done?esc(p.label):'Gesehene Folgen abhaken')+'</span></span><span class="go">›</span></button>')(epProgress(S.mine.find(x=>x.id===draft.entryId)||{})):'')
-    +'<label for="f-status">Status</label><select id="f-status">'+T.st.map(s=>'<option value="'+s[0]+'"'+(draft.status===s[0]?' selected':'')+'>'+s[1]+'</option>').join('')+'</select>'
-    +'<label>Bewertung</label><div class="stars" data-t="rating">'+stars(draft.rating)+'</div><p class="hint">Linke Hälfte eines Sterns für halbe Sterne. Nochmal antippen löscht die Wertung.</p>'
-    +'<label for="f-review">Deine Meinung</label><textarea id="f-review" maxlength="6000" placeholder="Was hat dir gefallen?">'+esc(draft.review)+'</textarea>'
-    +'<label class="check spoilchk"><input type="checkbox" id="f-spoil"'+(draft.spoiler?' checked':'')+'> <span><b>Enthält Spoiler</b><br><span class="meta" style="font-weight:400">Dein Review wird verdeckt, bis jemand „Spoiler anzeigen“ antippt.</span></span></label>'
-    +'<div class="row2"><div><label for="f-date">Beendet am</label><input id="f-date" type="date" value="'+esc(draft.finished_on)+'"></div><div>'+(w.type==='game'?'<label for="f-hours">Gespielte Stunden</label><input id="f-hours" type="text" inputmode="decimal" maxlength="7" placeholder="z. B. 42" value="'+(draft.playtime_min?String(Math.round(draft.playtime_min/6)/10).replace('.',','):'')+'">':'')+'</div></div>'
+    +'<label>Status</label><div class="stseg" role="group" aria-label="Status">'+T.st.slice().reverse().map(s=>'<button type="button" data-stv="'+s[0]+'" aria-pressed="'+(draft.status===s[0])+'">'+s[1]+'</button>').join('')+'</div><input type="hidden" id="f-status" value="'+esc(draft.status)+'">'
+    +'<label>Bewertung <span class="meta" style="font-weight:400">· linke Sternhälfte = halber Stern</span></label><div class="stars" data-t="rating">'+stars(draft.rating)+'</div>'
+    +'<label for="f-review">Deine Meinung</label><textarea id="f-review" maxlength="6000" rows="3" placeholder="Was hat dir gefallen? (optional)">'+esc(draft.review)+'</textarea>'
+    +'<label class="check spoilchk" id="spoilrow"'+(draft.review?'':' hidden')+'><input type="checkbox" id="f-spoil"'+(draft.spoiler?' checked':'')+'> <span><b>Enthält Spoiler</b> <span class="meta" style="font-weight:400">· wird für andere verdeckt</span></span></label>'
+    +'<div class="row2" id="daterow"'+(draft.status==='watchlist'||(draft.status==='doing'&&w.type!=='game')?' hidden':'')+'><div'+(draft.status==='done'?'':' hidden')+'><label for="f-date">Beendet am</label><input id="f-date" type="date" value="'+esc(draft.finished_on)+'"></div><div>'+(w.type==='game'?'<label for="f-hours">Gespielte Stunden</label><input id="f-hours" type="text" inputmode="decimal" maxlength="7" placeholder="z. B. 42" value="'+(draft.playtime_min?String(Math.round(draft.playtime_min/6)/10).replace('.',','):'')+'">':'')+'</div></div>'
+    +'<details class="more"'+(draft.edition&&draft.edition.o||!draft.is_public?' open':'')+'><summary>Weitere Optionen</summary>'
     +'<label class="check" style="font-weight:500"><input type="checkbox" id="f-pub"'+(draft.is_public?' checked':'')+'> Für Freunde sichtbar</label><p class="hint">Watchlist-Einträge erscheinen nie im Feed.</p>'
+    +'<div class="covrow"><button type="button" class="btn ghost small" data-act="owncov">'+icon('plus')+' '+(draft.edition&&draft.edition.o?'Anderes Cover':'Eigenes Cover hochladen')+'</button>'+(draft.edition&&draft.edition.o?'<button type="button" class="linkbtn" data-act="owncovdel">Eigenes Cover entfernen</button>':'')+'<input type="file" id="f-cov" accept="image/*" hidden></div>'
+    +(draft.edition&&draft.edition.o&&(!safeImg(w.cover_url)||w.cover_by===myId())?'<label class="check" style="font-weight:500"><input type="checkbox" id="f-share"'+(draft.shareCov!==false?' checked':'')+'> Cover für alle teilen</label><p class="hint">Andere sehen dein Cover bei diesem Titel, solange es kein offizielles gibt.</p>':'')
+    +(S.me&&S.me.role==='admin'&&w.cover_by?'<button type="button" class="linkbtn" data-act="admcov">Admin: geteiltes Cover entfernen</button>':'')
+    +'</details>'
     +'<div class="err" id="f-err" role="alert"></div>'
-    +'<div class="actions"><span>'+(isNew?'':'<button class="btn danger" data-act="del">'+(draft.confirmDel?'Wirklich löschen?':'Aus Logbuch löschen')+'</button>')+'</span><span>'+(!isNew&&S.friends.length?'<button class="btn ghost" data-act="recopen">Empfehlen</button> ':'')+'<button class="btn" data-act="save">Speichern</button></span></div></div>');
+    +'<div class="actions sticky"><span>'+(isNew?'':'<button class="btn danger" data-act="del">'+(draft.confirmDel?'Wirklich löschen?':'Aus Logbuch löschen')+'</button>')+'</span><span>'+(!isNew&&S.friends.length?'<button class="btn ghost" data-act="recopen">Empfehlen</button> ':'')+'<button class="btn" data-act="save">Speichern</button></span></div></div>');
 }
+function paintEntryKeep(){const o=$('#overlay'),y=o?o.scrollTop:0;paintEntry();if(o)o.scrollTop=y}
 function readDraft(){
   const sh=$('#f-share');if(sh)draft.shareCov=sh.checked;
   const sp=$('#f-spoil');if(sp)draft.spoiler=sp.checked;
@@ -1083,7 +1091,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.12.f<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.12.h<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -1166,11 +1174,13 @@ async function adminAct(a,id,btn){
 /* ---------- Import von Letterboxd und Goodreads ---------- */
 const IMP={items:null,src:null,running:false,result:null,pub:true};
 function csvParse(text){
-  text=text.replace(/^﻿/,'');const rows=[];let row=[],f='',q=false;
+  text=text.replace(/^﻿/,'').replace(/^sep=.\r?\n/i,'');const rows=[];let row=[],f='',q=false;
+  // Trennzeichen erkennen: Komma, Semikolon (Excel Schweiz/Deutschland) oder Tabulator
+  const l1=(text.split(/\r?\n/)[0]||'').replace(/"[^"]*"/g,''),cnt=ch=>l1.split(ch).length-1,SEP=[',',';','\t'].sort((a,b)=>cnt(b)-cnt(a))[0];
   for(let i=0;i<text.length;i++){const c=text[i];
     if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
     else if(c==='"')q=true;
-    else if(c===','){row.push(f);f=''}
+    else if(c===SEP){row.push(f);f=''}
     else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}
     else f+=c}
   if(f!==''||row.length){row.push(f);rows.push(row)}
@@ -1300,6 +1310,8 @@ async function ensureWorksBulk(ws){
   return k=>out.get(k);
 }
 async function insertEntries(rows){
+  for(let k=0;k<3;k++){const {error:e0}=await sb.from('entries').insert(rows.map(r=>Object.assign({imported:true},r)));if(!e0)return rows.length;
+    const m=String(e0.message||'');const col=['playtime_min','edition','spoiler'].find(c=>m.includes(c));if(!col)break;rows.forEach(r=>delete r[col]);if(col==='playtime_min')S.noPtCol=true;if(col==='edition')S.noEdCol=true;if(col==='spoiler')S.noSpoilerCol=true}
   let {error}=await sb.from('entries').insert(rows.map(r=>Object.assign({imported:true},r)));
   if(error&&/imported/.test(error.message||''))({error}=await sb.from('entries').insert(rows));
   if(error){let ok=0;for(const r of rows){const e2=(await sb.from('entries').insert(r)).error;if(!e2)ok++}return ok}
@@ -1316,8 +1328,10 @@ async function runImport(){
   try{
     for(let c=0;c<items.length;c+=40){
       const chunk=items.slice(c,c+40);
-      await pool(chunk,4,async it=>{try{it._w=(it.type==='buch'?(/^(\d{9}[\dX]|\d{13})$/i.test(it.isbn||'')?isbnWork(it):manualWork(it)):null)||(it._src&&it._sid&&it._src!=='manual'?{type:it.type,source:it._src,source_id:it._sid,title:it.title,year:it.year,creator:it.creator,cover_url:''}:null)||(await matchAny(it))||null}catch(e){it._w=null}if(!it._w){it._w=manualWork(it);res.manual.push(it.fullTitle||it.title)}looked++;prog(looked,'Suche Titel: '+looked+' von '+items.length)});
+      await pool(chunk,4,async it=>{try{it._w=(it.type==='buch'&&!(it._src&&it._sid&&it._src!=='manual')?(/^(\d{9}[\dX]|\d{13})$/i.test(it.isbn||'')?isbnWork(it):manualWork(it)):null)||(it._src&&it._sid&&it._src!=='manual'?{type:it.type,source:it._src,source_id:it._sid,title:it.title,year:it.year,creator:it.creator,cover_url:''}:null)||(await matchAny(it))||null}catch(e){it._w=null}if(!it._w){it._w=manualWork(it);res.manual.push(it.fullTitle||it.title)}looked++;prog(looked,'Suche Titel: '+looked+' von '+items.length)});
+      chunk.forEach(it=>{if(it._w){if(it._cover&&!it._w.cover_url)it._w.cover_url=it._cover;if(it._seasons&&!it._w.seasons)it._w.seasons=it._seasons}});
       const look=await ensureWorksBulk(chunk.map(it=>it._w));
+      const epQ=[];
       const rows=[],seen=new Set();
       for(const it of chunk){const w=look(it._w.type+'|'+it._w.source+'|'+it._w.source_id);
         if(!w){res.failed++;continue}
@@ -1325,16 +1339,24 @@ async function runImport(){
         if(it.pages&&it.type==='buch')statQ.push([have.has(w.id)||!old?w:old,it.pages]);
         if(have.has(w.id)||seen.has(w.id)||(old&&old.id!==w.id)){res.skipped++;continue}
         seen.add(w.id);have.add(w.id);
-        rows.push({...(it.spoiler&&!S.noSpoilerCol?{spoiler:true}:{}),work_id:w.id,status:it.status,rating:it.rating>0?it.rating:null,review:it.review?it.review.slice(0,6000):null,finished_on:it.finished_on||null,is_public:IMP.pub});
+        rows.push({...(it.spoiler&&!S.noSpoilerCol?{spoiler:true}:{}),...(it._pt&&!S.noPtCol?{playtime_min:it._pt}:{}),...(it._ed&&!S.noEdCol?{edition:it._ed}:{}),work_id:w.id,status:it.status,rating:it.rating>0?it.rating:null,review:it.review?it.review.slice(0,6000):null,finished_on:it.finished_on||null,is_public:it._pub!==undefined?!!it._pub:IMP.pub});
+        if(it._eps&&it._eps.length)epQ.push([w.id,it._eps]);
       }
       if(rows.length){const ok=await insertEntries(rows);res.done+=ok;res.failed+=rows.length-ok}
+      // gesehene Folgen wiederherstellen
+      if(epQ.length){try{const ids=await q(sb.from('entries').select('id,work_id').eq('user_id',myId()).in('work_id',epQ.map(x=>x[0])));const byW=new Map(ids.map(x=>[x.work_id,x.id]));
+        const epRows=[];epQ.forEach(([wid,eps])=>{const eid=byW.get(wid);if(!eid)return;
+          const list=Array.isArray(eps)?eps:String(eps).split(/[\s,;]+/).map(t=>{const m=t.match(/^S(\d+)E(\d+)(?:=([\d.,]+))?$/i);return m?{season:+m[1],episode:+m[2],rating:m[3]?+m[3].replace(',','.'):null}:null}).filter(Boolean);
+          list.forEach(x=>{if(x.season>=1&&x.season<=99&&x.episode>=1&&x.episode<=999)epRows.push({entry_id:eid,season:x.season,episode:x.episode,rating:x.rating>=.5&&x.rating<=5&&x.rating*2===Math.floor(x.rating*2)?x.rating:null})})});
+        for(let i=0;i<epRows.length;i+=500){const {error}=await sb.from('episode_ratings').upsert(epRows.slice(i,i+500),{onConflict:'entry_id,season,episode',ignoreDuplicates:true});if(!error)res.eps=(res.eps||0)+Math.min(500,epRows.length-i)}
+      }catch(e){}}
       prog(Math.min(c+40,items.length),'Gespeichert: '+res.done+' · geprüft '+Math.min(c+40,items.length)+' von '+items.length);
       // Seitenzahlen aus Goodreads übernehmen
       await pool(statQ.splice(0).filter(x=>x[0]&&!x[0].pages),6,async([w,pg])=>{const {error}=await sb.rpc('set_work_stats',{p_work:w.id,p_runtime:null,p_pages:pg});if(!error){w.pages=pg;res.pages=(res.pages||0)+1}});
     }
   }catch(e){toast(errText(e))}
   IMP.running=false;IMP.items=null;IMP.result=res;
-  try{await Promise.all([loadMine(),loadFeed()])}catch(e){}
+  try{await Promise.all([loadMine(),loadFeed()]);await loadEpisodes()}catch(e){}
   if(S.view==='import')render();
 }
 async function repairCovers(){
@@ -1388,7 +1410,7 @@ function renderImport(el){
   let h='<h2 style="margin:4px 0 6px">Import & Export</h2><p class="hint">Hol deine Geschichte zu PlotPals oder nimm deine Daten mit. Titel, die du schon hast, werden beim Import übersprungen.</p>';
   if(IMP.running)h+='<div class="recbox" style="margin-top:14px"><b id="imp-txt">Läuft …</b><div class="pbar" style="margin-top:10px"><i id="imp-bar" style="width:0%;background:var(--accent)"></i></div><p class="hint" style="margin-top:8px">Bitte die App offen lassen. Bei vielen Titeln dauert es ein paar Minuten.</p></div>';
   else if(IMP.result){const r=IMP.result;
-    h+='<div class="recbox" style="margin-top:14px"><h3>Fertig! ✓</h3><p style="margin:0">'+r.done+' Titel importiert'+(r.skipped?', '+r.skipped+' waren schon da':'')+(r.failed?', '+r.failed+' fehlgeschlagen':'')+'.'+(r.pages?' Seitenzahlen ergänzt: '+r.pages+'.':'')+'</p>'
+    h+='<div class="recbox" style="margin-top:14px"><h3>Fertig! ✓</h3><p style="margin:0">'+r.done+' Titel importiert'+(r.skipped?', '+r.skipped+' waren schon da':'')+(r.failed?', '+r.failed+' fehlgeschlagen':'')+'.'+(r.pages?' Seitenzahlen ergänzt: '+r.pages+'.':'')+(r.eps?' Gesehene Folgen: '+r.eps+'.':'')+'</p>'
       +(r.manual.length?'<p class="hint" style="margin-top:8px">'+r.manual.length+' Titel ohne Treffer in der Datenbank. Sie wurden trotzdem eingetragen, aber ohne Cover:</p><ul style="margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:.9rem">'+r.manual.slice(0,40).map(t=>'<li>'+esc(t)+'</li>').join('')+(r.manual.length>40?'<li>… und '+(r.manual.length-40)+' weitere</li>':'')+'</ul>':'')
       +'<div class="btnrow" style="margin-top:12px"><a class="btn" href="#bib" style="text-decoration:none">Zur Bibliothek</a><button class="btn ghost" data-act="impreset">Weitere Datei</button></div></div>';}
   else if(IMP.items){const it=IMP.items,c=s=>it.filter(x=>x.status===s).length;
@@ -1402,11 +1424,11 @@ function renderImport(el){
       +'<label class="btn" style="display:inline-block;cursor:pointer">CSV-Datei wählen<input type="file" id="imp-gr" accept=".csv,text/csv" hidden></label></div>'
       +'<div class="recbox"><h3>'+icon('buch')+' StoryGraph</h3><ol class="hint" style="padding-left:18px;margin:0 0 10px"><li>Auf thestorygraph.com: Profil → <b>Manage Account</b> → <b>Export StoryGraph Library</b></li><li>CSV-Datei herunterladen und hier auswählen</li></ol>'
       +'<label class="btn" style="display:inline-block;cursor:pointer">CSV-Datei wählen<input type="file" id="imp-sg" accept=".csv,text/csv" hidden></label></div>'
-      +'<div class="recbox"><h3>'+icon('upload')+' Andere Listen (CSV)</h3><p class="hint" style="margin:0 0 8px">Für alles andere, zum Beispiel Backloggd, TV Time, Serializd, Excel-Listen oder einen PlotPals-Export. Die erste Zeile braucht mindestens eine Spalte <b>Titel</b> (oder Title). Erkannt werden auch Typ, Jahr, Status, Bewertung, Review und Datum.</p>'
+      +'<div class="recbox"><h3>'+icon('upload')+' PlotPals-Sicherung & andere Listen</h3><p class="hint" style="margin:0 0 8px">Für deine <b>PlotPals-Sicherung</b> (CSV oder JSON) und alles andere, zum Beispiel Backloggd, TV Time, Serializd oder Excel-Listen. Die erste Zeile braucht mindestens eine Spalte <b>Titel</b> (oder Title). Erkannt werden auch Typ, Jahr, Status, Bewertung, Review, Datum, gespielte Stunden und gesehene Folgen.</p>'
       +'<label for="imp-deft" class="meta">Wenn keine Spalte „Typ“ vorhanden ist, sind es:</label><select id="imp-deft" style="display:block;margin:6px 0 10px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:16px">'+ORDER.map(t=>'<option value="'+t+'"'+(IMP.deft===t?' selected':'')+'>'+TYPES[t].label+'</option>').join('')+'</select>'
-      +'<label class="btn" style="display:inline-block;cursor:pointer">CSV-Datei wählen<input type="file" id="imp-csv" accept=".csv,text/csv,.txt" hidden></label></div>'
+      +'<label class="btn" style="display:inline-block;cursor:pointer">Datei wählen<input type="file" id="imp-csv" accept=".csv,text/csv,.txt,.json,application/json" hidden></label></div>'
       +'<div class="err" id="imp-err" role="alert"></div>';
-    h+='<h2 style="margin:26px 0 6px">Export</h2><div class="recbox"><h3>'+icon('upload')+' Deine Daten herunterladen</h3><p class="hint" style="margin:0 0 10px">Alle '+S.mine.length+' Einträge mit Bewertungen, Reviews, Datum und gesehenen Folgen. Die CSV-Datei öffnet sich in Excel oder Numbers und lässt sich hier wieder importieren.</p>'
+    h+='<h2 style="margin:26px 0 6px">Export</h2><div class="recbox"><h3>'+icon('upload')+' Deine Daten herunterladen</h3><p class="hint" style="margin:0 0 10px">Alle '+S.mine.length+' Einträge mit Bewertungen, Reviews, Datum, gesehenen Folgen, Spielstunden und gewählten Ausgaben. Die CSV-Datei öffnet sich in Excel oder Numbers und lässt sich hier wieder importieren.</p>'
       +'<div class="btnrow"><button class="btn" data-act="expcsv">Als Tabelle (CSV)</button><button class="btn ghost" data-act="expjson">Komplette Sicherung (JSON)</button></div></div>';
     const nNo=S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&w.source==='manual'&&(!w.cover_url||/\/b\/isbn\//.test(w.cover_url))&&(w.type!=='game'||CFG.rawg)}).length;
     if(IMP.fix)h+='<div class="recbox"><h3>Reparatur fertig ✓</h3><p style="margin:0">'+IMP.fix.fixed+' von '+IMP.fix.total+' Titeln haben jetzt ein Cover'+(IMP.fix.series?', davon '+IMP.fix.series+' als Serie erkannt':'')+'.'+(IMP.fix.left?' '+IMP.fix.left+' blieben ohne Treffer.':'')+'</p></div>';
@@ -1831,16 +1853,16 @@ function download(name,text,mime){
   const blob=new Blob([text],{type:mime}),url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},1500);
 }
-const EXPORT_HEAD=['Typ','Titel','Jahr','Von','Status','Bewertung','Review','Spoiler','Beendet am','Für Freunde sichtbar','Folgen gesehen','Quelle','Quellen-ID','Hinzugefügt am'];
+const EXPORT_HEAD=['Typ','Titel','Jahr','Von','Status','Bewertung','Review','Spoiler','Beendet am','Für Freunde sichtbar','Folgen gesehen','Gespielte Stunden','Seiten','Laufzeit (Min.)','Ausgabe','Ausgabe-ISBN','Ausgabe-Sprache','Ausgabe-Cover','Quelle','Quellen-ID','Hinzugefügt am'];
 function exportCSV(){
   const rows=S.mine.map(e=>{const w=S.works.get(e.work_id)||{},eps=EP.get(e.id)||[];
-    return [w.type,w.title,w.year,w.creator,e.status,e.rating,e.review,e.spoiler?'ja':'',e.finished_on,e.is_public?'ja':'nein',eps.map(x=>'S'+x.season+'E'+x.episode+(x.rating?'='+x.rating:'')).join(' '),w.source,w.source_id,String(e.created_at||'').slice(0,10)]});
+    return [w.type,w.title,w.year,w.creator,e.status,e.rating,e.review,e.spoiler?'ja':'',e.finished_on,e.is_public?'ja':'nein',eps.map(x=>'S'+x.season+'E'+x.episode+(x.rating?'='+x.rating:'')).join(' '),e.playtime_min?String(Math.round(e.playtime_min/6)/10):'',(e.edition&&e.edition.n)||w.pages||'',w.runtime||'',(e.edition&&e.edition.t)||'',(e.edition&&e.edition.i)||'',(e.edition&&e.edition.l)||'',(e.edition&&e.edition.c)||'',w.source,w.source_id,String(e.created_at||'').slice(0,10)]});
   const csv='﻿'+[EXPORT_HEAD].concat(rows).map(r=>r.map(csvCell).join(',')).join('\r\n');
   download('plotpals-export-'+new Date().toISOString().slice(0,10)+'.csv',csv,'text/csv;charset=utf-8');toast('Export erstellt: '+rows.length+' Titel.');
 }
 function exportJSON(){
   const data={app:'PlotPals',version:1,exported_at:new Date().toISOString(),profile:{username:S.me.username,display_name:S.me.display_name,bio:S.me.bio},
-    entries:S.mine.map(e=>({work:S.works.get(e.work_id),status:e.status,rating:e.rating,review:e.review,spoiler:!!e.spoiler,finished_on:e.finished_on,is_public:e.is_public,created_at:e.created_at,episodes:(EP.get(e.id)||[]).map(x=>({season:x.season,episode:x.episode,rating:x.rating}))}))};
+    entries:S.mine.map(e=>({work:S.works.get(e.work_id),playtime_min:e.playtime_min||null,edition:e.edition||null,status:e.status,rating:e.rating,review:e.review,spoiler:!!e.spoiler,finished_on:e.finished_on,is_public:e.is_public,created_at:e.created_at,episodes:(EP.get(e.id)||[]).map(x=>({season:x.season,episode:x.episode,rating:x.rating}))}))};
   download('plotpals-backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(data,null,1),'application/json');toast('Sicherung erstellt.');
 }
 /* ---------- Weitere Import-Quellen ---------- */
@@ -1854,7 +1876,16 @@ function parseStoryGraph(files){
     return {type:'buch',title:r['Title'],creator:(r['Authors']||'').split(',')[0].trim(),year:null,isbn:(r['ISBN/UID']||'').replace(/[^0-9X]/gi,''),
       status:st==='read'?'done':st==='currently-reading'?'doing':st==='to-read'?'watchlist':(st==='did-not-finish'?'done':'watchlist'),rating,review:cleanHtml(r['Review']),finished_on:isoDate(r['Last Date Read'])}});
 }
+function parseBackup(text){
+  let d;try{d=JSON.parse(text)}catch(e){throw new Error('Die JSON-Datei ist beschädigt.')}
+  if(!d||d.app!=='PlotPals'||!Array.isArray(d.entries))throw new Error('Das ist keine PlotPals-Sicherung.');
+  return d.entries.filter(x=>x&&x.work&&x.work.title&&TYPES[x.work.type]).map(x=>{const w=x.work;
+    return {type:w.type,title:String(w.title),year:w.year||null,creator:w.creator||'',_src:w.source,_sid:w.source_id,_cover:w.cover_url||'',_seasons:w.seasons||null,
+      status:['done','doing','watchlist'].includes(x.status)?x.status:'done',rating:+x.rating||0,review:x.review||'',spoiler:!!x.spoiler,finished_on:x.finished_on||'',
+      _pub:x.is_public!==false,_pt:x.playtime_min||null,_ed:x.edition||null,_eps:Array.isArray(x.episodes)?x.episodes:null}});
+}
 function parseGeneric(files,defType){
+  const first=String(Object.values(files)[0]||'').replace(/^\uFEFF/,'').trimStart();if(first.startsWith('{'))return parseBackup(first);
   const rows=csvParse(Object.values(files)[0]||'');
   if(!rows.length)throw new Error('Die Datei ist leer.');
   const out=rows.map(r=>{
@@ -1866,7 +1897,9 @@ function parseGeneric(files,defType){
     const eps=pick(r,['folgen gesehen']);
     return {type:t,title,year:+pick(r,['jahr','year','release year','erscheinungsjahr'])||null,creator:pick(r,['von','creator','author','authors','autor','regie','director','studio','developer']),status:st,rating,
       review:cleanHtml(pick(r,['review','meinung','rezension','my review','notes','notiz'])),spoiler:/^(ja|yes|true|1)$/i.test(pick(r,['spoiler'])),finished_on:fin,
-      _src:pick(r,['quelle']),_sid:pick(r,['quellen-id']),_eps:eps};
+      _src:pick(r,['quelle']),_sid:pick(r,['quellen-id']),_eps:eps,_pt:(h=>h>0?Math.min(600000,Math.round(h*60)):null)(parseFloat(pick(r,['gespielte stunden','hours played','playtime','spielzeit','stunden']).replace(',','.'))),
+      _ed:(t=>t?{t:t.slice(0,300),i:pick(r,['ausgabe-isbn']).slice(0,20),l:pick(r,['ausgabe-sprache']).slice(0,8),c:safeImg(pick(r,['ausgabe-cover']))||'',n:+pick(r,['seiten'])||null}:null)(pick(r,['ausgabe'])),
+      _pub:(v=>v?!/^(nein|no|false|0|privat|private)$/i.test(v):undefined)(pick(r,['für freunde sichtbar','sichtbar','public','öffentlich']))};
   }).filter(Boolean);
   if(!out.length)throw new Error('Keine Spalte mit Titeln gefunden. Die erste Zeile braucht eine Spalte „Titel“ oder „Title“.');
   return out;
@@ -1885,6 +1918,9 @@ document.addEventListener('click',async ev=>{
   const bt=ev.target.closest('[data-bt]');if(bt){S.bt=bt.dataset.bt;render();return}
   const at=ev.target.closest('[data-addt]');if(at){addType=at.dataset.addt;document.querySelectorAll('[data-addt]').forEach(b=>b.setAttribute('aria-pressed',b===at));paintBLang();runSearch();return}
   const bl=ev.target.closest('[data-bl]');if(bl){S.bl=bl.dataset.bl;paintBLang();runSearch();return}
+  const stv=ev.target.closest('[data-stv]');if(stv&&draft){readDraft();const old=draft.status;draft.status=stv.dataset.stv;
+    if(draft.status==='done'&&old!=='done'&&!draft.finished_on)draft.finished_on=new Date().toISOString().slice(0,10);
+    if(draft.status==='watchlist')draft.finished_on='';paintEntryKeep();return}
   const rvy=ev.target.closest('[data-rvy]');if(rvy){S.rvYear=rvy.dataset.rvy;render();return}
   const edl=ev.target.closest('[data-edl]');if(edl){S.edLang=edl.dataset.edl;if(S.edPaint)S.edPaint();return}
   const edb=ev.target.closest('[data-ed]');if(edb&&draft){const x=S.edList[+edb.dataset.ed];draft.edition={t:String(x.t).slice(0,300),c:safeImg(x.c)||'',y:x.y||null,p:String(x.p||'').slice(0,120),l:String(x.l||'').slice(0,8),i:String(x.i||'').slice(0,20),n:x.n>0&&x.n<=20000?+x.n:null};paintEntry();return}
@@ -1984,6 +2020,7 @@ document.addEventListener('submit',async ev=>{
   else if(f.id==='nform'){try{const body=$('#nt').value.trim();if(!body)return;await q(sb.from('notices').update({active:false}).eq('active',true));await q(sb.from('notices').insert({body}));ADM.notices=null;await loadNotice();toast('Hinweis veröffentlicht.');render()}catch(e){fail(e)}}
 });
 document.addEventListener('input',ev=>{
+  if(ev.target.id==='f-review'){const r=$('#spoilrow');if(r)r.hidden=!ev.target.value.trim()}
   if(ev.target.id==='q'){S.q=ev.target.value;paintRows()}
   else if(ev.target.id==='bsort'){S.bs=ev.target.value;try{localStorage.setItem('pp-sort',S.bs)}catch(e){}paintRows()}
   else if(ev.target.id==='sq'){clearTimeout(searchT);searchT=setTimeout(runSearch,350)}
@@ -2031,7 +2068,7 @@ async function init(){
     if(evt==='PASSWORD_RECOVERY'){S.recovery=true;setTimeout(()=>{location.hash='#konto';render()},300)}
     const was=S.session&&S.session.user.id,now=session&&session.user.id;
     S.session=session;
-    if(was!==now){S.me=null;S.loaded=false;S.profiles.clear();S.mine=[];S.feed=[];S.friends=[];S.incoming=[];S.outgoing=[];S.recs=[];closeSheet();
+    if(was!==now){S.me=null;S.loaded=false;S.profiles.clear();S.mine=[];S.feed=[];S.friends=[];S.incoming=[];S.outgoing=[];S.recs=[];closeSheet();EP.clear();if(!IMP.running)Object.assign(IMP,{items:null,src:null,result:null,fix:null});S.sel=null;S.by=null;
       if(session)setTimeout(boot,0);else{authMode='login';render()}}
   });
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
