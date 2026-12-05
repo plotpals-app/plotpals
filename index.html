@@ -695,7 +695,7 @@ async function searchBooks(term,lang){
 }
 
 /* ---------- Oberfläche: Rahmen und Navigation ---------- */
-const VIEWS=['start','bib','freunde','ich','admin','profil','import','konto','rueckblick'];
+const VIEWS=['start','bib','freunde','ich','admin','profil','import','konto'];
 function route(){
   let h=location.hash.slice(1);
   const v=VIEWS.includes(h)?h:'start';
@@ -714,7 +714,7 @@ function render(){
   const v=S.view;
   if(v==='admin'&&!isAdmin()){location.hash='#ich';return}
   if(v==='bib')renderBib(el);else if(v==='freunde')renderFriends(el);else if(v==='ich')renderMe(el);
-  else if(v==='admin')renderAdmin(el);else if(v==='import')renderImport(el);else if(v==='konto')renderKonto(el);else if(v==='rueckblick')renderReview(el);else if(v==='profil')renderPerson(el);else renderStart(el);
+  else if(v==='admin')renderAdmin(el);else if(v==='import')renderImport(el);else if(v==='konto')renderKonto(el);else if(v==='profil')renderPerson(el);else renderStart(el);
 }
 function renderTabs(){
   const cur=(S.view==='admin'||S.view==='import'||S.view==='konto'||S.view==='rueckblick')?'ich':S.view==='profil'?'freunde':S.view;
@@ -933,7 +933,7 @@ function paintEntry(){
     +'<label>Bewertung</label><div class="stars" data-t="rating">'+stars(draft.rating)+'</div><p class="hint">Linke Hälfte eines Sterns für halbe Sterne. Nochmal antippen löscht die Wertung.</p>'
     +'<label for="f-review">Deine Meinung</label><textarea id="f-review" maxlength="6000" placeholder="Was hat dir gefallen?">'+esc(draft.review)+'</textarea>'
     +'<label class="check spoilchk"><input type="checkbox" id="f-spoil"'+(draft.spoiler?' checked':'')+'> <span><b>Enthält Spoiler</b><br><span class="meta" style="font-weight:400">Dein Review wird verdeckt, bis jemand „Spoiler anzeigen“ antippt.</span></span></label>'
-    +'<div class="row2"><div><label for="f-date">Beendet am</label><input id="f-date" type="date" value="'+esc(draft.finished_on)+'"></div><div>'+(w.type==='buch'&&!w.pages?'<label for="f-pages">Seiten</label><input id="f-pages" type="text" inputmode="numeric" maxlength="5" placeholder="z. B. 320" value="'+(draft.pages||'')+'">':'')+(w.type==='game'?'<label for="f-hours">Gespielte Stunden</label><input id="f-hours" type="text" inputmode="decimal" maxlength="7" placeholder="z. B. 42" value="'+(draft.playtime_min?String(Math.round(draft.playtime_min/6)/10).replace('.',','):'')+'">':'')+'</div></div>'
+    +'<div class="row2"><div><label for="f-date">Beendet am</label><input id="f-date" type="date" value="'+esc(draft.finished_on)+'"></div><div>'+(w.type==='game'?'<label for="f-hours">Gespielte Stunden</label><input id="f-hours" type="text" inputmode="decimal" maxlength="7" placeholder="z. B. 42" value="'+(draft.playtime_min?String(Math.round(draft.playtime_min/6)/10).replace('.',','):'')+'">':'')+'</div></div>'
     +'<label class="check" style="font-weight:500"><input type="checkbox" id="f-pub"'+(draft.is_public?' checked':'')+'> Für Freunde sichtbar</label><p class="hint">Watchlist-Einträge erscheinen nie im Feed.</p>'
     +'<div class="err" id="f-err" role="alert"></div>'
     +'<div class="actions"><span>'+(isNew?'':'<button class="btn danger" data-act="del">'+(draft.confirmDel?'Wirklich löschen?':'Aus Logbuch löschen')+'</button>')+'</span><span>'+(!isNew&&S.friends.length?'<button class="btn ghost" data-act="recopen">Empfehlen</button> ':'')+'<button class="btn" data-act="save">Speichern</button></span></div></div>');
@@ -1059,8 +1059,6 @@ function renderMe(el){
     +ORDER.map((t,k)=>{const T=TYPES[t],p=tot2?Math.round(c2[k]/tot2*100):0;
       return '<button class="srow" data-act="bibgo" data-t="'+t+'"'+yAttr+'><span class="ricon" style="--c:'+T.color+'">'+icon(t)+'</span><span class="main">'+T.label+'<br><span class="meta">'+c2[k]+' '+T.verb+(range==='year'?' dieses Jahr':' insgesamt')+'</span><span class="pbar"><i style="width:'+p+'%;background:'+T.color+'"></i></span></span><b style="color:'+T.color+'">'+c2[k]+'</b></button>'}).join('')
     +'</section>';
-  const ry=new Date().getMonth()===0?yr-1:yr;
-  h+='<a class="revbtn" href="#rueckblick">'+icon('star')+'<span><b>Jahresrückblick '+ry+'</b><small>Minuten geschaut, Seiten gelesen, deine Highlights</small></span><span class="go">›</span></a>';
   h+='<section class="phist"><div class="phead2"><h3>Bewertungen</h3><span class="meta">'+(rated.length?rated.length+' bewertet'+(range==='year'?' '+yr:'')+' · Ø '+fmt(avg)+' ★':(range==='year'?'Dieses Jahr noch keine Bewertungen':'Noch keine Bewertungen'))+'</span></div>'
     +'<div class="hist" role="img" aria-label="Verteilung deiner Bewertungen von einem halben bis fünf Sternen"><span class="hs1">★</span><div class="hbars">'+buckets.map((n,i)=>'<i style="height:'+(n?Math.max(6,Math.round(n/mx*100)):2)+'%" title="'+((i+1)/2).toLocaleString('de-CH')+' ★: '+n+'"></i>').join('')+'</div><span class="hs5">★★★★★</span></div></section>';
   h+='<div class="plist">'
@@ -1074,9 +1072,9 @@ function openMeMenu(){
   const me=S.me,it=(act,ic,label,sub,cls)=>'<button class="mitem'+(cls?' '+cls:'')+'" '+act+'>'+icon(ic)+'<span><b>'+label+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</span></button>';
   openSheet('<div class="msheet"><div class="mgrab" aria-hidden="true"></div><div class="mhead">'+av(me.id)+'<span><b>'+esc(me.display_name||me.username)+'</b><small>@'+esc(me.username)+'</small></span><button class="mclose" data-act="close" aria-label="Schließen">✕</button></div>'
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
-    +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="go" data-h="rueckblick"','star','Jahresrückblick','Minuten, Seiten, Highlights')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
+    +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.12.d<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.12.e<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
