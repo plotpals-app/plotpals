@@ -460,6 +460,7 @@ header.top{position:sticky}
 .scanbtn{width:100%;margin:8px 0 0;display:flex;align-items:center;justify-content:center;gap:8px}.scanbtn svg{width:20px;height:20px}
 .scanbox{width:100%;min-height:240px;border-radius:14px;overflow:hidden;background:#000}.scanbox video{width:100%!important;border-radius:14px}
 .qlist{list-style:none;margin:8px 0 0;padding:0}.qlist li{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}.qlist .row{flex:1;border:0}.qlist .main{display:flex;flex-direction:column}
+.krow{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.krow:first-of-type{border-top:0}.krow .kl{flex:1;display:flex;flex-direction:column;min-width:0}.krow .kl .meta{overflow:hidden;text-overflow:ellipsis}.kbtns{display:flex;flex-direction:column;align-items:flex-end;gap:2px}.pwdots{letter-spacing:2px}
 .ptiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 18px}
 .ptiles button,.ptiles a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 4px 10px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;text-decoration:none;cursor:pointer}
 .ptiles svg{width:20px;height:20px;color:var(--accent)}.ptiles b{font-size:1.15rem;font-variant-numeric:tabular-nums;margin-top:2px}.ptiles span{font-size:.75rem;color:var(--muted)}
@@ -1190,7 +1191,7 @@ function renderMe(el){
   const counts=ORDER.map(t=>logged.filter(e=>ty(e)===t).length);
   const reviews=logged.filter(e=>e.review).length;
   let h='<div class="ptop"><span></span><b>@'+esc(me.username)+'</b><button class="pdots" data-act="memenu" aria-label="Menü: Profil, Einstellungen und mehr" aria-haspopup="dialog">'+icon('dots')+'</button></div>';
-  h+='<div class="phero"><button type="button" class="avbtn" data-act="avpick" aria-label="Profilbild ändern">'+av(me.id)+'<span class="avcam" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span></button><input type="file" id="f-av" accept="image/*" hidden>'+(me.avatar_url?'<div><button class="linkbtn" data-act="avdel" style="font-size:.85rem">Bild entfernen</button></div>':'')+'<h2>'+esc(me.display_name||me.username)+'</h2>'+(me.bio?'<p>'+esc(me.bio)+'</p>':'<button class="linkbtn" data-act="profedit">+ Etwas über dich schreiben</button>')+'</div>';
+  h+='<div class="phero">'+av(me.id)+'<h2>'+esc(me.display_name||me.username)+'</h2>'+(me.bio?'<p>'+esc(me.bio)+'</p>':'<button class="linkbtn" data-act="profedit">+ Etwas über dich schreiben</button>')+'</div>';
   h+='<nav class="ptiles" aria-label="Schnellzugriff">'
     +'<button data-act="bibgo" data-t="all">'+icon('bib')+'<b>'+logged.length+'</b><span>Logbuch</span></button>'
     +'<button data-act="bibgo" data-t="all" data-w="watchlist">'+icon('bookmark')+'<b>'+wl+'</b><span>Watchlist</span></button>'
@@ -1223,7 +1224,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.13.b<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.13.c<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -1677,8 +1678,14 @@ function renderKonto(el){
   const mail=(S.session&&S.session.user.email)||'';
   let h='<h2 style="margin:4px 0 14px">Einstellungen</h2>';
   if(S.recovery)h+='<div class="banner" style="background:#16314f;border-color:var(--accent);color:var(--fg)">Setze jetzt dein neues Passwort.</div>';
-  h+='<div class="recbox"><h3>Konto</h3><p class="hint" style="margin:0">Angemeldet als <b style="color:var(--fg)">'+esc(mail)+'</b><br>Benutzername: @'+esc(S.me.username)+'</p></div>';
-  h+='<div class="recbox"><h3>Passwort ändern</h3><form id="pwf" class="form" style="margin-top:4px"><label for="pw1">Neues Passwort</label><div class="pwwrap"><input id="pw1" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="8">'+EYE+'</div><label for="pw2">Neues Passwort wiederholen</label><div class="pwwrap"><input id="pw2" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="8">'+EYE+'</div><div class="err" id="pw-err" role="alert"></div><button class="btn" type="submit">Passwort speichern</button></form></div>';
+
+  h+='<div class="recbox"><h3>Konto</h3>'
+    +'<div class="krow"><span class="kav">'+av(S.me.id)+'</span><span class="kl"><b>Profilbild</b><span class="meta">'+(S.me.avatar_url?'Eigenes Bild':'Anfangsbuchstabe')+'</span></span><span class="kbtns"><button class="btn small ghost" data-act="avpick">'+(S.me.avatar_url?'Ändern':'Hinzufügen')+'</button>'+(S.me.avatar_url?'<button class="linkbtn" data-act="avdel">Entfernen</button>':'')+'</span><input type="file" id="f-av" accept="image/*" hidden></div>'
+    +'<div class="krow"><span class="kl"><b>E-Mail</b><span class="meta">'+esc(mail)+'</span></span></div>'
+    +'<div class="krow"><span class="kl"><b>Benutzername</b><span class="meta">@'+esc(S.me.username)+'</span></span></div>'
+    +'<div class="krow"><span class="kl"><b>Passwort</b><span class="meta pwdots" aria-label="Passwort ist gesetzt">••••••••••</span></span>'+(S.recovery?'':'<button class="btn small ghost" data-act="pwopen">'+(S.pwOpen?'Abbrechen':'Ändern')+'</button>')+'</div>'
+    +'<p class="hint" style="margin:6px 0 0">Aus Sicherheitsgründen kennt PlotPals dein Passwort nicht und kann es nicht anzeigen. Hast du es auf dem iPhone gesichert, findest du es in der Passwörter-App.</p></div>';
+  if(S.pwOpen||S.recovery)h+='<div class="recbox"><h3>Passwort ändern</h3><form id="pwf" class="form" style="margin-top:4px"><label for="pw1">Neues Passwort</label><div class="pwwrap"><input id="pw1" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="8">'+EYE+'</div><label for="pw2">Neues Passwort wiederholen</label><div class="pwwrap"><input id="pw2" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="8">'+EYE+'</div><div class="err" id="pw-err" role="alert"></div><button class="btn" type="submit">Passwort speichern</button></form></div>';
   h+='<div class="recbox"><h3>E-Mail ändern</h3><form id="mailf" class="form" style="margin-top:4px"><label for="nm1">Neue E-Mail</label><input id="nm1" type="email" autocomplete="email"><p class="hint">Du bekommst eine Bestätigungs-Mail. Erst nach dem Klick darauf gilt die neue Adresse.</p><div class="err" id="nm-err" role="alert"></div><button class="btn" type="submit">E-Mail ändern</button></form></div>';
   h+='<div class="recbox"><h3>Privatsphäre</h3><label class="check"><input type="checkbox" id="k-wl"'+(S.me.share_watchlist?' checked':'')+'> Watchlist für Freunde sichtbar</label><p class="hint" style="margin-top:6px">Neue Einträge kannst du beim Speichern einzeln auf „nur für dich“ stellen.</p></div>';
   h+='<div class="recbox" style="border-color:#5a2a2a"><h3>Konto löschen</h3><p class="hint">Löscht dein Konto mit allen Einträgen, Reviews, Kommentaren, Daumen und Freundschaften. Das kann nicht rückgängig gemacht werden.</p>'
@@ -1693,7 +1700,7 @@ async function changePassword(){
   if(a!==b){err.textContent='Die beiden Passwörter stimmen nicht überein.';return}
   const {error}=await sb.auth.updateUser({password:a});
   if(error){err.textContent=/different from the old/i.test(error.message)?'Das neue Passwort muss sich vom alten unterscheiden.':/reauthenticat/i.test(error.message)?'Bitte ab- und wieder anmelden und dann nochmals versuchen.':errText(error);return}
-  S.recovery=false;toast('Passwort geändert.');render();
+  S.recovery=false;S.pwOpen=false;toast('Passwort geändert.');render();
 }
 async function changeEmail(){
   const m=$('#nm1').value.trim(),err=$('#nm-err');err.textContent='';
@@ -2176,6 +2183,7 @@ document.addEventListener('click',async ev=>{
   else if(act==='pweye'){const i=a.parentNode.querySelector('input');const show=i.type==='password';i.type=show?'text':'password';a.setAttribute('aria-pressed',show);a.setAttribute('aria-label',show?'Passwort verbergen':'Passwort anzeigen')}
   else if(act==='avpick'){const f=$('#f-av');if(f){f.value='';f.onchange=()=>uploadAvatar(f.files[0]);f.click()}}
   else if(act==='avdel'){const {error}=await sb.from('profiles').update({avatar_url:null}).eq('id',myId());if(error)fail(error);else{S.me.avatar_url=null;const p=S.profiles.get(myId());if(p)p.avatar_url=null;render()}}
+  else if(act==='pwopen'){S.pwOpen=!S.pwOpen;render();if(S.pwOpen)setTimeout(()=>{const x=$('#pw1');if(x)x.focus()},50)}
   else if(act==='qok'){const e=S.mine.find(x=>x.id===a.dataset.e);if(e){const ed=Object.assign({},e.edition,{q:'ok'});const {error}=await sb.from('entries').update({edition:ed}).eq('id',e.id);if(!error){e.edition=ed;render()}}}
   else if(act==='scan'){openScan()}
   else if(act==='scanclose'){await stopScan();closeSheet();openAdd()}
