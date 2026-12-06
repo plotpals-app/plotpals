@@ -104,11 +104,19 @@ input[type=search]{width:100%;background:var(--surface);border:1px solid var(--l
 .react .liked{color:var(--star)}
 .react .liked .ic{fill:color-mix(in srgb,var(--star) 35%,transparent)}
 .react span:empty{display:none}
-.pcms{padding:0 14px 4px}
-.pcm{margin:2px 0;overflow-wrap:anywhere;font-size:.95rem}
-.pcm b{margin-right:6px}
+.pcms{padding:2px 14px 6px;display:flex;flex-direction:column;gap:10px}
+.pcm{display:flex;gap:10px;align-items:flex-start}
+.pcm .av{flex:none;margin-top:2px}
+.pcm .cb{flex:1;min-width:0;background:var(--surface2,#1b2537);border:1px solid var(--line);border-radius:4px 14px 14px 14px;padding:8px 12px}
+.pcm.own .cb{background:color-mix(in srgb,var(--accent) 14%,var(--surface));border-color:color-mix(in srgb,var(--accent) 30%,var(--line))}
+.pcm .ch{display:flex;align-items:baseline;gap:8px}.pcm .ch .meta{font-size:.78rem;flex:1}
+.pcm p{margin:3px 0 0;overflow-wrap:anywhere;font-size:.95rem;line-height:1.4;white-space:pre-wrap}
+.plikes{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.85rem}.plikes svg{width:15px;height:15px;color:var(--star)}
+.cmore{align-self:flex-start;background:none;border:0;color:var(--muted);font:inherit;font-size:.88rem;padding:2px 0;cursor:pointer;text-decoration:underline}
+.pcm b{font-size:.9rem}
 .pall{background:none;border:0;padding:4px 0;color:var(--muted);font-size:.9rem}
-.cform{display:flex;align-items:center;gap:8px;padding:6px 10px 12px 14px;border-top:1px solid var(--line);margin-top:6px}
+.cform{display:flex;align-items:center;gap:8px;padding:8px 10px 10px 14px;border-top:1px solid var(--line);margin-top:8px}
+.cform input{background:var(--surface2,#1b2537)!important;border:1px solid var(--line)!important;border-radius:20px;padding:9px 14px!important}
 .cform input{flex:1;background:transparent;border:0;padding:10px 0;font-size:16px;outline:none}
 .cform button{background:none;border:0;color:var(--accent);font-weight:600;padding:10px 6px;min-height:44px}
 .cform button:disabled{opacity:.4}
@@ -379,7 +387,7 @@ details.more{margin:16px 0 0;border-top:1px solid var(--line);padding-top:10px}d
 .ulist li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .ulist .main{flex:1;min-width:0}
 .btnrow{display:flex;gap:6px;flex-wrap:wrap}
-.pcm .del{background:none;border:0;color:var(--muted);font-size:.8rem;margin-left:6px;text-decoration:underline}
+.pcm .del{background:none;border:0;color:var(--muted);font-size:.75rem;padding:4px 0 4px 8px;cursor:pointer}
 .loading{color:var(--muted);text-align:center;padding:30px 0}
 .about{color:var(--muted);font-size:.8rem;margin:28px 0 0;line-height:1.5}
 .about a,.mabout a{color:inherit;text-decoration:underline}
@@ -522,6 +530,7 @@ const IC={
  ich:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.8-6.3 7.5-6.3s6.7 2.3 7.5 6.3"/>',
  bib:'<path d="M4 4h3.5v16H4zM9.5 4H13v16H9.5z"/><path d="m15.2 5.2 3.4-.9 3.4 15.2-3.4.9z"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',
+ bubble:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.2 3.6c-.5.4-1.3.1-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z"/>',
  star:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
  chat:'<path d="M4 5.5h16v10.5H9.5L4 20z"/>',
  send:'<path d="M21 3 3 10.5l7 2.8L13 21z"/><path d="M10 13.3 21 3"/>',
@@ -619,6 +628,18 @@ async function loadSocial(entries){
   cm.forEach(c=>S.comments.get(c.entry_id).push(c));
   await ensureProfiles(lk.map(l=>l.user_id).concat(cm.map(c=>c.user_id)));
 }
+// Startseite alle 20 Sekunden still auffrischen (nicht beim Tippen, nicht mit offenem Fenster)
+let feedTimer=null;
+async function softRefresh(){
+  if(!S.me||!S.loaded||document.hidden||S.view!=='start'||$('#overlay').classList.contains('open'))return;
+  const ae=document.activeElement;if(ae&&ae.matches&&ae.matches('[data-ci]'))return;
+  if([...document.querySelectorAll('[data-ci]')].some(i=>i.value.trim()))return;
+  const sig=()=>JSON.stringify([S.feed.map(e=>e.id+e.updated_at),[...S.comments].map(([k,v])=>k+v.length),[...S.likes].map(([k,v])=>k+v.length)]);
+  const before=sig();try{await Promise.all([loadFeed(),loadRecs().catch(()=>{}),loadFriendAct().catch(()=>{})])}catch(e){return}
+  if(sig()!==before&&S.view==='start'){const y=window.scrollY;render();window.scrollTo(0,y)}
+}
+function startFeedTimer(){if(!feedTimer)feedTimer=setInterval(softRefresh,20000)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)softRefresh()});
 async function loadFeed(){
   const who=[myId()].concat(S.friends);
   const base=()=>sb.from('entries').select('*').in('user_id',who).neq('status','watchlist').order('updated_at',{ascending:false}).limit(60);
@@ -642,7 +663,7 @@ async function loadAll(){
   await Promise.all([loadMine(),loadRecs(),loadNotice(),loadFriendAct()]);
   await loadEpisodes().catch(()=>{});
   await loadFeed();
-  S.loaded=true;
+  S.loaded=true;startFeedTimer();
   setTimeout(bgStats,4000);
   sb.rpc('touch_last_seen').then(()=>{},()=>{});
 }
@@ -822,10 +843,14 @@ function postHTML(e){
     +poster(w,mine?'data-act="edit" '+ea:'tabindex="-1"')
     +'<div class="pbody">'+starLine(e.rating)+(e.review?(e.spoiler&&!(S.shown&&S.shown.has(e.id))?'<button class="spoil" data-act="spoilshow" data-e="'+esc(e.id)+'">'+icon('eye')+'<span><b>Enthält Spoiler</b><br>Tippen zum Anzeigen</span></button>':(e.spoiler?'<span class="spoiltag">Spoiler</span>':'')+'<p class="ptext">'+esc(e.review)+'</p>'):'')+'</div>'
     +'<div class="pfoot"><div class="react"><button class="'+(liked?'liked':'')+'" data-act="like" '+ea+' aria-pressed="'+liked+'" aria-label="Daumen hoch" title="Daumen hoch">'+icon('thumb')+'<span>'+(likes.length||'')+'</span></button>'
-    +'<button data-act="cfocus" '+ea+' aria-label="Kommentieren" title="Kommentieren">'+icon('talk')+'<span>'+(cms.length||'')+'</span></button></div>'
+    +'<button data-act="cfocus" '+ea+' aria-label="Kommentieren" title="Kommentieren">'+icon('bubble')+'<span>'+(cms.length||'')+'</span></button></div>'
     +(mine?'':'<button class="pflag" data-act="report" data-kind="entry" '+ea+' aria-label="Beitrag melden" title="Melden">'+icon('flag')+'</button>')+'</div>'
-    +'<div class="pcms">'+(likes.length?'<div class="meta" style="margin-bottom:4px">Daumen hoch von '+(likes.length===1?(liked?'dir':esc(nm(likes[0]))):likes.length+' Personen')+'</div>':'')
-    +cms.map(c=>'<div class="pcm"><b>'+esc(nm(c.user_id))+'</b>'+esc(c.body)+((c.user_id===myId()||mine)?'<button class="del" data-act="cdel" data-c="'+esc(c.id)+'">löschen</button>':'<button class="del" data-act="report" data-kind="comment" data-c="'+esc(c.id)+'">melden</button>')+'</div>').join('')+'</div>'
+    +'<div class="pcms">'+(likes.length?'<div class="plikes">'+icon('thumb')+'<span>Daumen hoch von '+(likes.length===1?(liked?'dir':esc(nm(likes[0]))):(liked?'dir und '+(likes.length-1)+(likes.length===2?' weiteren Person':' weiteren'):likes.length+' Personen'))+'</span></div>':'')
+    +(cms.length>3&&!(S.cOpen&&S.cOpen.has(e.id))?'<button class="cmore" data-act="cmore" '+ea+'>Alle '+cms.length+' Kommentare anzeigen</button>':'')
+    +(cms.length>3&&!(S.cOpen&&S.cOpen.has(e.id))?cms.slice(-3):cms).map(c=>{const own=c.user_id===myId();
+      return '<div class="pcm'+(own?' own':'')+'">'+av(c.user_id,true)+'<div class="cb"><div class="ch"><b>'+(own?'Du':esc(nm(c.user_id)))+'</b><span class="meta">'+(c.created_at?ago(c.created_at):'')+'</span>'
+        +((own||mine)?'<button class="del" data-act="cdel" data-c="'+esc(c.id)+'" aria-label="Kommentar löschen">Löschen</button>':'<button class="del" data-act="report" data-kind="comment" data-c="'+esc(c.id)+'" aria-label="Kommentar melden">Melden</button>')
+        +'</div><p>'+esc(c.body)+'</p></div></div>'}).join('')+'</div>'
     +'<form class="cform" '+ea+'><input data-ci="'+esc(e.id)+'" maxlength="2000" placeholder="Kommentieren …" aria-label="Kommentar schreiben" autocomplete="off"><button type="submit">Senden</button></form></article>';
 }
 function recsHTML(){
@@ -1129,7 +1154,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.12.p<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.12.q<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2025,6 +2050,7 @@ document.addEventListener('click',async ev=>{
   else if(act==='profedit')openProfileEdit();
   else if(act==='go'){closeSheet();location.hash='#'+a.dataset.h}
   else if(act==='pweye'){const i=a.parentNode.querySelector('input');const show=i.type==='password';i.type=show?'text':'password';a.setAttribute('aria-pressed',show);a.setAttribute('aria-label',show?'Passwort verbergen':'Passwort anzeigen')}
+  else if(act==='cmore'){(S.cOpen=S.cOpen||new Set()).add(a.dataset.e);render()}
   else if(act==='brx'){S.br=null;render()}
   else if(act==='byr'){S.by=S.by?null:new Date().getFullYear();render()}
   else if(act==='bibgo'){S.bt=a.dataset.t||'all';S.bw=a.dataset.w||'log';S.q='';S.by=a.dataset.y?+a.dataset.y:null;S.br=a.dataset.r?+a.dataset.r:null;location.hash='#bib'}
