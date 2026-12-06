@@ -1242,7 +1242,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.13.f<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.13.g<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2171,7 +2171,10 @@ document.addEventListener('click',async ev=>{
   const ek=ev.target.closest('[data-ep]');if(ek&&epState){toggleEp(+ek.dataset.ep);return}
   const eo=ev.target.closest('[data-epopen]');if(eo&&epState){const n=+eo.dataset.epopen,has=(EP.get(epState.e.id)||[]).some(x=>x.season===epState.season&&x.episode===n);if(!has)toggleEp(n,true);epState.open=epState.open===n?null:n;paintEpisodes();return}
   const st=ev.target.closest('.st');
-  if(st&&draft){const r=st.getBoundingClientRect(),half=ev.detail>0&&(ev.clientX-r.left)<r.width/2,v=+st.dataset.v-(half?.5:0);draft.rating=draft.rating===v?0:v;st.parentElement.innerHTML=stars(draft.rating);return}
+  if(st&&draft){const r=st.getBoundingClientRect(),half=ev.detail>0&&(ev.clientX-r.left)<r.width/2,v=+st.dataset.v-(half?.5:0);draft.rating=draft.rating===v?0:v;
+    // Sterne vergeben heisst: gesehen / gelesen / durchgespielt (wie bei Letterboxd)
+    if(draft.rating>0&&draft.status!=='done'&&st.closest('.stars[data-t=rating]')){readDraft();draft.status='done';if(!draft.finished_on)draft.finished_on=new Date().toISOString().slice(0,10);paintEntryKeep();return}
+    st.parentElement.innerHTML=stars(draft.rating);return}
   const mr=ev.target.closest('[data-mr]');if(mr){S.meRange=mr.dataset.mr;render();return}
   const bw=ev.target.closest('[data-bw]');if(bw){S.bw=bw.dataset.bw;render();return}
   const bt=ev.target.closest('[data-bt]');if(bt){S.bt=bt.dataset.bt;render();return}
