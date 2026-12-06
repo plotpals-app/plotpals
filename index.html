@@ -456,6 +456,10 @@ header.top{position:sticky}
 .hbars i[style*="height:2%"]{background:var(--line)}
 .hist .hs1,.hist .hs5{color:var(--star);font-size:.8rem;letter-spacing:-1px;white-space:nowrap;padding-bottom:2px}
 .plist{border-top:1px solid var(--line)}
+.ptiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 18px}
+.ptiles button,.ptiles a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 4px 10px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;text-decoration:none;cursor:pointer}
+.ptiles svg{width:20px;height:20px;color:var(--accent)}.ptiles b{font-size:1.15rem;font-variant-numeric:tabular-nums;margin-top:2px}.ptiles span{font-size:.75rem;color:var(--muted)}
+.ptiles button:active,.ptiles a:active{transform:scale(.97)}
 .plist button,.plist a{display:flex;align-items:center;gap:12px;width:100%;padding:15px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--fg);font:inherit;text-decoration:none;cursor:pointer;text-align:left}
 .plist .ic{color:var(--muted);width:20px;height:20px}.plist span:not(.go){flex:1}.plist b{color:var(--muted);font-weight:500;font-variant-numeric:tabular-nums}.plist .go{color:var(--muted)}
 #panel.asheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:520px;border-radius:20px 20px 0 0;padding:8px 16px calc(16px + env(safe-area-inset-bottom,0px));border-bottom:0;animation:sheetup .22s ease-out}
@@ -1133,6 +1137,11 @@ function renderMe(el){
   const reviews=logged.filter(e=>e.review).length;
   let h='<div class="ptop"><span></span><b>@'+esc(me.username)+'</b><button class="pdots" data-act="memenu" aria-label="Menü: Profil, Einstellungen und mehr" aria-haspopup="dialog">'+icon('dots')+'</button></div>';
   h+='<div class="phero"><button type="button" class="avbtn" data-act="avpick" aria-label="Profilbild ändern">'+av(me.id)+'<span class="avcam" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span></button><input type="file" id="f-av" accept="image/*" hidden>'+(me.avatar_url?'<div><button class="linkbtn" data-act="avdel" style="font-size:.85rem">Bild entfernen</button></div>':'')+'<h2>'+esc(me.display_name||me.username)+'</h2>'+(me.bio?'<p>'+esc(me.bio)+'</p>':'<button class="linkbtn" data-act="profedit">+ Etwas über dich schreiben</button>')+'</div>';
+  h+='<nav class="ptiles" aria-label="Schnellzugriff">'
+    +'<button data-act="bibgo" data-t="all">'+icon('bib')+'<b>'+logged.length+'</b><span>Logbuch</span></button>'
+    +'<button data-act="bibgo" data-t="all" data-w="watchlist">'+icon('bookmark')+'<b>'+wl+'</b><span>Watchlist</span></button>'
+    +'<button data-act="person" data-u="'+esc(me.id)+'">'+icon('bubble')+'<b>'+reviews+'</b><span>Reviews</span></button>'
+    +'<a href="#freunde">'+icon('freunde')+'<b>'+S.friends.length+'</b><span>Freunde</span></a></nav>';
   if(isBanned())h+='<div class="banner">Dein Konto ist zurzeit gesperrt.</div>';
   // Statistik: dieses Jahr oder insgesamt, mit farbiger Verteilungsleiste
   const yr=new Date().getFullYear(),inYear=e=>seenYear(e)===String(yr);
@@ -1152,11 +1161,6 @@ function renderMe(el){
     +'<div class="hist" role="img" aria-label="Verteilung deiner Bewertungen von einem halben bis fünf Sternen"><span class="hs1">★</span><div class="hbars">'+buckets.map((n,i)=>'<button type="button" data-hist="'+(i+1)/2+'" aria-pressed="'+(S.hsel===(i+1)/2)+'" aria-label="'+((i+1)/2).toLocaleString('de-CH')+' Sterne: '+n+' Titel"><i style="height:'+(n?Math.max(6,Math.round(n/mx*100)):2)+'%"></i></button>').join('')+'</div><span class="hs5">★★★★★</span></div>'
     +(S.hsel?(r=>{const n=buckets[Math.round(r*2)-1];return '<div class="hsel"><span class="hst">'+'★'.repeat(Math.floor(r))+(r%1?'½':'')+'</span><span><b>'+n+'</b> '+(n===1?'Titel':'Titel')+' mit '+r.toLocaleString('de-CH')+(r===1?' Stern':' Sternen')+(range==='year'?' in '+yr:'')+'</span>'+(n?'<button class="btn small" data-act="bibgo" data-t="all" data-r="'+r+'"'+yAttr+'>Anzeigen</button>':'')+'</div>'})(S.hsel):'<p class="hint" style="margin:8px 0 0">Tippe auf einen Balken, um zu sehen, was du so bewertet hast.</p>')
     +'</section>';
-  h+='<div class="plist">'
-    +'<button data-act="bibgo" data-t="all"'+yAttr+'>'+icon('bib')+'<span>Logbuch'+(range==='year'?' '+yr:'')+'</span><b>'+base.length+'</b><span class="go">›</span></button>'
-    +'<button data-act="bibgo" data-t="all" data-w="watchlist">'+icon('bookmark')+'<span>Watchlist</span><b>'+wl+'</b><span class="go">›</span></button>'
-    +'<button data-act="person" data-u="'+esc(me.id)+'">'+icon('talk')+'<span>Reviews</span><b>'+reviews+'</b><span class="go">›</span></button>'
-    +'<a href="#freunde">'+icon('freunde')+'<span>Freunde</span><b>'+S.friends.length+'</b><span class="go">›</span></a></div>';
   el.innerHTML=h;
 }
 function openMeMenu(){
@@ -1165,7 +1169,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.12.s<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.12.t<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
