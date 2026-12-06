@@ -459,6 +459,7 @@ header.top{position:sticky}
 .rvx{display:block;margin-top:5px;font-size:.88rem;font-style:italic;color:var(--fg);opacity:.85;line-height:1.35;overflow-wrap:anywhere}
 .scanbtn{width:100%;margin:8px 0 0;display:flex;align-items:center;justify-content:center;gap:8px}.scanbtn svg{width:20px;height:20px}
 .scanbox{width:100%;min-height:240px;border-radius:14px;overflow:hidden;background:#000}.scanbox video{width:100%!important;border-radius:14px}
+.qlist{list-style:none;margin:8px 0 0;padding:0}.qlist li{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}.qlist .row{flex:1;border:0}.qlist .main{display:flex;flex-direction:column}
 .ptiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 18px}
 .ptiles button,.ptiles a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 4px 10px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;text-decoration:none;cursor:pointer}
 .ptiles svg{width:20px;height:20px;color:var(--accent)}.ptiles b{font-size:1.15rem;font-variant-numeric:tabular-nums;margin-top:2px}.ptiles span{font-size:.75rem;color:var(--muted)}
@@ -1007,6 +1008,10 @@ async function handleIsbn(isbn){
   try{const r=await gbFetch('https://www.googleapis.com/books/v1/volumes?q='+encodeURIComponent('isbn:'+isbn));if(r.ok){const it=((await r.json()).items||[])[0];if(it){const v=it.volumeInfo||{},img=((v.imageLinks||{}).thumbnail||'').replace(/^http:/,'https:').replace('&edge=curl','');
     w={type:'buch',source:'googlebooks',source_id:it.id,title:v.title||'',year:+(String(v.publishedDate||'').slice(0,4))||null,creator:(v.authors||[]).slice(0,2).join(', '),cover_url:safeImg(img)||''};
     ed={t:v.title||'',c:safeImg(img)||'',y:w.year,p:String(v.publisher||'').slice(0,120),l:String(v.language||'').slice(0,8),i:isbn,n:v.pageCount>0&&v.pageCount<=20000?v.pageCount:null}}}}catch(e){}
+  // genaue Ausgabe bei Open Library: Cover und Seitenzahl dieser ISBN haben Vorrang
+  try{const r=await fetchT('https://openlibrary.org/isbn/'+encodeURIComponent(isbn)+'.json',{},9000);if(r.ok){const j=await r.json(),c=(j.covers||[]).find(x=>x>0);
+    if(ed){if(c)ed.c='https://covers.openlibrary.org/b/id/'+c+'-M.jpg';if(j.number_of_pages>0)ed.n=j.number_of_pages;if(!ed.p&&(j.publishers||[])[0])ed.p=String(j.publishers[0]).slice(0,120)}}}catch(e){}
+  if(ed)ed.q='isbn';
   if(!w){try{const r=await fetchT('https://openlibrary.org/search.json?limit=1&fields=key,title,author_name,first_publish_year,cover_i,number_of_pages_median&q='+encodeURIComponent('isbn:'+isbn),{},10000);if(r.ok){const d=((await r.json()).docs||[])[0];if(d){
     w={type:'buch',source:'openlibrary',source_id:String(d.key).replace('/works/',''),title:d.title,year:d.first_publish_year||null,creator:(d.author_name||[]).slice(0,2).join(', '),cover_url:d.cover_i?'https://covers.openlibrary.org/b/id/'+d.cover_i+'-M.jpg':''};
     ed={t:d.title,c:w.cover_url,y:w.year,p:'',l:'',i:isbn,n:d.number_of_pages_median||null}}}}catch(e){}}
@@ -1218,7 +1223,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.12.v<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.13.<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -1353,8 +1358,15 @@ function parseGoodreads(files){
   return rows.filter(r=>r['Title']).map(r=>{
     const shelf=r['Exclusive Shelf'],rating=+r['My Rating']||0,dr=isoDate(r['Date Read']);
     const status=shelf==='read'?'done':shelf==='currently-reading'?'doing':shelf==='to-read'?'watchlist':(rating||dr?'done':'watchlist');
-    const isbn=(r['ISBN13']||r['ISBN']||'').replace(/[^0-9X]/gi,'');
-    return {type:'buch',pages:+r['Number of Pages']||null,title:r['Title'].replace(/\s*\([^)]*#\d+[^)]*\)\s*$/,''),fullTitle:r['Title'],creator:r['Author']||'',year:+(r['Original Publication Year']||r['Year Published'])||null,isbn,status,rating:rating>0?rating:0,review:cleanHtml(r['My Review']),spoiler:/^(true|yes|1)$/i.test(r['Spoiler']||''),finished_on:dr};
+    const isbn=(r['ISBN13']||r['ISBN']||'').replace(/[^0-9X]/gi,'').toUpperCase();
+    const sp=s=>String(s||'').replace(/\s+/g,' ').trim(),pages=+r['Number of Pages']>0?+r['Number of Pages']:null;
+    let review=cleanHtml(r['My Review']),rt=rating>0?rating:0;
+    // Halbe Sterne, die nur im Review stehen (Goodreads kennt keine halben Sterne): "3.5*" oder "3,5 Sterne"
+    const hm=review.match(/^\s*([0-5](?:[.,]5)?)\s*(\*|★|sterne?|stars?)\s*$/i);if(hm){rt=halfStar(hm[1].replace(',','.'));review=''}
+    const title=sp(r['Title']).replace(/\s*\([^)]*#[\d.\-]+[^)]*\)\s*$/,'').replace(/\s*\(German Edition\)\s*$/i,'').replace(/\s*\(Universum «Metro 2033»\)\s*$/,'');
+    const yp=+r['Year Published']||null,yo=+r['Original Publication Year'];
+    return {type:'buch',pages,title,fullTitle:sp(r['Title']),creator:sp(r['Author']),year:(yo>0?yo:null)||yp,isbn,status,rating:rt,review,spoiler:/^(true|yes|1)$/i.test(r['Spoiler']||''),finished_on:dr,
+      _ed:{t:title.slice(0,300),i:isbn.slice(0,20),n:pages,p:sp(r['Publisher']).slice(0,120),y:yp,b:sp(r['Binding']).slice(0,40),q:isbn?'isbn':'title'}};
   });
 }
 // Titel vergleichbar machen: Kleinbuchstaben, ohne Akzente, Satzzeichen und Artikel
@@ -1530,9 +1542,32 @@ async function mergeDupes(){
   try{await Promise.all([loadMine(),loadFeed()]);await loadEpisodes()}catch(e){}
   toast(merged?merged+' doppelte Einträge zusammengeführt.':'Keine doppelten Einträge gefunden.');render();
 }
+async function editionCover(isbn){
+  try{const r=await fetchT('https://openlibrary.org/isbn/'+encodeURIComponent(isbn)+'.json',{},10000);if(r.ok){const j=await r.json();const c=(j.covers||[]).find(x=>x>0);
+    if(c)return {c:'https://covers.openlibrary.org/b/id/'+c+'-M.jpg',n:j.number_of_pages>0?j.number_of_pages:null}}}catch(e){}
+  try{const g=await searchGoogleBooks('isbn:'+isbn,1);if(g[0]&&g[0].cover_url)return {c:g[0].cover_url,n:g[0]._pages||null}}catch(e){}
+  return null;
+}
+// Bücher aus Goodreads: Cover direkt an deinen Eintrag hängen (deine Ausgabe), nichts umhängen, Seitenzahl aus Goodreads bleibt
+async function bookCovers(list,onProg){
+  let n=0,found=0;
+  await pool(list,4,async e=>{
+    const w=S.works.get(e.work_id)||{},ed=Object.assign({},e.edition||{});let hit=null,q=ed.q||'title';
+    const isbn=ed.i||((String(w.source_id).match(/^isbn:([\dX]+)$/i)||[])[1])||'';
+    if(isbn){hit=await editionCover(isbn);q=hit?'isbn':'none'}
+    if(!hit){const m=await matchBookFast({type:'buch',title:w.title,year:w.year,creator:w.creator||''}).catch(()=>null);if(m&&m.cover_url){hit={c:m.cover_url};q='guess'}else if(!isbn)q='none'}
+    if(hit&&hit.c)ed.c=safeImg(hit.c)||'';if(!ed.n&&hit&&hit.n)ed.n=hit.n;ed.q=q;
+    const {error}=await sb.from('entries').update({edition:ed}).eq('id',e.id);if(!error){e.edition=ed;if(ed.c)found++}
+    n++;onProg&&onProg(n,list.length,found);
+  });
+  return found;
+}
 async function repairCovers(){
   if(IMP.running)return;IMP.running=true;IMP.fix=null;render();
-  const cand=S.mine.map(e=>({e,w:S.works.get(e.work_id)})).filter(x=>x.w&&x.w.source==='manual'&&(x.w.type!=='game'||CFG.rawg));
+  // Bücher mit gespeicherter Ausgabe (Goodreads): Cover an die Ausgabe hängen
+  const eds=S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&w.type==='buch'&&e.edition&&e.edition.q&&!e.edition.c&&!e.edition.o&&!S.noEdCol});
+  if(eds.length){await bookCovers(eds,(n,t,f)=>{const b=$('#imp-bar'),x=$('#imp-txt');if(b)b.style.width=Math.round(n/t*100)+'%';if(x)x.textContent='Cover deiner Ausgaben: '+n+' von '+t+' · '+f+' gefunden'})}
+  const cand=S.mine.map(e=>({e,w:S.works.get(e.work_id)})).filter(x=>x.w&&x.w.source==='manual'&&!(x.e.edition&&x.e.edition.q)&&(x.w.type!=='game'||CFG.rawg));
   const todo=cand.filter(x=>!x.w.cover_url||/\/b\/isbn\//.test(x.w.cover_url));
   const res={fixed:0,series:0,left:0,total:todo.length},have=new Set(S.mine.map(e=>e.work_id));
   let n=0;const prog=()=>{const b=$('#imp-bar'),t=$('#imp-txt');if(b)b.style.width=Math.round(n/Math.max(1,todo.length)*100)+'%';if(t)t.textContent='Geprüft: '+n+' von '+todo.length+' · '+res.fixed+' Cover gefunden'};
@@ -1601,9 +1636,15 @@ function renderImport(el){
       +'<div class="err" id="imp-err" role="alert"></div>';
     h+='<h2 style="margin:26px 0 6px">Export</h2><div class="recbox"><h3>'+icon('upload')+' Deine Daten herunterladen</h3><p class="hint" style="margin:0 0 10px">Alle '+S.mine.length+' Einträge mit Bewertungen, Reviews, Datum, gesehenen Folgen, Spielstunden und gewählten Ausgaben. Die CSV-Datei öffnet sich in Excel oder Numbers und lässt sich hier wieder importieren.</p>'
       +'<div class="btnrow"><button class="btn" data-act="expcsv">Als Tabelle (CSV)</button><button class="btn ghost" data-act="expjson">Komplette Sicherung (JSON)</button></div></div>';
-    const nNo=S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&w.source==='manual'&&(!w.cover_url||/\/b\/isbn\//.test(w.cover_url))&&(w.type!=='game'||CFG.rawg)}).length;
+    const nNo=S.mine.filter(e=>{const w=S.works.get(e.work_id);if(w&&w.type==='buch'&&e.edition&&e.edition.q)return !e.edition.c&&e.edition.q!=='none';return w&&w.source==='manual'&&(!w.cover_url||/\/b\/isbn\//.test(w.cover_url))&&(w.type!=='game'||CFG.rawg)}).length;
     if(IMP.fix)h+='<div class="recbox"><h3>Reparatur fertig ✓</h3><p style="margin:0">'+IMP.fix.fixed+' von '+IMP.fix.total+' Titeln haben jetzt ein Cover'+(IMP.fix.series?', davon '+IMP.fix.series+' als Serie erkannt':'')+'.'+(IMP.fix.left?' '+IMP.fix.left+' blieben ohne Treffer.':'')+'</p></div>';
     {const dg=findDupes(),nd=dg.reduce((a,g)=>a+g.length-1,0);if(nd)h+='<div class="recbox" style="border-color:var(--accent)"><h3>'+icon('refresh')+' Doppelte Einträge zusammenführen</h3><p class="hint">'+nd+(nd===1?' Titel ist':' Titel sind')+' doppelt in deinem Logbuch, zum Beispiel „'+esc(dg[0][0].w.title)+'“. PlotPals behält jeweils den Eintrag mit Cover und übernimmt Sterne, Review, Datum und Folgen der anderen.</p><button class="btn" data-act="mergedupes">Jetzt zusammenführen</button></div>'}
+    // Import prüfen: was sicher ist, was geraten wurde, was fehlt
+    {const bk=S.mine.filter(e=>e.edition&&e.edition.q&&(S.works.get(e.work_id)||{}).type==='buch');
+     if(bk.length){const ok=bk.filter(e=>e.edition.q==='isbn'||e.edition.q==='ok'),gs=bk.filter(e=>e.edition.q==='guess'),no=bk.filter(e=>e.edition.q==='none'||(e.edition.q==='title'&&!e.edition.c));
+      const row=(e,lab)=>{const w=ew(e,S.works.get(e.work_id)||{});return '<li><button class="row" data-act="edit" data-e="'+esc(e.id)+'">'+cover(w)+'<span class="main"><span class="ttl">'+esc(w.title)+'</span><span class="meta">'+esc([w.creator,e.edition.p,e.edition.y,e.edition.n?e.edition.n+' Seiten':''].filter(Boolean).join(' · '))+'</span><span class="meta">'+lab+'</span></span></button>'+(e.edition.q==='guess'?'<button class="btn small ghost" data-act="qok" data-e="'+esc(e.id)+'">Passt</button>':'')+'</li>'};
+      h+='<div class="recbox"><h3>'+icon('check')+' Import prüfen</h3><p class="hint">✅ '+ok.length+' sicher erkannt (ISBN) · ⚠️ '+gs.length+' Cover geraten · ❌ '+no.length+' ohne Cover</p>'
+        +(gs.length||no.length?'<p class="hint">Tippe ein Buch an und wähle bei „Ausgabe wählen“ die richtige Ausgabe oder lade ein eigenes Cover hoch. Bei ⚠️ kannst du mit „Passt“ bestätigen.</p><ul class="qlist">'+gs.map(e=>row(e,'⚠️ Cover über Titel gefunden, Ausgabe unsicher')).join('')+no.map(e=>row(e,'❌ Kein Cover gefunden')).join('')+'</ul>':'<p class="hint">Alles passt. 🎉</p>')+'</div>'}}
     if(nNo)h+='<div class="recbox"><h3>'+icon('refresh')+' Fehlende Cover reparieren</h3><p class="hint">'+nNo+' Titel haben kein Cover. PlotPals sucht sie nochmals bei TMDB und Open Library. Miniserien, die Letterboxd als Film führt, werden dabei als <b>Serie</b> erkannt.</p><button class="btn" data-act="fixcovers" style="margin-top:6px">Jetzt reparieren</button></div>';
     const nImp=S.mine.filter(e=>e.imported).length;
     if(nImp)h+='<div class="recbox" style="border-color:#5a2a2a"><h3>Import rückgängig machen</h3><p class="hint">Löscht alle '+nImp+' importierten Einträge. Was du selbst in PlotPals eingetragen hast, bleibt. Danach kannst du neu importieren.</p>'
@@ -2135,6 +2176,7 @@ document.addEventListener('click',async ev=>{
   else if(act==='pweye'){const i=a.parentNode.querySelector('input');const show=i.type==='password';i.type=show?'text':'password';a.setAttribute('aria-pressed',show);a.setAttribute('aria-label',show?'Passwort verbergen':'Passwort anzeigen')}
   else if(act==='avpick'){const f=$('#f-av');if(f){f.value='';f.onchange=()=>uploadAvatar(f.files[0]);f.click()}}
   else if(act==='avdel'){const {error}=await sb.from('profiles').update({avatar_url:null}).eq('id',myId());if(error)fail(error);else{S.me.avatar_url=null;const p=S.profiles.get(myId());if(p)p.avatar_url=null;render()}}
+  else if(act==='qok'){const e=S.mine.find(x=>x.id===a.dataset.e);if(e){const ed=Object.assign({},e.edition,{q:'ok'});const {error}=await sb.from('entries').update({edition:ed}).eq('id',e.id);if(!error){e.edition=ed;render()}}}
   else if(act==='scan'){openScan()}
   else if(act==='scanclose'){await stopScan();closeSheet();openAdd()}
   else if(act==='cmore'){(S.cOpen=S.cOpen||new Set()).add(a.dataset.e);render()}
