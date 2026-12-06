@@ -473,6 +473,7 @@ header.top{position:sticky}
 .scanbox{width:100%;min-height:240px;border-radius:14px;overflow:hidden;background:#000}.scanbox video{width:100%!important;border-radius:14px}
 .qlist{list-style:none;margin:8px 0 0;padding:0}.qlist li{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}.qlist .row{flex:1;border:0}.qlist .main{display:flex;flex-direction:column}
 .krow{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.krow:first-of-type{border-top:0}.krow .kl{flex:1;display:flex;flex-direction:column;min-width:0}.krow .kl .meta{overflow:hidden;text-overflow:ellipsis}.kbtns{display:flex;flex-direction:column;align-items:flex-end;gap:2px}.pwdots{letter-spacing:2px}
+.epavg{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;margin:0 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}.epavg>span{display:flex;align-items:center;gap:6px}.epavg svg{width:16px;height:16px;color:var(--star);fill:var(--star)}.eprl{color:var(--accent)}
 .ptiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 18px}
 .ptiles button,.ptiles a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 4px 10px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;text-decoration:none;cursor:pointer}
 .ptiles svg{width:20px;height:20px;color:var(--accent)}.ptiles b{font-size:1.15rem;font-variant-numeric:tabular-nums;margin-top:2px}.ptiles span{font-size:.75rem;color:var(--muted)}
@@ -1242,7 +1243,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.13.g<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.13.h<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2055,21 +2056,28 @@ function paintEpisodes(){
   let h='<div class="toolbar"><h2 class="grow">'+esc(w.title)+'</h2><button class="btn ghost small" data-act="epback">Zurück</button></div>';
   h+='<p class="meta" style="margin:-6px 0 10px">'+(pr&&pr.done?pr.done+(pr.tot?' von '+pr.tot:'')+' Folgen gesehen':'Tippe auf eine Folge, um sie als gesehen zu markieren.')+'</p>';
   if(pr&&pr.tot)h+='<span class="pbar" style="margin-bottom:12px"><i style="width:'+Math.round(pr.done/pr.tot*100)+'%;background:var(--serie)"></i></span>';
+  // Durchschnitt aus den Folgen-Bewertungen
+  const avgOf=l=>{const r=l.filter(x=>x.rating>0);return r.length?{a:r.reduce((t,x)=>t+ +x.rating,0)/r.length,n:r.length}:null};
+  const all=avgOf(eps);
+  if(all){const sug=Math.round(all.a*2)/2,cur=+st.e.rating||0;
+    h+='<div class="epavg"><span>'+icon('star')+'<b>Ø '+all.a.toLocaleString('de-CH',{maximumFractionDigits:1})+'</b> aus '+all.n+(all.n===1?' bewerteten Folge':' bewerteten Folgen')+'</span>'
+      +(cur!==sug?'<button class="btn small ghost" data-act="epavgset" data-v="'+sug+'">Als Serien-Bewertung ('+fmt(sug)+' ★)</button>':'<span class="meta">= deine Serien-Bewertung</span>')+'</div>'}
   if(!seasons.length&&!st.list)h+=st.err?'<p class="err">'+esc(st.err)+'</p>':'<p class="loading">Staffeln werden geladen …</p>';
   else if(!seasons.length)h+='<p class="hint">Für diese Serie sind keine Staffeln bekannt. Sie ist ohne Datenbank-Verknüpfung eingetragen. Tipp: Eintrag löschen und über die Suche neu hinzufügen.</p>';
   else{
     h+='<div class="seasons" role="tablist">'+seasons.map((n,i)=>{const s=i+1,c=eps.filter(x=>x.season===s).length;return '<button role="tab" data-season="'+s+'" aria-selected="'+(st.season===s)+'" class="'+(c===n?'full':c?'part':'')+'">S'+s+'<small>'+c+'/'+n+'</small></button>'}).join('')+'</div>';
     if(!st.list)h+='<p class="loading">Folgen werden geladen …</p>';
     else{
-      const all=st.list.length&&st.list.every(x=>has(st.season,x.n));
+      const all=st.list.length&&st.list.every(x=>has(st.season,x.n)),sa=avgOf(eps.filter(x=>x.season===st.season));
+      if(sa)h+='<p class="meta" style="margin:2px 0 6px">Staffel '+st.season+': <b style="color:var(--star)">Ø '+sa.a.toLocaleString('de-CH',{maximumFractionDigits:1})+' ★</b> · '+sa.n+' von '+st.list.length+' Folgen bewertet</p>';
       h+='<div class="btnrow" style="margin:4px 0 8px"><button class="btn small'+(all?' ghost':'')+'" data-act="epseason">'+(all?'Staffel '+st.season+' zurücksetzen':'Ganze Staffel '+st.season+' gesehen')+'</button></div>';
       h+='<ul class="eplist">'+st.list.map(x=>{const r=has(st.season,x.n),future=x.date&&x.date>new Date().toISOString().slice(0,10);
         return '<li class="'+(r?'seen':'')+'"><button class="epchk" data-ep="'+x.n+'" aria-pressed="'+!!r+'" aria-label="Folge '+x.n+(r?' gesehen':' nicht gesehen')+'">'+(r?icon('check'):'')+'</button>'
-          +'<button class="epmain" data-epopen="'+x.n+'"><b>'+x.n+'. '+esc(x.title||('Folge '+x.n))+'</b><span class="meta">'+(x.date?new Date(x.date+'T12:00').toLocaleDateString('de-CH'):'')+(future?' · noch nicht erschienen':'')+(r&&r.rating?' · ★ '+fmt(r.rating):'')+'</span></button>'
+          +'<button class="epmain" data-epopen="'+x.n+'"><b>'+x.n+'. '+esc(x.title||('Folge '+x.n))+'</b><span class="meta">'+(x.date?new Date(x.date+'T12:00').toLocaleDateString('de-CH'):'')+(future?' · noch nicht erschienen':'')+(r&&r.rating?' · <span style="color:var(--star)">★ '+fmt(r.rating)+'</span>':r?' · <span class="eprl">☆ bewerten</span>':'')+'</span></button>'
           +(st.open===x.n&&r?'<div class="eprate"><span class="meta">Folge bewerten:</span><div class="stars" data-ep-rate="'+x.n+'">'+stars(+r.rating||0)+'</div></div>':'')+'</li>'}).join('')+'</ul>';
     }
   }
-  h+='<p class="about">Episodendaten: TMDB</p>';
+  h+='<p class="hint" style="margin-top:10px">Tippe auf den Titel einer Folge, um sie mit Sternen zu bewerten. Aus allen Folgen entsteht der Durchschnitt.</p><p class="about">Episodendaten: TMDB</p>';
   $('#panel').innerHTML=h;
 }
 async function toggleEp(n,force){
@@ -2204,6 +2212,7 @@ document.addEventListener('click',async ev=>{
   else if(act==='pweye'){const i=a.parentNode.querySelector('input');const show=i.type==='password';i.type=show?'text':'password';a.setAttribute('aria-pressed',show);a.setAttribute('aria-label',show?'Passwort verbergen':'Passwort anzeigen')}
   else if(act==='avpick'){const f=$('#f-av');if(f){f.value='';f.onchange=()=>uploadAvatar(f.files[0]);f.click()}}
   else if(act==='avdel'){const {error}=await sb.from('profiles').update({avatar_url:null}).eq('id',myId());if(error)fail(error);else{S.me.avatar_url=null;const p=S.profiles.get(myId());if(p)p.avatar_url=null;render()}}
+  else if(act==='epavgset'&&epState){const v=+a.dataset.v,e=epState.e;const {error}=await sb.from('entries').update({rating:v}).eq('id',e.id);if(error)fail(error);else{e.rating=v;const m=S.mine.find(x=>x.id===e.id);if(m)m.rating=v;toast('Serie mit '+fmt(v)+' ★ bewertet.');paintEpisodes();render()}}
   else if(act==='pwopen'){S.pwOpen=!S.pwOpen;render();if(S.pwOpen)setTimeout(()=>{const x=$('#pw1');if(x)x.focus()},50)}
   else if(act==='qok'){const e=S.mine.find(x=>x.id===a.dataset.e);if(e){const ed=Object.assign({},e.edition,{q:'ok'});const {error}=await sb.from('entries').update({edition:ed}).eq('id',e.id);if(!error){e.edition=ed;render()}}}
   else if(act==='scan'){openScan()}
