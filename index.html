@@ -360,7 +360,14 @@ details.season summary{cursor:pointer;display:flex;justify-content:space-between
 .tops{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}.tops button{flex:none;width:86px;background:none;border:0;color:var(--text);text-align:left;padding:0;font:inherit}
 .tops .cov{width:86px;height:129px}.tops small{display:block;font-size:12px;margin-top:4px;line-height:1.2;max-height:2.4em;overflow:hidden}.tops em{font-style:normal;color:var(--star);font-size:12px}
 .rvprog{font-size:13px;color:var(--muted);margin:0 0 12px}
-#spoilrow[hidden],#daterow[hidden],#daterow>div[hidden]{display:none!important}
+#spoilrow[hidden],#daterow[hidden],#daterow>[hidden]{display:none!important}
+.flist{margin:16px 0 0;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
+.sheet .frow,.frow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 14px;min-height:50px;border-top:1px solid var(--line);margin:0;font-weight:500;color:var(--fg);cursor:pointer}
+.frow:first-child,.flist>[hidden]+.frow{border-top:0}
+.sheet .frow .fl{display:flex;align-items:center;gap:10px}.frow .fl svg{width:19px;height:19px;color:var(--muted);fill:none;stroke:currentColor;stroke-width:1.8}
+.frow input{width:auto!important;min-width:0;max-width:60%;background:transparent!important;border:0!important;padding:0!important;min-height:0!important;text-align:right;color:var(--accent);font:inherit;font-weight:600}
+.frow input[type=date]{display:block;max-width:none}
+.frow .fv{display:flex;align-items:center;gap:6px;color:var(--muted)}.frow .fv input{width:4.5em!important}
 .progrow{display:flex;align-items:center;gap:8px}.progrow input{width:96px}.progrow span{color:var(--muted)}.pbar.big{display:block;height:6px;margin:8px 0 2px}
 .dupbar{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:10px 0}.dupbar span{flex:1}
 .pwwrap{position:relative}.pwwrap input{width:100%;padding-right:48px}.pweye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}.pweye svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8}.pweye[aria-pressed=true]{color:var(--accent)}
@@ -548,6 +555,8 @@ const IC={
  ich:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.8-6.3 7.5-6.3s6.7 2.3 7.5 6.3"/>',
  bib:'<path d="M4 4h3.5v16H4zM9.5 4H13v16H9.5z"/><path d="m15.2 5.2 3.4-.9 3.4 15.2-3.4.9z"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',
+ cal:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+ clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
  scan:'<path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/>',
  bubble:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.2 3.6c-.5.4-1.3.1-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z"/>',
  star:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
@@ -1063,13 +1072,16 @@ function paintEntry(){
     +(draft.manual?'<label for="m-title">Titel</label><input id="m-title" maxlength="300" value="'+esc(w.title||'')+'"><div class="row2"><div><label for="m-year">Jahr</label><input id="m-year" type="number" min="1000" max="2100" value="'+esc(w.year||'')+'"></div><div><label for="m-creator">'+T.by+'</label><input id="m-creator" maxlength="200" value="'+esc(w.creator||'')+'"></div></div>'
       :(x=>'<div class="whead">'+cover(x,true)+'<div><span class="meta" style="color:'+T.color+'">'+T.one+'</span><h2>'+esc(x.title)+'</h2><span class="meta">'+esc(workSub(x,draft))+'</span>')(ew(draft,w))+(w.seasons&&w.seasons.length?'<br><span class="meta">'+w.seasons.length+' Staffeln</span>':'')+'</div></div>')
     +(w.type==='buch'&&!draft.manual?'<button class="epbtn" data-act="editions">'+icon('buch')+'<span><b>Ausgabe wählen</b><br><span class="meta">'+(draft.edition&&draft.edition.o&&!draft.edition.p?'Eigenes Cover':draft.edition?esc([draft.edition.l?langName(draft.edition.l):'',draft.edition.p,draft.edition.y,draft.edition.n?draft.edition.n+' Seiten':''].filter(Boolean).join(' · ')||'Gewählt'):'Sprache, Verlag, Cover wie bei Goodreads')+'</span></span><span class="go">›</span></button>':'')
-    +(!isNew&&w.type==='serie'?(p=>'<button class="epbtn" data-act="eps">'+icon('serie')+'<span><b>Staffeln & Episoden</b><br><span class="meta">'+(p&&p.done?esc(p.label):'Gesehene Folgen abhaken')+'</span></span><span class="go">›</span></button>')(epProgress(S.mine.find(x=>x.id===draft.entryId)||{})):'')
+    +(w.type==='serie'&&!draft.manual?(p=>'<button class="epbtn" data-act="eps">'+icon('serie')+'<span><b>Staffeln & Episoden</b><br><span class="meta">'+(p&&p.done?esc(p.label):isNew?'Einzelne Folgen abhaken und bewerten':'Gesehene Folgen abhaken und bewerten')+'</span></span><span class="go">›</span></button>')(epProgress(S.mine.find(x=>x.id===draft.entryId)||{})):'')
     +'<label>Status</label><div class="stseg" role="group" aria-label="Status">'+T.st.slice().reverse().map(s=>'<button type="button" data-stv="'+s[0]+'" aria-pressed="'+(draft.status===s[0])+'">'+s[1]+'</button>').join('')+'</div><input type="hidden" id="f-status" value="'+esc(draft.status)+'">'
     +'<label>Bewertung <span class="meta" style="font-weight:400">· linke Sternhälfte = halber Stern</span></label><div class="stars" data-t="rating">'+stars(draft.rating)+'</div>'
     +'<label for="f-review">Deine Meinung</label><textarea id="f-review" maxlength="6000" rows="3" placeholder="Was hat dir gefallen? (optional)">'+esc(draft.review)+'</textarea>'
     +'<label class="check spoilchk" id="spoilrow"'+(draft.review?'':' hidden')+'><input type="checkbox" id="f-spoil"'+(draft.spoiler?' checked':'')+'> <span><b>Enthält Spoiler</b> <span class="meta" style="font-weight:400">· wird für andere verdeckt</span></span></label>'
     +(w.type==='buch'&&draft.status==='doing'?(tot=>'<label for="f-page">Lesefortschritt</label><div class="progrow"><input id="f-page" type="text" inputmode="numeric" maxlength="5" placeholder="Seite" value="'+(draft.progress_page||'')+'"><span>von</span>'+'<input id="f-edpages" type="text" inputmode="numeric" maxlength="5" placeholder="Seiten" value="'+((draft.edition&&draft.edition.n)||w.pages||draft.pages||'')+'">'+'<span>Seiten</span></div><p class="hint" style="margin:4px 0 0">Die Seitenzahl kannst du an deine Ausgabe anpassen.</p>'+(tot&&draft.progress_page?'<span class="pbar big"><i style="width:'+Math.min(100,Math.round(draft.progress_page/tot*100))+'%;background:var(--buch)"></i></span>':''))((draft.edition&&draft.edition.n)||w.pages||draft.pages||0):'')
-    +'<div class="row2" id="daterow"'+(draft.status==='watchlist'||(draft.status==='doing'&&w.type!=='game')?' hidden':'')+'><div'+(draft.status==='done'?'':' hidden')+'><label for="f-date">Beendet am</label><input id="f-date" type="date" value="'+esc(draft.finished_on)+'"></div><div>'+(w.type==='game'?'<label for="f-hours">Gespielte Stunden</label><input id="f-hours" type="text" inputmode="decimal" maxlength="7" placeholder="z. B. 42" value="'+(draft.playtime_min?String(Math.round(draft.playtime_min/6)/10).replace('.',','):'')+'">':'')+'</div></div>'
+    +'<div class="flist" id="daterow"'+(draft.status==='watchlist'||(draft.status==='doing'&&w.type!=='game')?' hidden':'')+'>'
+      +'<label class="frow"'+(draft.status==='done'?'':' hidden')+'><span class="fl">'+icon('cal')+'Beendet am</span><input id="f-date" type="date" value="'+esc(draft.finished_on)+'"></label>'
+      +(w.type==='game'?'<label class="frow"><span class="fl">'+icon('clock')+'Gespielte Stunden</span><span class="fv"><input id="f-hours" type="text" inputmode="decimal" maxlength="7" placeholder="0" value="'+(draft.playtime_min?String(Math.round(draft.playtime_min/6)/10).replace('.',','):'')+'"><span>Std.</span></span></label>':'')
+    +'</div>'
     +'<details class="more"'+(draft.edition&&draft.edition.o||!draft.is_public?' open':'')+'><summary>Weitere Optionen</summary>'
     +(w.type==='buch'&&draft.status!=='doing'?'<label for="f-edpages">Seiten deiner Ausgabe</label><div class="progrow">'+'<input id="f-edpages" type="text" inputmode="numeric" maxlength="5" placeholder="Seiten" value="'+((draft.edition&&draft.edition.n)||w.pages||draft.pages||'')+'">'+'<span>Seiten</span></div><p class="hint" style="margin:4px 0 10px">Unterschiedliche Ausgaben haben unterschiedlich viele Seiten. Hier passt du sie für dich an.</p>':'')
     +'<label class="check" style="font-weight:500"><input type="checkbox" id="f-pub"'+(draft.is_public?' checked':'')+'> Für Freunde sichtbar</label><p class="hint">Watchlist-Einträge erscheinen nie im Feed.</p>'
@@ -1097,7 +1109,7 @@ function readDraft(){
   draft.status=$('#f-status').value;draft.review=$('#f-review').value.trim();draft.finished_on=$('#f-date').value;draft.is_public=$('#f-pub').checked;
   if(draft.manual){draft.work.title=$('#m-title').value.trim();draft.work.year=+$('#m-year').value||null;draft.work.creator=$('#m-creator').value.trim()}
 }
-async function saveDraft(btn){
+async function saveDraft(btn,then){
   readDraft();
   if(draft.status==='watchlist'&&(draft.rating>0||(draft.review||'').trim())){draft.status=draft.work.type==='film'?'done':(draft.work.type==='buch'?'done':'done');if(!draft.finished_on)draft.finished_on=new Date().toISOString().slice(0,10);toast('Bewertet: von der Watchlist ins Logbuch übernommen.')}if(progDone())toast('Letzte Seite erreicht: als „Gelesen“ gespeichert.');const err=$('#f-err');
   if(draft.manual&&!draft.work.title){err.textContent='Bitte einen Titel eingeben.';return}
@@ -1114,6 +1126,7 @@ async function saveDraft(btn){
       const w=[...S.works.values()].find(x=>x.type===draft.work.type&&x.source===draft.work.source&&String(x.source_id)===String(draft.work.source_id))||draft.work;
       if(w&&w.id){const {data,error}=await sb.rpc('set_work_cover',{p_work:w.id,p_url:draft.edition.c});if(!error&&data){w.cover_url=draft.edition.c;w.cover_by=myId()}else if(error&&/function|schema cache/i.test(error.message||''))toast('Teilen braucht noch das SQL-Update.')}
     }
+    if(then==='eps'){const w=[...S.works.values()].find(x=>x.type==='serie'&&x.source===draft.work.source&&String(x.source_id)===String(draft.work.source_id));const e=w&&S.mine.find(x=>x.work_id===w.id);if(e){toast('Eingetragen. Jetzt die Folgen wählen.');openEpisodes(e.id);render();return}}
     closeSheet();toast(wasEdit?'Gespeichert.':'Eingetragen!');render();
   }catch(e){err.textContent=errText(e);btn.disabled=false;btn.textContent='Speichern'}
 }
@@ -1229,7 +1242,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.13.d<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.13.f<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2177,7 +2190,7 @@ document.addEventListener('click',async ev=>{
   const a=ev.target.closest('[data-act]');if(!a)return;
   const act=a.dataset.act;
   if(act==='admretry')loadAdmin();
-  else if(act==='eps'){readDraft();openEpisodes(draft.entryId)}
+  else if(act==='eps'){readDraft();if(draft.entryId)openEpisodes(draft.entryId);else{const b=$('[data-act=save]');if(b)saveDraft(b,'eps')}}
   else if(act==='epback'){epState=null;paintEntry()}
   else if(act==='epseason'){seasonAll()}
   else if(act==='expcsv')exportCSV();
