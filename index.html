@@ -378,6 +378,11 @@ details.more{margin:16px 0 0;border-top:1px solid var(--line);padding-top:10px}d
 .whead{display:flex;gap:14px;align-items:flex-start;margin:4px 0 14px}
 .whead h2{margin:0;font-size:1.25rem;line-height:1.2}
 .sheet .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sheet .row2>div{min-width:0}
+/* iPhone: Datumsfeld nicht breiter als die Spalte, gleich hoch wie die anderen Felder */
+input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;box-sizing:border-box;display:block;text-align:left;min-height:44px;line-height:1.2}
+input[type=date]::-webkit-date-and-time-value{text-align:left}
+.sheet .row2 input{min-height:44px;box-sizing:border-box}
 .sheet label{display:block;font-weight:600;font-size:.9rem;margin:12px 0 6px}
 .poster.img{background:#000;padding:0;display:block;position:relative;overflow:hidden}
 .poster.img img{display:block;width:100%;height:100%;object-fit:cover;opacity:.55;position:absolute;inset:0}
@@ -1224,7 +1229,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.13.c<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.13.d<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
