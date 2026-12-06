@@ -406,6 +406,10 @@ header.top{position:sticky}
 .pdots .ic{width:22px;height:22px}.pdots:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .phero{text-align:center;padding:8px 0 18px}
 .phero .av{width:96px;height:96px;font-size:2rem;margin:0 auto 12px;box-shadow:0 0 0 4px var(--bg),0 0 0 6px var(--line)}
+.av.pic{background-size:cover!important;background-position:center!important;background-color:var(--surface)}
+.avbtn{position:relative;display:inline-block;background:none;border:0;padding:0;cursor:pointer;border-radius:50%}
+.avcam{position:absolute;right:2px;bottom:12px;width:32px;height:32px;border-radius:50%;background:var(--accent);display:grid;place-items:center;box-shadow:0 0 0 3px var(--bg)}
+.avcam svg{width:18px;height:18px;fill:none;stroke:#0b1220;stroke-width:2}
 .phero h2{margin:0;font-size:1.45rem}.phero p{color:var(--muted);margin:6px auto 0;max-width:36ch;line-height:1.45}
 .pstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 18px}
 .pstats button{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 4px 10px;color:var(--fg);display:grid;justify-items:center;gap:2px;cursor:pointer;font:inherit}
@@ -583,7 +587,8 @@ const isAdmin=()=>S.me&&S.me.role==='admin';
 const nm=id=>{if(id===myId())return'Du';const p=S.profiles.get(id);return p?(p.display_name||p.username||'Unbekannt'):'…'};
 const AVC=['#3d5a80','#6a4c93','#2a7f62','#9c4f2e','#356a8a','#7a4069','#4a6b2e','#8a5a1e'];
 function avc(id){let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return AVC[h%AVC.length]}
-function av(id,sm){const p=S.profiles.get(id)||{};const n=(p.display_name||p.username||'?');const ini=n.split(/\s+/).map(w=>w.charAt(0)).join('').slice(0,2).toUpperCase()||'?';return '<span class="av'+(sm?' sm':'')+'" style="background:'+avc(id)+'" aria-hidden="true">'+esc(ini)+'</span>'}
+function av(id,sm){const p=(id===myId()&&S.me)?Object.assign({},S.profiles.get(id),S.me):(S.profiles.get(id)||{});const n=(p.display_name||p.username||'?');
+  const img=safeImg(p.avatar_url);if(img)return '<span class="av pic'+(sm?' sm':'')+'" style="background-image:url(&quot;'+esc(img)+'&quot;)" aria-hidden="true"></span>';const ini=n.split(/\s+/).map(w=>w.charAt(0)).join('').slice(0,2).toUpperCase()||'?';return '<span class="av'+(sm?' sm':'')+'" style="background:'+avc(id)+'" aria-hidden="true">'+esc(ini)+'</span>'}
 const stLabel=(type,st)=>((TYPES[type]||TYPES.film).st.find(x=>x[0]===st)||[0,st])[1];
 function stars(r){let s='';for(let k=1;k<=5;k++){const f=Math.max(0,Math.min(1,(r||0)-(k-1)));s+='<button type="button" class="st" data-v="'+k+'" style="--f:'+(f*100)+'%" aria-label="'+k+' Sterne">★</button>'}return s}
 const starLine=r=>r>0?'<div class="sr" style="font-size:1.15rem">'+'★'.repeat(Math.floor(r))+(r%1?'½':'')+' <span class="meta">'+fmt(r)+'</span></div>':'';
@@ -1121,7 +1126,7 @@ function renderMe(el){
   const counts=ORDER.map(t=>logged.filter(e=>ty(e)===t).length);
   const reviews=logged.filter(e=>e.review).length;
   let h='<div class="ptop"><span></span><b>@'+esc(me.username)+'</b><button class="pdots" data-act="memenu" aria-label="Menü: Profil, Einstellungen und mehr" aria-haspopup="dialog">'+icon('dots')+'</button></div>';
-  h+='<div class="phero">'+av(me.id)+'<h2>'+esc(me.display_name||me.username)+'</h2>'+(me.bio?'<p>'+esc(me.bio)+'</p>':'<button class="linkbtn" data-act="profedit">+ Etwas über dich schreiben</button>')+'</div>';
+  h+='<div class="phero"><button type="button" class="avbtn" data-act="avpick" aria-label="Profilbild ändern">'+av(me.id)+'<span class="avcam" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span></button><input type="file" id="f-av" accept="image/*" hidden>'+(me.avatar_url?'<div><button class="linkbtn" data-act="avdel" style="font-size:.85rem">Bild entfernen</button></div>':'')+'<h2>'+esc(me.display_name||me.username)+'</h2>'+(me.bio?'<p>'+esc(me.bio)+'</p>':'<button class="linkbtn" data-act="profedit">+ Etwas über dich schreiben</button>')+'</div>';
   if(isBanned())h+='<div class="banner">Dein Konto ist zurzeit gesperrt.</div>';
   // Statistik: dieses Jahr oder insgesamt, mit farbiger Verteilungsleiste
   const yr=new Date().getFullYear(),inYear=e=>seenYear(e)===String(yr);
@@ -1154,7 +1159,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.12.q<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.12.r<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -1722,6 +1727,25 @@ async function loadEditions(w,term){
   return list.sort((a,b)=>rank(a)-rank(b)||(b.y||0)-(a.y||0)).slice(0,80);
 }
 // Eigenes Cover: Foto verkleinern (max. 500 px hoch) und in Supabase Storage hochladen
+// Profilbild: quadratisch zuschneiden (Mitte), 400 px, als JPG hochladen
+async function uploadAvatar(file){
+  if(!file)return;if(!/^image\//.test(file.type||'image/'))return toast('Bitte ein Bild wählen.');
+  toast('Profilbild wird hochgeladen …');
+  try{
+    const url=URL.createObjectURL(file);let blob;
+    try{const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+      const s0=Math.min(img.naturalWidth,img.naturalHeight),c=document.createElement('canvas');c.width=c.height=400;
+      c.getContext('2d').drawImage(img,(img.naturalWidth-s0)/2,(img.naturalHeight-s0)/2,s0,s0,0,0,400,400);
+      blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85))}finally{URL.revokeObjectURL(url)}
+    if(!blob)throw new Error('Bild konnte nicht gelesen werden.');
+    const path=myId()+'/avatar-'+Date.now()+'.jpg';
+    const up=await sb.storage.from('covers').upload(path,blob,{contentType:'image/jpeg',cacheControl:'31536000'});if(up.error)throw up.error;
+    const pub=sb.storage.from('covers').getPublicUrl(path).data.publicUrl;
+    const {error}=await sb.from('profiles').update({avatar_url:pub}).eq('id',myId());
+    if(error){if(/avatar_url/.test(error.message||''))return toast('Profilbild braucht noch das SQL-Update.');throw error}
+    S.me.avatar_url=pub;const p=S.profiles.get(myId());if(p)p.avatar_url=pub;toast('Profilbild gespeichert.');render();
+  }catch(e){toast('Hochladen fehlgeschlagen: '+errText(e))}
+}
 async function shrinkImage(file){
   const url=URL.createObjectURL(file);
   try{const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
@@ -2050,6 +2074,8 @@ document.addEventListener('click',async ev=>{
   else if(act==='profedit')openProfileEdit();
   else if(act==='go'){closeSheet();location.hash='#'+a.dataset.h}
   else if(act==='pweye'){const i=a.parentNode.querySelector('input');const show=i.type==='password';i.type=show?'text':'password';a.setAttribute('aria-pressed',show);a.setAttribute('aria-label',show?'Passwort verbergen':'Passwort anzeigen')}
+  else if(act==='avpick'){const f=$('#f-av');if(f){f.value='';f.onchange=()=>uploadAvatar(f.files[0]);f.click()}}
+  else if(act==='avdel'){const {error}=await sb.from('profiles').update({avatar_url:null}).eq('id',myId());if(error)fail(error);else{S.me.avatar_url=null;const p=S.profiles.get(myId());if(p)p.avatar_url=null;render()}}
   else if(act==='cmore'){(S.cOpen=S.cOpen||new Set()).add(a.dataset.e);render()}
   else if(act==='brx'){S.br=null;render()}
   else if(act==='byr'){S.by=S.by?null:new Date().getFullYear();render()}

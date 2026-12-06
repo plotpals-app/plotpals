@@ -683,3 +683,7 @@ grant insert (playtime_min), update (playtime_min) on public.entries to authenti
 -- ---------- Lesefortschritt (siehe 11_progress.sql) ----------
 alter table public.entries add column if not exists progress_page int check (progress_page between 0 and 20000);
 grant insert (progress_page), update (progress_page) on public.entries to authenticated;
+
+-- ---------- Profilbild (siehe 12_avatar.sql) ----------
+alter table public.profiles add column if not exists avatar_url text check (avatar_url is null or avatar_url ~ '^https://[a-z0-9]+\.supabase\.co/storage/v1/object/public/covers/[0-9a-f-]+/[A-Za-z0-9._-]+\.jpg$');
+grant update (avatar_url) on public.profiles to authenticated;
