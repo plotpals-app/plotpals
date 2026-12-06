@@ -457,6 +457,8 @@ header.top{position:sticky}
 .hist .hs1,.hist .hs5{color:var(--star);font-size:.8rem;letter-spacing:-1px;white-space:nowrap;padding-bottom:2px}
 .plist{border-top:1px solid var(--line)}
 .rvx{display:block;margin-top:5px;font-size:.88rem;font-style:italic;color:var(--fg);opacity:.85;line-height:1.35;overflow-wrap:anywhere}
+.scanbtn{width:100%;margin:8px 0 0;display:flex;align-items:center;justify-content:center;gap:8px}.scanbtn svg{width:20px;height:20px}
+.scanbox{width:100%;min-height:240px;border-radius:14px;overflow:hidden;background:#000}.scanbox video{width:100%!important;border-radius:14px}
 .ptiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 18px}
 .ptiles button,.ptiles a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 4px 10px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;text-decoration:none;cursor:pointer}
 .ptiles svg{width:20px;height:20px;color:var(--accent)}.ptiles b{font-size:1.15rem;font-variant-numeric:tabular-nums;margin-top:2px}.ptiles span{font-size:.75rem;color:var(--muted)}
@@ -539,6 +541,7 @@ const IC={
  ich:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.8-6.3 7.5-6.3s6.7 2.3 7.5 6.3"/>',
  bib:'<path d="M4 4h3.5v16H4zM9.5 4H13v16H9.5z"/><path d="m15.2 5.2 3.4-.9 3.4 15.2-3.4.9z"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',
+ scan:'<path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/>',
  bubble:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.2 3.6c-.5.4-1.3.1-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z"/>',
  star:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
  chat:'<path d="M4 5.5h16v10.5H9.5L4 20z"/>',
@@ -943,7 +946,7 @@ function paintRows(){
 /* ---------- Hinzufügen: Suche ---------- */
 let addType='film',lastHits=[],searchT=0;
 function paintBLang(){const b=$('#blang');if(!b)return;S.bl=S.bl||'all';
-  b.innerHTML=addType==='buch'?'<div class="chips" style="margin:8px 0 0">'+[['all','Alle Sprachen'],['de','Deutsch'],['en','Englisch']].map(c=>'<button class="chipb" data-bl="'+c[0]+'" aria-pressed="'+(S.bl===c[0])+'">'+c[1]+'</button>').join('')+'</div>':''}
+  b.innerHTML=addType==='buch'?'<button type="button" class="btn ghost scanbtn" data-act="scan">'+icon('scan')+' Strichcode scannen</button><div class="chips" style="margin:8px 0 0">'+[['all','Alle Sprachen'],['de','Deutsch'],['en','Englisch']].map(c=>'<button class="chipb" data-bl="'+c[0]+'" aria-pressed="'+(S.bl===c[0])+'">'+c[1]+'</button>').join('')+'</div>':''}
 function openAdd(){
   openSheet('<div class="toolbar"><h2 class="grow">Titel hinzufügen</h2><button class="btn ghost small" data-act="close">Schließen</button></div>'
     +'<div class="types" role="group" aria-label="Art">'+ORDER.map(t=>'<button data-addt="'+t+'" style="--c:'+TYPES[t].color+'" aria-pressed="'+(addType===t)+'">'+icon(t)+TYPES[t].one+'</button>').join('')+'</div>'
@@ -963,6 +966,7 @@ async function runSearch(){
   if(term.trim().length<2||(addType==='game'&&!CFG.rawg)||((addType==='film'||addType==='serie')&&!CFG.tmdb)){paintAddHint();return}
   box.innerHTML='<p class="loading">Suche …</p>';
   try{
+    const isb=term.replace(/[\s-]/g,'');if(addType==='buch'&&/^(97[89]\d{10}|\d{9}[\dX])$/i.test(isb)){box.innerHTML='';await handleIsbn(isb.toUpperCase());return}
     const t=addType,clean=term.replace(/\s+/g,' ').trim(),find=x=>t==='buch'?searchAllBooks(x):t==='game'?searchGames(x):searchTMDB(t,x);
     let res=await find(clean);
     if(!res.length&&clean.includes(' ')){
@@ -975,6 +979,49 @@ async function runSearch(){
     box.innerHTML=(res.length?'<ul class="hits">'+res.map((w,i)=>'<li><button class="hit" data-hit="'+i+'">'+cover(w)+'<span class="main"><span class="ttl">'+esc(w.title)+'</span><br><span class="meta">'+esc([workSub(w),langName(w._lang)].filter(Boolean).join(' · '))+'</span></span></button></li>').join('')+'</ul>':'<p class="hint" style="margin-top:12px">Keine Treffer.</p>')
       +'<button class="linkbtn" data-act="manual">Nicht gefunden? Selbst eintragen</button>'+(t==='buch'?'<p class="about">Bücher-Daten: Google Books und Open Library</p>':t==='game'?'<p class="about">Game-Daten und Bilder: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a></p>':'<p class="about">Daten und Bilder: TMDB</p>');
   }catch(e){box.innerHTML='<p class="err">Suche gerade nicht möglich ('+esc(errText(e))+').</p><button class="linkbtn" data-act="manual">Selbst eintragen</button>'}
+}
+/* ---------- Strichcode (ISBN) scannen ---------- */
+const SCAN_LIB='https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8';
+let scanner=null;
+function loadScanLib(){return new Promise((res,rej)=>{if(window.Html5Qrcode||window.__Html5QrcodeLibrary__)return res();const s=document.createElement('script');s.src=SCAN_LIB;s.onload=()=>res();s.onerror=()=>rej(new Error('Scanner konnte nicht geladen werden.'));document.head.appendChild(s)})}
+async function stopScan(){try{if(scanner){await scanner.stop();scanner.clear()}}catch(e){}scanner=null}
+async function openScan(){
+  openSheet('<div class="toolbar"><h2 class="grow">Strichcode scannen</h2><button class="btn ghost small" data-act="scanclose">Abbrechen</button></div>'
+    +'<p class="hint" style="margin:0 0 10px">Halte die Kamera auf den Strichcode hinten auf dem Buch (die Nummer beginnt mit 978 oder 979).</p>'
+    +'<div id="scanbox" class="scanbox"></div><p class="err" id="scanerr" hidden></p>'
+    +'<form class="edsearch" data-isbnf style="margin-top:12px"><input id="isbnin" type="text" inputmode="numeric" maxlength="17" placeholder="Oder ISBN eintippen"><button class="btn small">Suchen</button></form>');
+  try{
+    await loadScanLib();const L=window.__Html5QrcodeLibrary__||window,H=L.Html5Qrcode||window.Html5Qrcode,F=L.Html5QrcodeSupportedFormats||window.Html5QrcodeSupportedFormats;
+    scanner=new H('scanbox',{formatsToSupport:F?[F.EAN_13]:undefined,verbose:false,experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
+    let done=false;
+    await scanner.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>({width:Math.min(300,w*.85),height:Math.min(140,h*.4)})},async txt=>{
+      const c=String(txt).replace(/\D/g,'');if(done||!/^97[89]\d{10}$/.test(c))return;done=true;
+      try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
+      await stopScan();await handleIsbn(c)},()=>{});
+  }catch(e){const p=$('#scanerr');if(p){p.hidden=false;p.textContent=/Permission|NotAllowed/i.test(String(e&&(e.name||e.message||e)))?'Die Kamera ist nicht erlaubt. Erlaube den Kamerazugriff in den Einstellungen oder tippe die ISBN unten ein.':'Die Kamera konnte nicht gestartet werden. Tippe die ISBN unten ein.'}}
+}
+// ISBN -> Buch suchen, Ausgabe merken, schon vorhanden? dann bestehenden Eintrag öffnen
+async function handleIsbn(isbn){
+  isbn=String(isbn).replace(/[^\dX]/gi,'').toUpperCase();toast('Suche ISBN '+isbn+' …');
+  let w=null,ed=null;
+  try{const r=await gbFetch('https://www.googleapis.com/books/v1/volumes?q='+encodeURIComponent('isbn:'+isbn));if(r.ok){const it=((await r.json()).items||[])[0];if(it){const v=it.volumeInfo||{},img=((v.imageLinks||{}).thumbnail||'').replace(/^http:/,'https:').replace('&edge=curl','');
+    w={type:'buch',source:'googlebooks',source_id:it.id,title:v.title||'',year:+(String(v.publishedDate||'').slice(0,4))||null,creator:(v.authors||[]).slice(0,2).join(', '),cover_url:safeImg(img)||''};
+    ed={t:v.title||'',c:safeImg(img)||'',y:w.year,p:String(v.publisher||'').slice(0,120),l:String(v.language||'').slice(0,8),i:isbn,n:v.pageCount>0&&v.pageCount<=20000?v.pageCount:null}}}}catch(e){}
+  if(!w){try{const r=await fetchT('https://openlibrary.org/search.json?limit=1&fields=key,title,author_name,first_publish_year,cover_i,number_of_pages_median&q='+encodeURIComponent('isbn:'+isbn),{},10000);if(r.ok){const d=((await r.json()).docs||[])[0];if(d){
+    w={type:'buch',source:'openlibrary',source_id:String(d.key).replace('/works/',''),title:d.title,year:d.first_publish_year||null,creator:(d.author_name||[]).slice(0,2).join(', '),cover_url:d.cover_i?'https://covers.openlibrary.org/b/id/'+d.cover_i+'-M.jpg':''};
+    ed={t:d.title,c:w.cover_url,y:w.year,p:'',l:'',i:isbn,n:d.number_of_pages_median||null}}}}catch(e){}}
+  if(!w){closeSheet();openAdd();addType='buch';document.querySelectorAll('[data-addt]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.addt==='buch'));paintBLang();const q=$('#sq');if(q)q.value='';
+    const h=$('#hits');if(h)h.innerHTML='<p class="hint">Zur ISBN '+esc(isbn)+' wurde kein Buch gefunden. Such nach dem Titel oder trag es selbst ein.</p><button class="linkbtn" data-act="manual">Selbst eintragen</button>';return}
+  // Schon in der Bibliothek? (gleiche ISBN, gleiche Ausgabe oder gleicher Titel und Autor)
+  const hasIsbn=x=>{const ww=S.works.get(x.work_id)||{};return (x.edition&&x.edition.i===isbn)||ww.source_id==='isbn:'+isbn};
+  let ex=S.mine.find(hasIsbn);
+  if(!ex){const exw=await existingWork(w);if(exw)ex=S.mine.find(x=>x.work_id===exw.id);if(!ex)ex=twinEntry(w)}
+  if(ex){const ew0=S.works.get(ex.work_id)||w;openEntry(ew0,ex);
+    const same=ex.edition&&ex.edition.i===isbn;
+    if(!same){draft.edition=ed;draft.scanNote='new';}else draft.scanNote='same';
+    if(draft.status==='watchlist'){draft.status='doing';draft.fromWl=true}
+    paintEntry();return}
+  const ex2=await existingWork(w);openEntry(ex2||w);draft.edition=ed;paintEntry();
 }
 /* ---------- Eintrag bearbeiten ---------- */
 let draft=null;
@@ -1000,6 +1047,7 @@ function openEntry(work,entry){
 function paintEntry(){
   const w=draft.work,T=TYPES[w.type],isNew=!draft.entryId;
   openSheet('<div class="toolbar"><h2 class="grow">'+(isNew?'Neuer Eintrag':'Eintrag bearbeiten')+'</h2><button class="btn ghost small" data-act="close">Schließen</button></div><div class="sheet">'
+    +(draft.scanNote==='same'?'<p class="banner" style="margin:0 0 12px"><b>Schon in deinem Logbuch</b>, genau diese Ausgabe. Hier kannst du den Eintrag bearbeiten.</p>':draft.scanNote==='new'?'<p class="banner" style="margin:0 0 12px"><b>Dieses Buch hast du schon.</b> Die gescannte Ausgabe (ISBN '+esc((draft.edition||{}).i||'')+') wird beim Speichern übernommen, es entsteht kein doppelter Eintrag.</p>':'')
     +(draft.fromWl?'<p class="banner" style="margin:0 0 12px">Dieser Titel war auf deiner <b>Watchlist</b>. Beim Speichern wird er dort entfernt und ins Logbuch übernommen.</p>':'')
     +(draft.manual?'<label for="m-title">Titel</label><input id="m-title" maxlength="300" value="'+esc(w.title||'')+'"><div class="row2"><div><label for="m-year">Jahr</label><input id="m-year" type="number" min="1000" max="2100" value="'+esc(w.year||'')+'"></div><div><label for="m-creator">'+T.by+'</label><input id="m-creator" maxlength="200" value="'+esc(w.creator||'')+'"></div></div>'
       :(x=>'<div class="whead">'+cover(x,true)+'<div><span class="meta" style="color:'+T.color+'">'+T.one+'</span><h2>'+esc(x.title)+'</h2><span class="meta">'+esc(workSub(x,draft))+'</span>')(ew(draft,w))+(w.seasons&&w.seasons.length?'<br><span class="meta">'+w.seasons.length+' Staffeln</span>':'')+'</div></div>')
@@ -1077,7 +1125,7 @@ async function sendRec(btn){
 }
 /* ---------- Overlay ---------- */
 function openSheet(html){$('#panel').classList.remove('asheet');$('#panel').innerHTML=html;const o=$('#overlay');o.classList.add('open');o.setAttribute('aria-hidden','false');o.scrollTop=0}
-function closeSheet(){epState=null;$('#panel').classList.remove('asheet');const o=$('#overlay');o.classList.remove('open');o.setAttribute('aria-hidden','true');draft=null}
+function closeSheet(){if(scanner)stopScan();epState=null;$('#panel').classList.remove('asheet');const o=$('#overlay');o.classList.remove('open');o.setAttribute('aria-hidden','true');draft=null}
 
 /* ---------- Freunde ---------- */
 let userHits=[];
@@ -1170,7 +1218,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.12.u<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.12.v<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2087,6 +2135,8 @@ document.addEventListener('click',async ev=>{
   else if(act==='pweye'){const i=a.parentNode.querySelector('input');const show=i.type==='password';i.type=show?'text':'password';a.setAttribute('aria-pressed',show);a.setAttribute('aria-label',show?'Passwort verbergen':'Passwort anzeigen')}
   else if(act==='avpick'){const f=$('#f-av');if(f){f.value='';f.onchange=()=>uploadAvatar(f.files[0]);f.click()}}
   else if(act==='avdel'){const {error}=await sb.from('profiles').update({avatar_url:null}).eq('id',myId());if(error)fail(error);else{S.me.avatar_url=null;const p=S.profiles.get(myId());if(p)p.avatar_url=null;render()}}
+  else if(act==='scan'){openScan()}
+  else if(act==='scanclose'){await stopScan();closeSheet();openAdd()}
   else if(act==='cmore'){(S.cOpen=S.cOpen||new Set()).add(a.dataset.e);render()}
   else if(act==='brvx'){S.brv=false;render()}
   else if(act==='brx'){S.br=null;render()}
@@ -2155,6 +2205,7 @@ async function toggleLike(eid){
   catch(e){S.likes.set(eid,l);render();fail(e)}
 }
 document.addEventListener('submit',async ev=>{
+  if(ev.target.matches('[data-isbnf]')){ev.preventDefault();const v=(($('#isbnin')||{}).value||'').replace(/[^\dX]/gi,'');if(/^(97[89]\d{10}|\d{9}[\dX])$/i.test(v)){await stopScan();handleIsbn(v)}else toast('Bitte eine gültige ISBN eingeben (10 oder 13 Stellen).');return}
   if(ev.target.matches('[data-edq]')){ev.preventDefault();openEditions(($('#edq')||{}).value||'');return}
   const f=ev.target;ev.preventDefault();
   if(f.id==='authf')submitAuth();
