@@ -1223,7 +1223,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.13.<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.13.b<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -1358,7 +1358,7 @@ function parseGoodreads(files){
   return rows.filter(r=>r['Title']).map(r=>{
     const shelf=r['Exclusive Shelf'],rating=+r['My Rating']||0,dr=isoDate(r['Date Read']);
     const status=shelf==='read'?'done':shelf==='currently-reading'?'doing':shelf==='to-read'?'watchlist':(rating||dr?'done':'watchlist');
-    const isbn=(r['ISBN13']||r['ISBN']||'').replace(/[^0-9X]/gi,'').toUpperCase();
+    const cl=v=>String(v||'').replace(/[^0-9X]/gi,'').toUpperCase(),isbn=cl(r['ISBN13'])||cl(r['ISBN']);
     const sp=s=>String(s||'').replace(/\s+/g,' ').trim(),pages=+r['Number of Pages']>0?+r['Number of Pages']:null;
     let review=cleanHtml(r['My Review']),rt=rating>0?rating:0;
     // Halbe Sterne, die nur im Review stehen (Goodreads kennt keine halben Sterne): "3.5*" oder "3,5 Sterne"
