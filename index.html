@@ -545,6 +545,13 @@ button.pcard{background:none;border:0;padding:0;color:inherit;font:inherit;text-
 .plogo{width:26px;height:26px;border-radius:7px;box-shadow:0 1px 4px rgba(0,0,0,.45);display:block}
 .attr{font-size:.7rem;color:var(--muted);margin:6px 0 0;opacity:.8}
 .feedh{margin:26px 0 12px}
+.feed{grid-template-columns:minmax(0,1fr)}.feed>*{min-width:0;max-width:100%}
+.feed>.lane,.feed>.memo,.feed>.ygoal,.feed>.goalcta,.feed>.feedh{margin-left:8px!important;margin-right:8px!important;max-width:calc(100% - 16px)}
+.feed>.lane .hs{margin:0 -8px;padding-inline:8px;scroll-padding-inline:8px}.feed>.lane .lhead .meta{display:none}
+.feed>.lane{margin-top:8px}.feed>.memo,.feed>.ygoal,.feed>.goalcta{margin-top:4px}.feed>.feedh{margin-top:14px;margin-bottom:0}
+.hs{max-width:none;overscroll-behavior-x:contain}
+.lane,.memo,.ygoal,.taste,.lists{min-width:0}
+html,body{overflow-x:hidden}
 /* Heute vor einem Jahr */
 .memo{margin-top:18px;border:1px solid var(--line);border-radius:16px;padding:14px;background:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--star) 14%,transparent),transparent 60%),var(--surface)}
 .memoh{display:flex;gap:12px;align-items:center;margin-bottom:10px}.memoh small{display:block;color:var(--muted);font-size:.82rem;margin-top:1px}
@@ -1391,7 +1398,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.14<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.14.a<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
