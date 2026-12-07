@@ -851,7 +851,7 @@ async function loadSocial(entries){
     q(sb.from('comments').select('*').in('entry_id',ids).order('created_at',{ascending:true}))
   ]);
   ids.forEach(id=>{S.likes.set(id,[]);S.comments.set(id,[])});
-  lk.forEach(l=>{S.likes.get(l.entry_id).push(l.user_id);S.emo.set(l.entry_id+'|'+l.user_id,l.emoji||'👍')});
+  lk.forEach(l=>{S.likes.get(l.entry_id).push(l.user_id);S.emo.set(l.entry_id+'|'+l.user_id,EMO.includes(l.emoji)?l.emoji:'👍')});
   cm.forEach(c=>S.comments.get(c.entry_id).push(c));
   await ensureProfiles(lk.map(l=>l.user_id).concat(cm.map(c=>c.user_id)));
 }
@@ -1084,7 +1084,7 @@ function postHTML(e){
   return '<article class="post" id="p-'+esc(e.id)+'"><div class="phead">'+av(e.user_id)+'<div class="main">'+who+' <span class="meta">· '+esc(mine?stLabel(w.type,e.status):({doing:{film:'schaut gerade',serie:'schaut gerade',buch:'liest gerade',game:'zockt gerade'},done:{film:'hat gesehen',serie:'hat gesehen',buch:'hat gelesen',game:'hat durchgespielt'}}[e.status]||{})[w.type]||stLabel(w.type,e.status))+(mine&&!e.is_public?' · nur für dich':'')+'</span><br><span class="meta">'+ago(e.updated_at)+'</span></div></div>'
     +poster(w,mine?'data-act="edit" '+ea:'tabindex="-1"')
     +'<div class="pbody">'+starLine(e.rating)+(e.review?(e.spoiler&&!(S.shown&&S.shown.has(e.id))?'<button class="spoil" data-act="spoilshow" data-e="'+esc(e.id)+'">'+icon('eye')+'<span><b>Enthält Spoiler</b><br>Tippen zum Anzeigen</span></button>':(e.spoiler?'<span class="spoiltag">Spoiler</span>':'')+'<p class="ptext">'+esc(e.review)+'</p>'):'')+'</div>'
-    +'<div class="pfoot"><div class="react"><button class="'+(liked?'liked':'')+'" data-act="reactpick" '+ea+' aria-pressed="'+liked+'" aria-expanded="'+(S.rpick===e.id)+'" aria-label="Reagieren" title="Reagieren">'+(liked?'<span class="emj">'+(S.emo.get(e.id+'|'+myId())||'👍')+'</span>':icon('thumb'))+'<span>'+(likes.length||'')+'</span></button>'
+    +'<div class="pfoot"><div class="react"><button class="'+(liked?'liked':'')+'" data-act="reactpick" '+ea+' aria-pressed="'+liked+'" aria-expanded="'+(S.rpick===e.id)+'" aria-label="Reagieren" title="Reagieren">'+(liked?'<span class="emj">'+esc(S.emo.get(e.id+'|'+myId())||'👍')+'</span>':icon('thumb'))+'<span>'+(likes.length||'')+'</span></button>'
     +'<button data-act="cfocus" '+ea+' aria-label="Kommentieren" title="Kommentieren">'+icon('bubble')+'<span>'+(cms.length||'')+'</span></button></div>'
     +(mine?'':'<button class="pflag" data-act="report" data-kind="entry" '+ea+' aria-label="Beitrag melden" title="Melden">'+icon('flag')+'</button>')+'</div>'
     +(S.rpick===e.id?reactPicker(e.id):'')
@@ -1506,7 +1506,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.22<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.22.a<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2493,7 +2493,7 @@ function reactSummary(eid){
   const cnt={};ids.forEach(u=>{const em=S.emo.get(eid+'|'+u)||'👍';cnt[em]=(cnt[em]||0)+1});
   const ems=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]),mine=ids.includes(myId()),others=ids.filter(u=>u!==myId());
   const who=mine?(others.length?'dir und '+(others.length===1?esc(nm(others[0])):others.length+' weiteren'):'dir'):(ids.length===1?esc(nm(ids[0])):esc(nm(ids[0]))+' und '+(ids.length-1)+(ids.length===2?' weiteren Person':' weiteren'));
-  return '<div class="plikes"><span class="rems">'+ems.map(e=>'<span>'+e+(cnt[e]>1?'<i>'+cnt[e]+'</i>':'')+'</span>').join('')+'</span><span>von '+who+'</span></div>';
+  return '<div class="plikes"><span class="rems">'+ems.map(e=>'<span>'+esc(e)+(cnt[e]>1?'<i>'+cnt[e]+'</i>':'')+'</span>').join('')+'</span><span>von '+who+'</span></div>';
 }
 function reactPicker(eid){
   const cur=(S.likes.get(eid)||[]).includes(myId())?(S.emo.get(eid+'|'+myId())||'👍'):'';
