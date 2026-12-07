@@ -405,7 +405,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .about{color:var(--muted);font-size:.8rem;margin:28px 0 0;line-height:1.5}
 .about a,.mabout a{color:inherit;text-decoration:underline}
 .recbox{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 14px}
-.recbox h3{margin:0 0 8px;font-size:1rem}
+.recbox h3{margin:0 0 8px;font-size:1rem;display:flex;align-items:center;gap:8px;line-height:1.3}.recbox h3>.ic{width:20px;height:20px;flex:none;color:var(--accent)}
 .mp{isolation:isolate;overflow:hidden}
 .hgear{position:absolute;right:4px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--muted);text-decoration:none;padding:6px 8px;border-radius:10px;min-width:44px;min-height:44px;justify-content:center}
 .hgear .ic{width:22px;height:22px}.hgear span{font-size:.62rem;font-weight:600}
@@ -1437,7 +1437,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.16<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.16.b<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -1850,8 +1850,8 @@ function renderImport(el){
       +'<label class="btn" style="display:inline-block;cursor:pointer">CSV-Datei wählen<input type="file" id="imp-gr" accept=".csv,text/csv" hidden></label></div>'
       +'<div class="recbox"><h3>'+icon('buch')+' StoryGraph</h3><ol class="hint" style="padding-left:18px;margin:0 0 10px"><li>Auf thestorygraph.com: Profil → <b>Manage Account</b> → <b>Export StoryGraph Library</b></li><li>CSV-Datei herunterladen und hier auswählen</li></ol>'
       +'<label class="btn" style="display:inline-block;cursor:pointer">CSV-Datei wählen<input type="file" id="imp-sg" accept=".csv,text/csv" hidden></label></div>'
-      +'<div class="recbox"><h3>'+icon('upload')+' PlotPals-Sicherung & andere Listen</h3><p class="hint" style="margin:0 0 8px">Für deine <b>PlotPals-Sicherung</b> (CSV oder JSON) und alles andere, zum Beispiel Backloggd, TV Time, Serializd oder Excel-Listen. Die erste Zeile braucht mindestens eine Spalte <b>Titel</b> (oder Title). Erkannt werden auch Typ, Jahr, Status, Bewertung, Review, Datum, gespielte Stunden und gesehene Folgen.</p>'
-      +'<label for="imp-deft" class="meta">Wenn keine Spalte „Typ“ vorhanden ist, sind es:</label><select id="imp-deft" style="display:block;margin:6px 0 10px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:16px">'+ORDER.map(t=>'<option value="'+t+'"'+(IMP.deft===t?' selected':'')+'>'+TYPES[t].label+'</option>').join('')+'</select>'
+      +'<div class="recbox"><h3>'+icon('upload')+' Andere Apps &amp; Sicherung</h3><p class="hint" style="margin:0 0 8px">Von TV Time, Backloggd, Serializd, aus einer Excel-Liste oder deiner PlotPals-Sicherung.</p>'
+      +'<label for="imp-deft" class="meta">Falls die Datei nicht sagt, was es ist:</label><select id="imp-deft" style="display:block;margin:6px 0 10px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:16px">'+ORDER.map(t=>'<option value="'+t+'"'+(IMP.deft===t?' selected':'')+'>'+TYPES[t].label+'</option>').join('')+'</select>'
       +'<label class="btn" style="display:inline-block;cursor:pointer">Datei wählen<input type="file" id="imp-csv" accept=".csv,text/csv,.txt,.json,application/json" hidden></label></div>'
       +'<div class="err" id="imp-err" role="alert"></div>';
     h+='<h2 style="margin:26px 0 6px">Export</h2><div class="recbox"><h3>'+icon('upload')+' Deine Daten herunterladen</h3><p class="hint" style="margin:0 0 10px">Alle '+S.mine.length+' Einträge mit Bewertungen, Reviews, Datum, gesehenen Folgen, Spielstunden und gewählten Ausgaben. Die CSV-Datei öffnet sich in Excel oder Numbers und lässt sich hier wieder importieren.</p>'
@@ -1859,12 +1859,6 @@ function renderImport(el){
     const nNo=S.mine.filter(e=>{const w=S.works.get(e.work_id);if(w&&w.type==='buch'&&e.edition&&e.edition.q)return !e.edition.c&&e.edition.q!=='none';return w&&w.source==='manual'&&(!w.cover_url||/\/b\/isbn\//.test(w.cover_url))&&(w.type!=='game'||CFG.rawg)}).length;
     if(IMP.fix)h+='<div class="recbox"><h3>Reparatur fertig ✓</h3><p style="margin:0">'+IMP.fix.fixed+' von '+IMP.fix.total+' Titeln haben jetzt ein Cover'+(IMP.fix.series?', davon '+IMP.fix.series+' als Serie erkannt':'')+'.'+(IMP.fix.left?' '+IMP.fix.left+' blieben ohne Treffer.':'')+'</p></div>';
     {const dg=findDupes(),nd=dg.reduce((a,g)=>a+g.length-1,0);if(nd)h+='<div class="recbox" style="border-color:var(--accent)"><h3>'+icon('refresh')+' Doppelte Einträge zusammenführen</h3><p class="hint">'+nd+(nd===1?' Titel ist':' Titel sind')+' doppelt in deinem Logbuch, zum Beispiel „'+esc(dg[0][0].w.title)+'“. PlotPals behält jeweils den Eintrag mit Cover und übernimmt Sterne, Review, Datum und Folgen der anderen.</p><button class="btn" data-act="mergedupes">Jetzt zusammenführen</button></div>'}
-    // Import prüfen: was sicher ist, was geraten wurde, was fehlt
-    {const bk=S.mine.filter(e=>e.edition&&e.edition.q&&(S.works.get(e.work_id)||{}).type==='buch');
-     if(bk.length){const ok=bk.filter(e=>e.edition.q==='isbn'||e.edition.q==='ok'),gs=bk.filter(e=>e.edition.q==='guess'),no=bk.filter(e=>e.edition.q==='none'||(e.edition.q==='title'&&!e.edition.c));
-      const row=(e,lab)=>{const w=ew(e,S.works.get(e.work_id)||{});return '<li><button class="row" data-act="edit" data-e="'+esc(e.id)+'">'+cover(w)+'<span class="main"><span class="ttl">'+esc(w.title)+'</span><span class="meta">'+esc([w.creator,e.edition.p,e.edition.y,e.edition.n?e.edition.n+' Seiten':''].filter(Boolean).join(' · '))+'</span><span class="meta">'+lab+'</span></span></button>'+(e.edition.q==='guess'?'<button class="btn small ghost" data-act="qok" data-e="'+esc(e.id)+'">Passt</button>':'')+'</li>'};
-      h+='<div class="recbox"><h3>'+icon('check')+' Import prüfen</h3><p class="hint">✅ '+ok.length+' sicher erkannt (ISBN) · ⚠️ '+gs.length+' Cover geraten · ❌ '+no.length+' ohne Cover</p>'
-        +(gs.length||no.length?'<p class="hint">Tippe ein Buch an und wähle bei „Ausgabe wählen“ die richtige Ausgabe oder lade ein eigenes Cover hoch. Bei ⚠️ kannst du mit „Passt“ bestätigen.</p><ul class="qlist">'+gs.map(e=>row(e,'⚠️ Cover über Titel gefunden, Ausgabe unsicher')).join('')+no.map(e=>row(e,'❌ Kein Cover gefunden')).join('')+'</ul>':'<p class="hint">Alles passt. 🎉</p>')+'</div>'}}
     if(nNo)h+='<div class="recbox"><h3>'+icon('refresh')+' Fehlende Cover reparieren</h3><p class="hint">'+nNo+' Titel haben kein Cover. PlotPals sucht sie nochmals bei TMDB und Open Library. Miniserien, die Letterboxd als Film führt, werden dabei als <b>Serie</b> erkannt.</p><button class="btn" data-act="fixcovers" style="margin-top:6px">Jetzt reparieren</button></div>';
     const nImp=S.mine.filter(e=>e.imported).length;
     if(nImp)h+='<div class="recbox" style="border-color:#5a2a2a"><h3>Import rückgängig machen</h3><p class="hint">Löscht alle '+nImp+' importierten Einträge. Was du selbst in PlotPals eingetragen hast, bleibt. Danach kannst du neu importieren.</p>'
