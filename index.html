@@ -545,6 +545,7 @@ button.pcard{background:none;border:0;padding:0;color:inherit;font:inherit;text-
 .plogo{width:26px;height:26px;border-radius:7px;box-shadow:0 1px 4px rgba(0,0,0,.45);display:block}
 .attr{font-size:.7rem;color:var(--muted);margin:6px 0 0;opacity:.8}
 .feedh{margin:26px 0 12px}
+.plink{display:block;border-radius:8px;transition:transform .12s}.plink:active{transform:scale(.92)}
 .fixnote{display:flex;gap:12px;align-items:flex-start;padding:12px;margin:0 0 12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
 .fixnote .main{display:flex;flex-direction:column;gap:3px;min-width:0}.fixnote .cov,.fixrow .cov{width:40px;height:60px}
 .fixbtns{display:flex;gap:12px;align-items:center;margin-top:6px}
@@ -1437,7 +1438,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.16.b<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.16.c<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2533,17 +2534,22 @@ function openSubs(){
     +(list.length?'<div class="subs">'+list.map(p=>'<label class="sub"><input type="checkbox" data-sub="'+p.id+'"'+(SUBS.has(p.id)?' checked':'')+'>'+logo(p,'slogo')+'<span>'+esc(p.n)+'</span></label>').join('')+'</div>':'<p class="muted">Noch keine Anbieter bekannt. Setz ein paar Filme oder Serien auf deine Watchlist.</p>')
     +'<p class="attr">Streaming-Daten: JustWatch</p></div>');
 }
+// Tippen aufs Logo: Suche des Dienstes mit dem Titel, sonst die Anbieterseite (TMDB/JustWatch)
+const PROVURL=[[/netflix/i,'https://www.netflix.com/search?q='],[/amazon|prime video/i,'https://www.primevideo.com/search?phrase='],[/disney/i,'https://www.disneyplus.com/search?q='],
+  [/^apple tv/i,'https://tv.apple.com/ch/search?term='],[/youtube/i,'https://www.youtube.com/results?search_query='],[/google play/i,'https://play.google.com/store/search?c=movies&q=']];
+function provUrl(p,w,fallback){const m=PROVURL.find(x=>x[0].test(p.n));return m?m[1]+encodeURIComponent(w.title):fallback||''}
 async function fillProv(){
   const box=$('#wprov');if(!box||!draft)return;const w=draft.work;
   const c=await tmInfo(w);if(!c||!draft||draft.work!==w||!$('#wprov'))return;
   const fl=(c.fl||[]).concat(c.fr||[]),seen=new Set(fl.map(p=>p.id)),rb=[];(c.rent||[]).concat(c.buy||[]).forEach(p=>{if(!seen.has(p.id)){seen.add(p.id);rb.push(p)}});
-  const row=(lbl,p)=>p.length?'<div class="wpr"><span class="wpl">'+lbl+'</span><span class="wpi">'+p.slice(0,6).map(x=>logo(x)).join('')+'</span></div>':'';
+  const lk=x=>{const u=provUrl(x,w,c.link);return u?'<a class="plink" href="'+esc(u)+'" target="_blank" rel="noopener" aria-label="'+esc(w.title)+' bei '+esc(x.n)+' öffnen">'+logo(x)+'</a>':logo(x)};
+  const row=(lbl,p)=>p.length?'<div class="wpr"><span class="wpl">'+lbl+'</span><span class="wpi">'+p.slice(0,6).map(lk).join('')+'</span></div>':'';
   let h=row('Im Abo',fl)+row('Leihen / Kaufen',rb);
   if(!h)h='<p class="meta" style="margin:2px 0 0">In der Schweiz zurzeit bei keinem Streamingdienst.</p>';
   let nx='';
   if(w.type==='serie'&&c.next&&c.next.d&&dayDiff(c.next.d,dloc())>=0)nx='<p class="wnext">'+icon('cal')+'<span>Nächste Folge: S'+c.next.s+' F'+c.next.e+' · '+cap(relDay(c.next.d))+'</span></p>';
   else if(w.type==='film'&&c.cin&&dayDiff(c.cin,dloc())>0)nx='<p class="wnext">'+icon('cal')+'<span>Kinostart: '+new Date(c.cin+'T12:00').toLocaleDateString('de-CH',{day:'numeric',month:'long',year:'numeric'})+'</span></p>';
-  box.innerHTML='<div class="wph">'+icon('play')+'<b>Wo läuft’s?</b>'+(c.link?'<a href="'+esc(c.link)+'" target="_blank" rel="noopener">Alle Anbieter ›</a>':'')+'</div>'+h+nx+'<p class="attr">Daten: JustWatch</p>';
+  box.innerHTML='<div class="wph">'+icon('play')+'<b>Wo läuft’s?</b>'+(c.link?'<a href="'+esc(c.link)+'" target="_blank" rel="noopener">Alle Anbieter ›</a>':'')+'</div>'+h+nx+'<p class="attr">Logo antippen zum Öffnen · Daten: JustWatch</p>';
   box.hidden=false;
 }
 
