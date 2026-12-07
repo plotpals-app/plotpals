@@ -545,6 +545,12 @@ button.pcard{background:none;border:0;padding:0;color:inherit;font:inherit;text-
 .plogo{width:26px;height:26px;border-radius:7px;box-shadow:0 1px 4px rgba(0,0,0,.45);display:block}
 .attr{font-size:.7rem;color:var(--muted);margin:6px 0 0;opacity:.8}
 .feedh{margin:26px 0 12px}
+.fixnote{display:flex;gap:12px;align-items:flex-start;padding:12px;margin:0 0 12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
+.fixnote .main{display:flex;flex-direction:column;gap:3px;min-width:0}.fixnote .cov,.fixrow .cov{width:40px;height:60px}
+.fixbtns{display:flex;gap:12px;align-items:center;margin-top:6px}
+.fixrow{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.fixrow .main{flex:1;min-width:140px;display:flex;flex-direction:column;gap:2px}.fixrow .ttl{font-weight:600}
+.fixpair{display:flex;align-items:center;gap:4px;flex:none}.fixpair .cov:first-child:not(:only-child){opacity:.5}.fixarrow{color:var(--muted)}
+.fixrow .fixbtns{margin-top:0;width:100%;justify-content:flex-end}
 .rmwarn{margin-bottom:12px;border-color:color-mix(in srgb,var(--star) 45%,var(--line))!important}.rmwarn>.ic{color:var(--star)}
 .rmbtn{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px}.rmbtn .ic{width:16px;height:16px}
 .larow:disabled{opacity:.5}
@@ -849,7 +855,7 @@ async function loadAll(){
   await loadMe();
   if(!S.me||!S.me.username)return;
   await loadFriends();
-  await Promise.all([loadMine(),loadRecs(),loadNotice(),loadFriendAct(),loadLists().catch(()=>{}),loadActivity().catch(()=>{})]);
+  await Promise.all([loadMine(),loadRecs(),loadNotice(),loadFriendAct(),loadLists().catch(()=>{}),loadActivity().catch(()=>{}),loadFixes().catch(()=>{})]);
   await loadEpisodes().catch(()=>{});
   await loadFeed();
   S.loaded=true;startFeedTimer();
@@ -1098,6 +1104,7 @@ function renderBib(el){
   const nd=findDupes().reduce((a,g)=>a+g.length-1,0);
   const wl=S.mine.filter(e=>e.status==='watchlist').length;
   el.innerHTML='<div class="seg">'+[['log','Mein Logbuch'],['watchlist','Watchlist'+(wl?' · '+wl:'')]].map(b=>'<button data-bw="'+b[0]+'" aria-pressed="'+(S.bw===b[0])+'">'+b[1]+'</button>').join('')+'</div>'
+    +((()=>{const n=S.bw==='log'||S.bw==='watchlist'?S.mine.filter(e=>fixFor(e)).length:0;return n?'<div class="banner dupbar fixbar"><span>Für '+n+(n===1?' Titel gibt':' Titel gibt')+' es eine Korrektur aus der Community.</span><button class="btn small" data-act="fixlist">Ansehen</button></div>':''})())
     +(nd?'<div class="banner dupbar"><span>'+nd+(nd===1?' Titel ist':' Titel sind')+' doppelt in deinem Logbuch.</span><button class="btn small" data-act="mergedupes"'+(IMP.running?' disabled':'')+'>'+(IMP.running?'Läuft …':'Zusammenführen')+'</button></div>':'')
     +'<div class="chips">'+[['all','Alle']].concat(ORDER.map(t=>[t,TYPES[t].label])).map(c=>'<button class="chipb" data-bt="'+c[0]+'" aria-pressed="'+(S.bt===c[0])+'" aria-label="'+c[1]+'">'+(c[0]==='all'?'Alle':icon(c[0])+'<span>'+c[1]+'</span>')+'</button>').join('')+'</div>'
     +(S.bw==='watchlist'&&Object.keys(TMC).length?'<div class="chips yrchips"><button class="chipb" data-act="bst" aria-pressed="'+(!!S.bst)+'">'+icon('play')+'<span>'+(S.bst?'Jetzt streambar ✕':'Jetzt streambar')+'</span></button></div>':'')+(S.bw==='log'?'<div class="chips yrchips"><button class="chipb" data-act="byr" aria-pressed="'+(!!S.by)+'">'+(S.by?(S.bdone?'Beendet ':'Nur ')+S.by+' ✕':'Nur dieses Jahr')+'</button>'+(S.br?'<button class="chipb" data-act="brx" aria-pressed="true">'+S.br.toLocaleString('de-CH')+' ★ ✕</button>':'')+(S.brv?'<button class="chipb" data-act="brvx" aria-pressed="true">Mit Review ✕</button>':'')+'</div>':'')
@@ -1246,7 +1253,8 @@ function paintEntry(){
     +(draft.fromWl?'<p class="banner" style="margin:0 0 12px">Dieser Titel war auf deiner <b>Watchlist</b>. Beim Speichern wird er dort entfernt und ins Logbuch übernommen.</p>':'')
     +(draft.manual?'<label for="m-title">Titel</label><input id="m-title" maxlength="300" value="'+esc(w.title||'')+'"><div class="row2"><div><label for="m-year">Jahr</label><input id="m-year" type="number" min="1000" max="2100" value="'+esc(w.year||'')+'"></div><div><label for="m-creator">'+T.by+'</label><input id="m-creator" maxlength="200" value="'+esc(w.creator||'')+'"></div></div>'
       :(x=>'<div class="whead">'+cover(x,true)+'<div><span class="meta" style="color:'+T.color+'">'+T.one+'</span><h2>'+esc(x.title)+'</h2><span class="meta">'+esc(workSub(x,draft))+'</span>')(ew(draft,w))+(w.seasons&&w.seasons.length?'<br><span class="meta">'+w.seasons.length+' Staffeln</span>':'')+'</div></div>')
-    +((w.type==='film'||w.type==='serie')&&draft.entryId&&!draft.edition&&!w.cover_url?'<button class="epbtn rmwarn" data-act="rematch">'+icon(w.type)+'<span><b>Kein Cover? '+(w.type==='film'?'Falscher Film':'Falsche Serie')+'?</b><br><span class="meta">Richtigen Titel wählen, Bewertung bleibt</span></span><span class="go">›</span></button>':'')
+    +((()=>{const f=draft.entryId&&fixFor(S.mine.find(x=>x.id===draft.entryId));return f?'<div class="fixnote"><span class="fixpair">'+cover(f.w)+'</span><span class="main"><b>Die Community hat das korrigiert</b><span class="meta">'+(f.n>1?f.n+' Leute meinen':'Jemand meint')+', gemeint ist „'+esc(f.w.title)+'“'+(f.w.year?' ('+f.w.year+')':'')+'.</span><span class="fixbtns"><button class="btn small" data-act="fixone" data-e="'+esc(draft.entryId)+'">Übernehmen</button><button class="linkbtn" data-act="fixno" data-e="'+esc(draft.entryId)+'">Passt so</button></span></span></div>':''})())
+    +((w.type==='film'||w.type==='serie')&&draft.entryId&&!draft.edition&&!w.cover_url&&!fixFor(S.mine.find(x=>x.id===draft.entryId))?'<button class="epbtn rmwarn" data-act="rematch">'+icon(w.type)+'<span><b>Kein Cover? '+(w.type==='film'?'Falscher Film':'Falsche Serie')+'?</b><br><span class="meta">Richtigen Titel wählen, Bewertung bleibt</span></span><span class="go">›</span></button>':'')
     +(!draft.manual&&(w.type==='film'||w.type==='serie')&&w.source==='tmdb'?'<div class="wprov" id="wprov" hidden></div>':'')
     +(!draft.manual?'<div class="wacts"><button type="button" class="pill" data-act="listpick">'+icon('list')+'Zu Liste</button>'+(S.friends.length?'<button type="button" class="pill" data-act="recopen">'+icon('send')+'Empfehlen</button>':'')+'</div>':'')
     +(w.type==='buch'&&!draft.manual?'<button class="epbtn" data-act="editions">'+icon('buch')+'<span><b>Ausgabe wählen</b><br><span class="meta">'+(draft.edition&&draft.edition.o&&!draft.edition.p?'Eigenes Cover':draft.edition?esc([draft.edition.l?langName(draft.edition.l):'',draft.edition.p,draft.edition.y,draft.edition.n?draft.edition.n+' Seiten':''].filter(Boolean).join(' · ')||'Gewählt'):'Sprache, Verlag, Cover wie bei Goodreads')+'</span></span><span class="go">›</span></button>':'')
@@ -1429,7 +1437,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.15.a<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.16<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -1602,7 +1610,9 @@ async function matchTV(it){
 }
 async function matchAny(it){
   // Letterboxd führt Miniserien als Filme: zuerst Film, sonst Serie
-  if(it.type==='film'||it.type==='serie'){const a=it.type==='serie'?matchTV:matchFilm,b=it.type==='serie'?matchFilm:matchTV;return (await a(it))||(await b(it))}
+  if(it.type==='film'||it.type==='serie'){const a=it.type==='serie'?matchTV:matchFilm,b=it.type==='serie'?matchFilm:matchTV;const r=(await a(it))||(await b(it));
+    const to=r&&S.fixSrc.get(r.type+'|'+r.source+'|'+r.source_id),t=to&&S.works.get(to);
+    return t?{type:t.type,source:t.source,source_id:t.source_id,title:t.title,year:t.year,creator:t.creator||'',cover_url:t.cover_url||''}:r}
   if(it.type==='buch')return matchBook(it);
   if(it.type==='game')return matchGame(it);
   return null;
@@ -2793,6 +2803,35 @@ function kinoHTML(){
 const kinoWork=id=>KINO.now.concat(KINO.soon).find(w=>w.source_id===id);
 
 
+
+/* ---------- Community-Korrekturen ---------- */
+S.fixes=new Map();S.fixSrc=new Map();
+const FIXOK=new Set((()=>{try{return JSON.parse(localStorage.getItem('pp-fixok')||'[]')}catch(e){return[]}})());
+async function loadFixes(){
+  if(S.noFixes)return;
+  const {data,error}=await sb.from('work_fixes').select('from_work,to_work').limit(5000);
+  if(error){S.noFixes=true;return}
+  const cnt=new Map();(data||[]).forEach(r=>{const m=cnt.get(r.from_work)||new Map();m.set(r.to_work,(m.get(r.to_work)||0)+1);cnt.set(r.from_work,m)});
+  S.fixes=new Map();cnt.forEach((m,from)=>{const [to,n]=[...m.entries()].sort((a,b)=>b[1]-a[1])[0];S.fixes.set(from,{to,n})});
+  await ensureWorks([...S.fixes.keys()].concat([...S.fixes.values()].map(f=>f.to)));
+  S.fixSrc=new Map();S.fixes.forEach((f,from)=>{const a=S.works.get(from);if(a)S.fixSrc.set(a.type+'|'+a.source+'|'+a.source_id,f.to)});
+}
+function fixFor(e){if(!e||FIXOK.has(e.work_id))return null;const f=S.fixes.get(e.work_id);if(!f||S.mine.some(x=>x.work_id===f.to&&x.id===e.id))return null;const w=S.works.get(f.to);return w?{w,n:f.n}:null}
+function openFixes(){
+  const l=S.mine.map(e=>({e,f:fixFor(e)})).filter(x=>x.f);if(!l.length)return toast('Keine offenen Korrekturen.');
+  openSheet('<div class="toolbar"><h2 class="grow">Korrekturen</h2><button class="btn ghost small" data-act="close">Schließen</button></div><div class="sheet">'
+    +'<p class="hint" style="margin:0 0 10px">Andere haben diese Titel nach dem Import korrigiert. Deine Sterne, dein Text und dein Datum bleiben erhalten.</p>'
+    +'<ul class="lalist fixlist">'+l.map(x=>{const a=S.works.get(x.e.work_id);return '<li class="fixrow"><span class="fixpair">'+cover(a)+'<span class="fixarrow">→</span>'+cover(x.f.w)+'</span><span class="main"><span class="ttl">'+esc(x.f.w.title)+'</span><span class="meta">statt '+esc([a.title,a.year].filter(Boolean).join(' · '))+'</span></span><span class="fixbtns"><button class="btn small" data-act="fixone" data-e="'+esc(x.e.id)+'">Übernehmen</button><button class="linkbtn" data-act="fixno" data-e="'+esc(x.e.id)+'">Passt so</button></span></li>'}).join('')+'</ul>'
+    +'<div class="actions"><span></span><button class="btn" data-act="fixall">Alle übernehmen</button></div></div>');
+}
+async function moveEntry(old,target){
+  const ex=S.mine.find(e=>e.work_id===target.id&&e.id!==old.id);
+  if(ex)await saveEntry(target,{status:ex.status,rating:ex.rating>0?ex.rating:old.rating,review:ex.review||old.review,finished_on:ex.finished_on||old.finished_on,is_public:ex.is_public,spoiler:ex.spoiler},ex.id);
+  else await saveEntry(target,{status:old.status,rating:old.rating,review:old.review,finished_on:old.finished_on,is_public:old.is_public,spoiler:old.spoiler,playtime_min:old.playtime_min});
+  await q(sb.from('entries').delete().eq('id',old.id));
+}
+async function applyFix(eid,quiet){const e=S.mine.find(x=>x.id===eid),f=fixFor(e);if(!f)return;await moveEntry(e,f.w);if(!quiet){await Promise.all([loadMine(),loadFeed()])}}
+
 /* ---------- Falschen Film/Serie korrigieren ---------- */
 function openRematch(){
   readDraft();const w=draft.work;
@@ -2813,10 +2852,9 @@ async function rematchTo(w,btn){
   const old=S.mine.find(e=>e.id===draft.entryId);if(!old)return;
   btn.disabled=true;btn.querySelector('.go').textContent='…';
   try{
-    const dbw=await ensureWork(w),ex=S.mine.find(e=>e.work_id===dbw.id&&e.id!==old.id);
-    if(ex){const f={status:ex.status,rating:ex.rating>0?ex.rating:old.rating,review:ex.review||old.review,finished_on:ex.finished_on||old.finished_on,is_public:ex.is_public,spoiler:ex.spoiler};await saveEntry(dbw,f,ex.id)}
-    else await saveEntry(dbw,{status:old.status,rating:old.rating,review:old.review,finished_on:old.finished_on,is_public:old.is_public,spoiler:old.spoiler,playtime_min:old.playtime_min});
-    await q(sb.from('entries').delete().eq('id',old.id));
+    const dbw=await ensureWork(w),fromW=old.work_id;
+    await moveEntry(old,dbw);
+    if(!S.noFixes&&fromW!==dbw.id)sb.from('work_fixes').insert({from_work:fromW,to_work:dbw.id}).then(r=>{if(r.error&&!/duplicate|23505/.test(r.error.message+r.error.code))S.noFixes=/work_fixes/.test(r.error.message||'')},()=>{});
     await Promise.all([loadMine(),loadFeed()]);
     const ne=S.mine.find(e=>e.work_id===dbw.id);toast('Korrigiert: „'+dbw.title+'“.');
     if(ne)openEntry(S.works.get(dbw.id),ne);else{closeSheet();render()}
@@ -2878,6 +2916,11 @@ document.addEventListener('click',async ev=>{
   else if(act==='gyear'){S.gy=+a.dataset.y;render()}
   else if(act==='stab'){S.st=a.dataset.k;render();window.scrollTo(0,0)}
   else if(act==='rematch')openRematch();
+  else if(act==='fixlist')openFixes();
+  else if(act==='fixno'){const e=S.mine.find(x=>x.id===a.dataset.e);if(e){FIXOK.add(e.work_id);try{localStorage.setItem('pp-fixok',JSON.stringify([...FIXOK]))}catch(x){}}if($('.fixlist')&&S.mine.some(x=>fixFor(x)))openFixes();else if(draft&&draft.entryId===a.dataset.e)paintEntry();else{closeSheet();render()}}
+  else if(act==='fixone'){a.disabled=true;const inList=!!$('.fixlist');try{const e=S.mine.find(x=>x.id===a.dataset.e),f=fixFor(e);await applyFix(a.dataset.e);toast('Korrigiert.');
+      if(inList&&S.mine.some(x=>fixFor(x)))openFixes();else if(!inList&&f){const ne=S.mine.find(x=>x.work_id===f.w.id);ne?openEntry(S.works.get(f.w.id),ne):closeSheet()}else closeSheet();render()}catch(e){a.disabled=false;fail(e)}}
+  else if(act==='fixall'){a.disabled=true;let n=0;try{for(const e of S.mine.filter(x=>fixFor(x))){await applyFix(e.id,true);n++}await Promise.all([loadMine(),loadFeed()]);closeSheet();toast(n+(n===1?' Titel':' Titel')+' korrigiert.');render()}catch(e){a.disabled=false;fail(e)}}
   else if(act==='rmpick'){const w=(S.rmres||[])[+a.dataset.i];if(w)rematchTo(w,a)}
   else if(act==='kinotab'){S.kt=a.dataset.k;render()}
   else if(act==='kinoopen'){const w=kinoWork(a.dataset.k);if(!w)return;const e=kinoMine(w);if(e)openEntry(S.works.get(e.work_id),e);else{const {d,...x}=w;openEntry(x)}}
