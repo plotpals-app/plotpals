@@ -545,6 +545,16 @@ button.pcard{background:none;border:0;padding:0;color:inherit;font:inherit;text-
 .plogo{width:26px;height:26px;border-radius:7px;box-shadow:0 1px 4px rgba(0,0,0,.45);display:block}
 .attr{font-size:.7rem;color:var(--muted);margin:6px 0 0;opacity:.8}
 .feedh{margin:26px 0 12px}
+.epprog{border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 12px;background:var(--surface)}
+.eph{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.eplist li:has(.eprow){padding:0}
+.eprow{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;padding:9px 2px;min-height:52px;color:var(--fg);font:inherit;text-align:left}
+.eprow .epmain{display:flex;flex-direction:column;gap:2px;min-width:0}.eprow:disabled{opacity:.45}
+.eprow .epchk{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;flex:none;color:var(--accent-fg)}
+.eprow[aria-pressed=true] .epchk{background:var(--serie);border-color:var(--serie)}.eprow .epchk .ic{width:16px;height:16px}
+.seasrate{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;margin:0 0 10px;border-radius:14px;border:1px solid var(--line);background:var(--surface)}
+.seasrate.ask{border-color:color-mix(in srgb,var(--star) 55%,var(--line));background:color-mix(in srgb,var(--star) 9%,var(--surface));animation:rpop .2s ease-out}
+.seasrate.ask b{width:100%}.seasrate .linkbtn{margin-left:auto;font-size:.85rem}
 .plink{display:block;border-radius:8px;transition:transform .12s}.plink:active{transform:scale(.92)}
 .fixnote{display:flex;gap:12px;align-items:flex-start;padding:12px;margin:0 0 12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
 .fixnote .main{display:flex;flex-direction:column;gap:3px;min-width:0}.fixnote .cov,.fixrow .cov{width:40px;height:60px}
@@ -857,6 +867,7 @@ async function loadAll(){
   if(!S.me||!S.me.username)return;
   await loadFriends();
   await Promise.all([loadMine(),loadRecs(),loadNotice(),loadFriendAct(),loadLists().catch(()=>{}),loadActivity().catch(()=>{}),loadFixes().catch(()=>{})]);
+  loadSeasonRatings().catch(()=>{});
   await loadEpisodes().catch(()=>{});
   await loadFeed();
   S.loaded=true;startFeedTimer();
@@ -1259,7 +1270,7 @@ function paintEntry(){
     +(!draft.manual&&(w.type==='film'||w.type==='serie')&&w.source==='tmdb'?'<div class="wprov" id="wprov" hidden></div>':'')
     +(!draft.manual?'<div class="wacts"><button type="button" class="pill" data-act="listpick">'+icon('list')+'Zu Liste</button>'+(S.friends.length?'<button type="button" class="pill" data-act="recopen">'+icon('send')+'Empfehlen</button>':'')+'</div>':'')
     +(w.type==='buch'&&!draft.manual?'<button class="epbtn" data-act="editions">'+icon('buch')+'<span><b>Ausgabe wählen</b><br><span class="meta">'+(draft.edition&&draft.edition.o&&!draft.edition.p?'Eigenes Cover':draft.edition?esc([draft.edition.l?langName(draft.edition.l):'',draft.edition.p,draft.edition.y,draft.edition.n?draft.edition.n+' Seiten':''].filter(Boolean).join(' · ')||'Gewählt'):'Sprache, Verlag, Cover wie bei Goodreads')+'</span></span><span class="go">›</span></button>':'')
-    +(w.type==='serie'&&!draft.manual?(p=>'<button class="epbtn" data-act="eps">'+icon('serie')+'<span><b>Staffeln & Episoden</b><br><span class="meta">'+(p&&p.done?esc(p.label):isNew?'Einzelne Folgen abhaken und bewerten':'Gesehene Folgen abhaken und bewerten')+'</span></span><span class="go">›</span></button>')(epProgress(S.mine.find(x=>x.id===draft.entryId)||{})):'')
+    +(w.type==='serie'&&!draft.manual?(p=>'<button class="epbtn" data-act="eps">'+icon('serie')+'<span><b>Staffeln & Episoden</b><br><span class="meta">'+(p&&p.done?esc(p.label):isNew?'Folgen abhaken, Staffeln bewerten':'Folgen abhaken, Staffeln bewerten')+'</span></span><span class="go">›</span></button>')(epProgress(S.mine.find(x=>x.id===draft.entryId)||{})):'')
     +'<label>Status</label><div class="stseg" role="group" aria-label="Status">'+T.st.slice().reverse().map(s=>'<button type="button" data-stv="'+s[0]+'" aria-pressed="'+(draft.status===s[0])+'">'+s[1]+'</button>').join('')+'</div><input type="hidden" id="f-status" value="'+esc(draft.status)+'">'
     +'<label>Bewertung <span class="meta" style="font-weight:400">· linke Sternhälfte = halber Stern</span></label><div class="stars" data-t="rating">'+stars(draft.rating)+'</div>'
     +'<label for="f-review">Deine Meinung</label><textarea id="f-review" maxlength="6000" rows="3" placeholder="Was hat dir gefallen? (optional)">'+esc(draft.review)+'</textarea>'
@@ -1438,7 +1449,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.16.c<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.17.a<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2245,35 +2256,63 @@ async function loadSeasonList(){
   if(!st.list){const n=(st.w.seasons||[])[st.season-1]||0;st.list=Array.from({length:n},(_,i)=>({n:i+1,title:'Folge '+(i+1)}))}
   paintEpisodes();
 }
+const SR=new Map(); // Staffel-Bewertungen: entryId -> {staffel: sterne}
+async function loadSeasonRatings(){
+  if(S.noSR)return;const ids=S.mine.filter(e=>(S.works.get(e.work_id)||{}).type==='serie').map(e=>e.id);SR.clear();
+  for(let i=0;i<ids.length;i+=150){const {data,error}=await sb.from('season_ratings').select('entry_id,season,rating').in('entry_id',ids.slice(i,i+150));
+    if(error){S.noSR=true;return}(data||[]).forEach(r=>{if(!SR.has(r.entry_id))SR.set(r.entry_id,{});SR.get(r.entry_id)[r.season]=+r.rating})}
+}
 function paintEpisodes(){
   const st=epState;if(!st)return;const w=st.w,eps=EP.get(st.e.id)||[],has=(s,n)=>eps.find(x=>x.season===s&&x.episode===n);
-  const seasons=w.seasons||[],pr=epProgress(st.e);
+  const seasons=w.seasons||[],tot=seasons.reduce((a,b)=>a+b,0),sr=SR.get(st.e.id)||{};
+  const last=eps.slice().sort((a,b)=>b.season-a.season||b.episode-a.episode)[0];
   let h='<div class="toolbar"><h2 class="grow">'+esc(w.title)+'</h2><button class="btn ghost small" data-act="epback">Zurück</button></div>';
-  h+='<p class="meta" style="margin:-6px 0 10px">'+(pr&&pr.done?pr.done+(pr.tot?' von '+pr.tot:'')+' Folgen gesehen':'Tippe auf eine Folge, um sie als gesehen zu markieren.')+'</p>';
-  if(pr&&pr.tot)h+='<span class="pbar" style="margin-bottom:12px"><i style="width:'+Math.round(pr.done/pr.tot*100)+'%;background:var(--serie)"></i></span>';
-  // Durchschnitt aus den Folgen-Bewertungen
-  const avgOf=l=>{const r=l.filter(x=>x.rating>0);return r.length?{a:r.reduce((t,x)=>t+ +x.rating,0)/r.length,n:r.length}:null};
-  const all=avgOf(eps);
-  if(all){const sug=Math.round(all.a*2)/2,cur=+st.e.rating||0;
-    h+='<div class="epavg"><span>'+icon('star')+'<b>Ø '+all.a.toLocaleString('de-CH',{maximumFractionDigits:1})+'</b> aus '+all.n+(all.n===1?' bewerteten Folge':' bewerteten Folgen')+'</span>'
-      +(cur!==sug?'<button class="btn small ghost" data-act="epavgset" data-v="'+sug+'">Als Serien-Bewertung ('+fmt(sug)+' ★)</button>':'<span class="meta">= deine Serien-Bewertung</span>')+'</div>'}
+  // Fortschritt
+  h+='<div class="epprog">'+(last?'<div class="eph"><b>Bis S'+last.season+' · F'+last.episode+'</b><span class="meta">'+eps.length+(tot?' von '+tot:'')+' Folgen'+(tot?' · '+Math.round(eps.length/tot*100)+' %':'')+'</span></div>':'<div class="eph"><b>Noch nichts gesehen</b></div>')
+    +(tot?'<span class="pbar"><i style="width:'+Math.min(100,Math.round(eps.length/tot*100))+'%;background:var(--serie)"></i></span>':'')
+    +'<p class="hint" style="margin:8px 0 0">Tippe auf die Folge, bis zu der du geschaut hast. Alles davor wird mit abgehakt.</p></div>';
+  // Staffel-Durchschnitt als Vorschlag für die Serie
+  const rs=Object.values(sr);if(rs.length){const a=rs.reduce((t,x)=>t+x,0)/rs.length,sug=Math.round(a*2)/2,cur=+st.e.rating||0;
+    h+='<div class="epavg"><span>'+icon('star')+'<b>Ø '+a.toLocaleString('de-CH',{maximumFractionDigits:1})+'</b> aus '+rs.length+(rs.length===1?' Staffel':' Staffeln')+'</span>'+(cur!==sug?'<button class="btn small ghost" data-act="epavgset" data-v="'+sug+'">Für die Serie übernehmen</button>':'<span class="meta">= deine Serien-Bewertung</span>')+'</div>'}
   if(!seasons.length&&!st.list)h+=st.err?'<p class="err">'+esc(st.err)+'</p>':'<p class="loading">Staffeln werden geladen …</p>';
   else if(!seasons.length)h+='<p class="hint">Für diese Serie sind keine Staffeln bekannt. Sie ist ohne Datenbank-Verknüpfung eingetragen. Tipp: Eintrag löschen und über die Suche neu hinzufügen.</p>';
   else{
-    h+='<div class="seasons" role="tablist">'+seasons.map((n,i)=>{const s=i+1,c=eps.filter(x=>x.season===s).length;return '<button role="tab" data-season="'+s+'" aria-selected="'+(st.season===s)+'" class="'+(c===n?'full':c?'part':'')+'">S'+s+'<small>'+c+'/'+n+'</small></button>'}).join('')+'</div>';
+    h+='<div class="seasons" role="tablist">'+seasons.map((n,i)=>{const s=i+1,c=eps.filter(x=>x.season===s).length;return '<button role="tab" data-season="'+s+'" aria-selected="'+(st.season===s)+'" class="'+(c>=n?'full':c?'part':'')+'">S'+s+'<small>'+(sr[s]?'★ '+fmt(sr[s]):c+'/'+n)+'</small></button>'}).join('')+'</div>';
     if(!st.list)h+='<p class="loading">Folgen werden geladen …</p>';
     else{
-      const all=st.list.length&&st.list.every(x=>has(st.season,x.n)),sa=avgOf(eps.filter(x=>x.season===st.season));
-      if(sa)h+='<p class="meta" style="margin:2px 0 6px">Staffel '+st.season+': <b style="color:var(--star)">Ø '+sa.a.toLocaleString('de-CH',{maximumFractionDigits:1})+' ★</b> · '+sa.n+' von '+st.list.length+' Folgen bewertet</p>';
-      h+='<div class="btnrow" style="margin:4px 0 8px"><button class="btn small'+(all?' ghost':'')+'" data-act="epseason">'+(all?'Staffel '+st.season+' zurücksetzen':'Ganze Staffel '+st.season+' gesehen')+'</button></div>';
-      h+='<ul class="eplist">'+st.list.map(x=>{const r=has(st.season,x.n),future=x.date&&x.date>new Date().toISOString().slice(0,10);
-        return '<li class="'+(r?'seen':'')+'"><button class="epchk" data-ep="'+x.n+'" aria-pressed="'+!!r+'" aria-label="Folge '+x.n+(r?' gesehen':' nicht gesehen')+'">'+(r?icon('check'):'')+'</button>'
-          +'<button class="epmain" data-epopen="'+x.n+'"><b>'+x.n+'. '+esc(x.title||('Folge '+x.n))+'</b><span class="meta">'+(x.date?new Date(x.date+'T12:00').toLocaleDateString('de-CH'):'')+(future?' · noch nicht erschienen':'')+(r&&r.rating?' · <span style="color:var(--star)">★ '+fmt(r.rating)+'</span>':r?' · <span class="eprl">☆ bewerten</span>':'')+'</span></button>'
-          +(st.open===x.n&&r?'<div class="eprate"><span class="meta">Folge bewerten:</span><div class="stars" data-ep-rate="'+x.n+'">'+stars(+r.rating||0)+'</div></div>':'')+'</li>'}).join('')+'</ul>';
+      const today=dloc(),rel=st.list.filter(x=>!(x.date&&x.date>today)),full=rel.length&&rel.every(x=>has(st.season,x.n)),srv=sr[st.season]||0;
+      if(full&&!S.noSR)h+='<div class="seasrate'+(st.prompt===st.season?' ask':'')+'">'+(st.prompt===st.season?'<b>Staffel '+st.season+' geschafft! Wie fandest du sie?</b>':'<span class="meta">Staffel '+st.season+' bewerten</span>')
+        +'<div class="stars" data-sea-rate="'+st.season+'">'+stars(srv)+'</div>'+(st.prompt===st.season?'<button class="linkbtn" data-act="seaskip">Überspringen</button>':srv?'<button class="linkbtn" data-act="seaclear">Entfernen</button>':'')+'</div>';
+      h+='<div class="btnrow" style="margin:4px 0 8px"><button class="btn small'+(full?' ghost':'')+'" data-act="epseason">'+(full?'Staffel '+st.season+' zurücksetzen':'Ganze Staffel '+st.season+' gesehen')+'</button></div>';
+      h+='<ul class="eplist">'+st.list.map(x=>{const r=has(st.season,x.n),future=x.date&&x.date>today;
+        return '<li class="'+(r?'seen':'')+(future?' future':'')+'"><button class="eprow" data-ep="'+x.n+'"'+(future?' disabled':'')+' aria-pressed="'+!!r+'" aria-label="Folge '+x.n+(r?', gesehen. Tippen zum Entfernen':', bis hier gesehen markieren')+'"><span class="epchk">'+(r?icon('check'):'')+'</span>'
+          +'<span class="epmain"><b>'+x.n+'. '+esc(x.title||('Folge '+x.n))+'</b><span class="meta">'+(x.date?new Date(x.date+'T12:00').toLocaleDateString('de-CH'):'')+(future?' · erscheint noch':'')+'</span></span></button></li>'}).join('')+'</ul>';
     }
   }
-  h+='<p class="hint" style="margin-top:10px">Tippe auf den Titel einer Folge, um sie mit Sternen zu bewerten. Aus allen Folgen entsteht der Durchschnitt.</p><p class="about">Episodendaten: TMDB</p>';
+  h+='<p class="about">Episodendaten: TMDB</p>';
   $('#panel').innerHTML=h;
+}
+// Bis hier gesehen: diese Folge und alle davor (auch frühere Staffeln)
+async function markTo(n){
+  const st=epState,eid=st.e.id,eps=EP.get(eid)||[],has=(s,k)=>eps.some(x=>x.season===s&&x.episode===k),today=dloc();
+  const add=[];
+  (st.w.seasons||[]).forEach((cnt,i)=>{const s=i+1;if(s<st.season)for(let k=1;k<=cnt;k++)if(!has(s,k))add.push({entry_id:eid,season:s,episode:k})});
+  st.list.filter(x=>x.n<=n&&!(x.date&&x.date>today)).forEach(x=>{if(!has(st.season,x.n))add.push({entry_id:eid,season:st.season,episode:x.n})});
+  if(!add.length)return;
+  EP.set(eid,eps.concat(add.map(a=>Object.assign({rating:null},a))));
+  const rel=st.list.filter(x=>!(x.date&&x.date>today));
+  if(!S.noSR&&rel.every(x=>EP.get(eid).some(y=>y.season===st.season&&y.episode===x.n))&&!(SR.get(eid)||{})[st.season])st.prompt=st.season;
+  paintEpisodes();showAsk();
+  for(let i=0;i<add.length;i+=400){const r=await sb.from('episode_ratings').upsert(add.slice(i,i+400),{onConflict:'entry_id,season,episode',ignoreDuplicates:true});if(r.error){fail(r.error);await loadEpisodes();paintEpisodes();return}}
+  await autoStatus();
+}
+function showAsk(){const a=$('.seasrate.ask');if(a)setTimeout(()=>a.scrollIntoView({behavior:'smooth',block:'center'}),60)}
+async function rateSeason(season,v){
+  const st=epState,eid=st.e.id,m=SR.get(eid)||{};const nv=m[season]===v?null:v;
+  if(nv)m[season]=nv;else delete m[season];SR.set(eid,m);if(st.prompt===season)st.prompt=null;paintEpisodes();
+  const r=nv?await sb.from('season_ratings').upsert({entry_id:eid,season,rating:nv},{onConflict:'entry_id,season'}):await sb.from('season_ratings').delete().eq('entry_id',eid).eq('season',season);
+  if(r.error){if(/season_ratings/.test(r.error.message||''))toast('Bitte zuerst 15_seasons.sql in Supabase ausführen.');else fail(r.error)}
+  else if(nv)toast('Staffel '+season+' mit '+fmt(nv)+' ★ bewertet.');
 }
 async function toggleEp(n,force){
   const st=epState,eid=st.e.id,eps=EP.get(eid)||[],had=eps.find(x=>x.season===st.season&&x.episode===n);
@@ -2288,7 +2327,7 @@ async function seasonAll(){
   const st=epState,eid=st.e.id,eps=EP.get(eid)||[],all=st.list.every(x=>eps.find(y=>y.season===st.season&&y.episode===x.n));
   if(all){EP.set(eid,eps.filter(x=>x.season!==st.season));paintEpisodes();const r=await sb.from('episode_ratings').delete().eq('entry_id',eid).eq('season',st.season);if(r.error)fail(r.error)}
   else{const today=new Date().toISOString().slice(0,10),add=st.list.filter(x=>!(x.date&&x.date>today)&&!eps.find(y=>y.season===st.season&&y.episode===x.n)).map(x=>({entry_id:eid,season:st.season,episode:x.n}));
-    EP.set(eid,eps.concat(add.map(a=>Object.assign({rating:null},a))));paintEpisodes();
+    EP.set(eid,eps.concat(add.map(a=>Object.assign({rating:null},a))));if(!S.noSR&&!(SR.get(eid)||{})[st.season])st.prompt=st.season;paintEpisodes();showAsk();
     if(add.length){const r=await sb.from('episode_ratings').insert(add);if(r.error){fail(r.error);await loadEpisodes();paintEpisodes()}}}
   await autoStatus();
 }
@@ -2868,7 +2907,8 @@ document.addEventListener('click',async ev=>{
   const gs=ev.target.closest('[data-gstep]');if(gs){const i=$('#g-'+gs.dataset.gstep),step=gs.dataset.gstep==='film'?5:1;if(i)i.value=Math.max(0,Math.min(9999,(parseInt(i.value,10)||0)+(+gs.dataset.d)*step));return}
   const er=ev.target.closest('[data-ep-rate] .st');if(er&&epState){const r=er.getBoundingClientRect(),half=ev.detail>0&&(ev.clientX-r.left)<r.width/2;rateEp(+er.closest('[data-ep-rate]').dataset.epRate,+er.dataset.v-(half?.5:0));return}
   const sn=ev.target.closest('[data-season]');if(sn&&epState){epState.season=+sn.dataset.season;epState.open=null;loadSeasonList();return}
-  const ek=ev.target.closest('[data-ep]');if(ek&&epState){toggleEp(+ek.dataset.ep);return}
+  const sra=ev.target.closest('[data-sea-rate] .st');if(sra&&epState){const r=sra.getBoundingClientRect(),half=ev.detail>0&&(ev.clientX-r.left)<r.width/2;rateSeason(+sra.closest('[data-sea-rate]').dataset.seaRate,+sra.dataset.v-(half?.5:0));return}
+  const ek=ev.target.closest('[data-ep]');if(ek&&epState){const n=+ek.dataset.ep;if(ek.getAttribute('aria-pressed')==='true')toggleEp(n,false);else markTo(n);return}
   const eo=ev.target.closest('[data-epopen]');if(eo&&epState){const n=+eo.dataset.epopen,has=(EP.get(epState.e.id)||[]).some(x=>x.season===epState.season&&x.episode===n);if(!has)toggleEp(n,true);epState.open=epState.open===n?null:n;paintEpisodes();return}
   const st=ev.target.closest('.st');
   if(st&&draft){const r=st.getBoundingClientRect(),half=ev.detail>0&&(ev.clientX-r.left)<r.width/2,v=+st.dataset.v-(half?.5:0);draft.rating=draft.rating===v?0:v;
@@ -2896,6 +2936,8 @@ document.addEventListener('click',async ev=>{
   else if(act==='eps'){readDraft();if(draft.entryId)openEpisodes(draft.entryId);else{const b=$('[data-act=save]');if(b)saveDraft(b,'eps')}}
   else if(act==='epback'){epState=null;paintEntry()}
   else if(act==='epseason'){seasonAll()}
+  else if(act==='seaskip'&&epState){epState.prompt=null;paintEpisodes()}
+  else if(act==='seaclear'&&epState){const v=(SR.get(epState.e.id)||{})[epState.season];if(v)rateSeason(epState.season,v)}
   else if(act==='expcsv')exportCSV();
   else if(act==='expjson')exportJSON();
   else if(act==='memenu')openMeMenu();
