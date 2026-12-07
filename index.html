@@ -546,6 +546,15 @@ button.pcard{background:none;border:0;padding:0;color:inherit;font:inherit;text-
 .plogo{width:26px;height:26px;border-radius:7px;box-shadow:0 1px 4px rgba(0,0,0,.45);display:block}
 .attr{font-size:.7rem;color:var(--muted);margin:6px 0 0;opacity:.8}
 .feedh{margin:26px 0 12px}
+.btiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0 0 10px}
+.btile{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:10px 2px 8px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;cursor:pointer;transition:transform .12s,border-color .15s,background .15s}
+.btile .ic{width:22px;height:22px;color:var(--c);margin-bottom:3px}.btile b{font-size:1.02rem;color:var(--fg);font-variant-numeric:tabular-nums}
+.btile span{font-size:.7rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btile[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--surface));color:var(--fg)}
+.btile:active{transform:scale(.96)}
+.bseg button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}.bseg button small{font-size:.75rem;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
+.bseg button[aria-pressed=true] small{color:inherit;opacity:.75}
+.bseg{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))}.bseg.n3{grid-template-columns:repeat(3,minmax(0,1fr))}.bseg.n3 button{font-size:.88rem;padding-left:2px;padding-right:2px;white-space:nowrap}
 #overlay{overscroll-behavior:contain}html:has(#overlay.open),html:has(#overlay.open) body{overscroll-behavior-y:none}
 .cards .card{min-width:0}.cards .card>.main{min-width:0;flex:1}.cards .card>.mchip,.cards .card>.chip{flex:none}ul.list li .main{min-width:0}ul.list li .btnrow{flex-wrap:wrap;justify-content:flex-end;min-width:0}.mchip{font-size:.74rem}
 .epprog{border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 12px;background:var(--surface)}
@@ -782,7 +791,7 @@ function errText(e){
 function fail(e){console.error(e);toast(errText(e))}
 /* ---------- Zustand ---------- */
 const S={bs:(()=>{try{return localStorage.getItem('pp-sort')||'seen'}catch(e){return'seen'}})(),session:null,me:null,profiles:new Map(),works:new Map(),mine:[],feed:[],likes:new Map(),emo:new Map(),act:[],lists:[],comments:new Map(),
-  friends:[],incoming:[],outgoing:[],recs:[],notice:null,view:'start',bt:'all',bw:'log',q:'',person:null,loaded:false,admTab:'rep'};
+  friends:[],incoming:[],outgoing:[],recs:[],notice:null,view:'start',...(()=>{try{const b=JSON.parse(localStorage.getItem('pp-bib')||'{}');return{bt:['all','film','serie','buch','game'].includes(b.bt)?b.bt:'all',bw:['log','done','doing','watchlist'].includes(b.bw)?b.bw:'log'}}catch(e){return{bt:'all',bw:'log'}}})(),q:'',person:null,loaded:false,admTab:'rep'};
 let sb=null;
 const myId=()=>S.session&&S.session.user.id;
 const isBanned=()=>S.me&&S.me.banned_until&&new Date(S.me.banned_until)>new Date();
@@ -1120,14 +1129,23 @@ function renderStart(el){
 }
 /* ---------- Bibliothek ---------- */
 const seenYear=e=>String(e.finished_on||(e.imported?'':e.created_at)||'').slice(0,4);
+function bibTabs(t){
+  if(t==='all')return [['log','Logbuch'],['watchlist','Watchlist']];
+  if(t==='film')return [['log','Gesehen'],['watchlist','Watchlist']];
+  return {serie:[['done','Gesehen'],['doing','Am Schauen'],['watchlist','Watchlist']],buch:[['done','Gelesen'],['doing','Am Lesen'],['watchlist','Leseliste']],game:[['done','Gespielt'],['doing','Am Spielen'],['watchlist','Wunschliste']]}[t];
+}
+const bwMatch=(bw,e)=>bw==='watchlist'?e.status==='watchlist':bw==='log'?e.status!=='watchlist':e.status===bw;
+function saveBib(){try{localStorage.setItem('pp-bib',JSON.stringify({bt:S.bt,bw:S.bw}))}catch(e){}}
 function renderBib(el){
   const nd=findDupes().reduce((a,g)=>a+g.length-1,0);
   const wl=S.mine.filter(e=>e.status==='watchlist').length;
-  el.innerHTML='<div class="seg">'+[['log','Mein Logbuch'],['watchlist','Watchlist'+(wl?' · '+wl:'')]].map(b=>'<button data-bw="'+b[0]+'" aria-pressed="'+(S.bw===b[0])+'">'+b[1]+'</button>').join('')+'</div>'
+  const tabs=bibTabs(S.bt);if(!tabs.some(t=>t[0]===S.bw))S.bw=S.bw==='watchlist'?'watchlist':tabs[0][0];
+  const of=t=>S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&(t==='all'||w.type===t)});
+  el.innerHTML='<div class="btiles">'+[['all','Alle']].concat(ORDER.map(t=>[t,TYPES[t].label])).map(c=>'<button class="btile'+(c[0]==='all'?' ball':'')+'" data-bt="'+c[0]+'" aria-pressed="'+(S.bt===c[0])+'" style="--c:'+(c[0]==='all'?'var(--accent)':TYPES[c[0]].color)+'">'+(c[0]==='all'?icon('bib'):icon(c[0]))+'<b>'+of(c[0]).length+'</b><span>'+c[1]+'</span></button>').join('')+'</div>'
+    +'<div class="seg bseg n'+tabs.length+'">'+tabs.map(b=>{const n=of(S.bt).filter(e=>bwMatch(b[0],e)).length;return '<button data-bw="'+b[0]+'" aria-pressed="'+(S.bw===b[0])+'">'+b[1]+'<small>'+n+'</small></button>'}).join('')+'</div>'
     +((()=>{const n=S.bw==='log'||S.bw==='watchlist'?S.mine.filter(e=>fixFor(e)).length:0;return n?'<div class="banner dupbar fixbar"><span>Für '+n+(n===1?' Titel gibt':' Titel gibt')+' es eine Korrektur aus der Community.</span><button class="btn small" data-act="fixlist">Ansehen</button></div>':''})())
     +(nd?'<div class="banner dupbar"><span>'+nd+(nd===1?' Titel ist':' Titel sind')+' doppelt in deinem Logbuch.</span><button class="btn small" data-act="mergedupes"'+(IMP.running?' disabled':'')+'>'+(IMP.running?'Läuft …':'Zusammenführen')+'</button></div>':'')
-    +'<div class="chips">'+[['all','Alle']].concat(ORDER.map(t=>[t,TYPES[t].label])).map(c=>'<button class="chipb" data-bt="'+c[0]+'" aria-pressed="'+(S.bt===c[0])+'" aria-label="'+c[1]+'">'+(c[0]==='all'?'Alle':icon(c[0])+'<span>'+c[1]+'</span>')+'</button>').join('')+'</div>'
-    +(S.bw==='watchlist'&&Object.keys(TMC).length?'<div class="chips yrchips"><button class="chipb" data-act="bst" aria-pressed="'+(!!S.bst)+'">'+icon('play')+'<span>'+(S.bst?'Jetzt streambar ✕':'Jetzt streambar')+'</span></button></div>':'')+(S.bw==='log'?'<div class="chips yrchips"><button class="chipb" data-act="byr" aria-pressed="'+(!!S.by)+'">'+(S.by?(S.bdone?'Beendet ':'Nur ')+S.by+' ✕':'Nur dieses Jahr')+'</button>'+(S.br?'<button class="chipb" data-act="brx" aria-pressed="true">'+S.br.toLocaleString('de-CH')+' ★ ✕</button>':'')+(S.brv?'<button class="chipb" data-act="brvx" aria-pressed="true">Mit Review ✕</button>':'')+'</div>':'')
+    +(S.bw==='watchlist'&&['all','film','serie'].includes(S.bt)&&Object.keys(TMC).length?'<div class="chips yrchips"><button class="chipb" data-act="bst" aria-pressed="'+(!!S.bst)+'">'+icon('play')+'<span>'+(S.bst?'Jetzt streambar ✕':'Jetzt streambar')+'</span></button></div>':'')+(S.bw==='log'||S.bw==='done'?'<div class="chips yrchips"><button class="chipb" data-act="byr" aria-pressed="'+(!!S.by)+'">'+(S.by?(S.bdone?'Beendet ':'Nur ')+S.by+' ✕':'Nur dieses Jahr')+'</button>'+(S.br?'<button class="chipb" data-act="brx" aria-pressed="true">'+S.br.toLocaleString('de-CH')+' ★ ✕</button>':'')+(S.brv?'<button class="chipb" data-act="brvx" aria-pressed="true">Mit Review ✕</button>':'')+'</div>':'')
     +'<input type="search" id="q" placeholder="In deiner Bibliothek suchen" value="'+esc(S.q)+'" aria-label="In deiner Bibliothek suchen">'
     +'<div class="sortbar"><span class="meta" id="cnt"></span><span class="sbr"><button class="btn ghost small" data-act="selmode" aria-pressed="'+(!!S.sel)+'">'+(S.sel?'Fertig':'Auswählen')+'</button><label class="sortsel">'+icon('sort')+'<select id="bsort" aria-label="Sortieren">'+SORTS.map(o=>'<option value="'+o[0]+'"'+((S.bs||'seen')===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label></span></div><div id="rows"></div><div id="selbar"></div>';
   paintRows();
@@ -1137,7 +1155,7 @@ const streamable=w=>{if(!w||w.source!=='tmdb')return false;const c=TMC[tmKey(w)]
 function rowHTML(e){
   const w=ew(e,S.works.get(e.work_id));if(!w)return'';const T=TYPES[w.type];
   return '<button class="row" data-act="edit" data-e="'+esc(e.id)+'">'+cover(w)+'<span class="main"><span class="ttl">'+esc(w.title)+'</span><br><span class="meta">'+esc([S.bt==='all'?T.one:'',w.year,w.creator,workExtra(w,e)].filter(Boolean).join(' · '))+(e.finished_on&&(S.bs||'seen')==='seen'?' · '+new Date(e.finished_on+'T12:00').toLocaleDateString('de-CH',{day:'numeric',month:'short',year:'numeric'}):'')+(e.imported?' · importiert':'')+'</span>'+(S.brv&&e.review?'<span class="rvx">„'+esc(e.review.length>140?e.review.slice(0,140)+'…':e.review)+'“</span>':'')+(w.type==='buch'&&e.status==='doing'?(p=>p?'<span class="eprog bprog"><span>Seite '+p.pg+(p.tot?' von '+p.tot+' · '+p.pct+' %':'')+'</span>'+(p.tot?'<span class="pbar"><i style="width:'+p.pct+'%;background:var(--buch)"></i></span>':'')+'</span>':'')(readProg(e,w)):'')+(w.type==='serie'?(p=>p&&p.done?'<span class="eprog"><span>'+esc(p.label)+'</span>'+(p.tot?'<span class="pbar"><i style="width:'+Math.round(p.done/p.tot*100)+'%;background:var(--serie)"></i></span>':'')+'</span>':'')(epProgress(e)):'')
-    +(e.status==='watchlist'?rowProv(w):'')+(e.review?'<div class="snip">'+esc(e.review)+'</div>':'')+'</span><span class="side"><span class="chip">'+esc(stLabel(w.type,e.status))+'</span>'+(e.rating>0?'<span class="sr">★ '+fmt(e.rating)+'</span>':'')+'</span></button>';
+    +(e.status==='watchlist'?rowProv(w):'')+(e.review?'<div class="snip">'+esc(e.review)+'</div>':'')+'</span><span class="side">'+(S.bw==='log'?'<span class="chip">'+esc(stLabel(w.type,e.status))+'</span>':'')+(e.rating>0?'<span class="sr">★ '+fmt(e.rating)+'</span>':'')+'</span></button>';
 }
 const SORTS=[['seen','Zuletzt gesehen'],['added','Zuletzt hinzugefügt'],['rating','Beste Bewertung'],['rlow','Schlechteste Bewertung'],['title','Titel A–Z'],['yearnew','Neueste Erscheinung'],['yearold','Älteste Erscheinung']];
 function sortList(l){
@@ -1156,7 +1174,7 @@ function paintSelBar(){
 function paintRows(){
   const box=$('#rows');if(!box)return;
   const term=S.q.trim().toLowerCase(),wl=S.bw==='watchlist';
-  let l=S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&(e.status==='watchlist')===wl&&(wl||!S.bdone||e.status==='done')&&(wl||!S.by||seenYear(e)===String(S.by))&&(wl||!S.br||+e.rating===S.br)&&(wl||!S.brv||!!(e.review||'').trim())&&(S.bt==='all'||w.type===S.bt)&&(!wl||!S.bst||streamable(w))&&(!term||(w.title+' '+(w.creator||'')).toLowerCase().includes(term))});
+  let l=S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&bwMatch(S.bw,e)&&(wl||!S.bdone||e.status==='done')&&(wl||!S.by||seenYear(e)===String(S.by))&&(wl||!S.br||+e.rating===S.br)&&(wl||!S.brv||!!(e.review||'').trim())&&(S.bt==='all'||w.type===S.bt)&&(!wl||!S.bst||streamable(w))&&(!term||(w.title+' '+(w.creator||'')).toLowerCase().includes(term))});
   setTimeout(paintSelBar,0);l=sortList(l);S.visible=l.map(e=>e.id);const c=$('#cnt');if(c)c.textContent=l.length+' Titel'+(S.bdone&&!wl?' · beendet':'')+(S.by&&!wl?' · '+S.by:'')+(S.br&&!wl?' · '+S.br.toLocaleString('de-CH')+' ★':'')+(S.brv&&!wl?' · mit Review':'');
   box.innerHTML=l.length?(S.sel?'<button class="linkbtn" data-act="selall" style="margin:4px 0">'+(l.every(e=>S.sel.has(e.id))?'Keine auswählen':'Alle '+l.length+' auswählen')+'</button>':'')+'<ul class="list'+(S.sel?' selecting':'')+'" style="border-top:0">'+l.map(e=>'<li>'+(S.sel?'<label class="selrow"><input type="checkbox" data-sel="'+esc(e.id)+'"'+(S.sel.has(e.id)?' checked':'')+' aria-label="Auswählen">'+rowHTML(e).replace('data-act="edit"','tabindex="-1" data-act="seltoggle"')+'</label>':rowHTML(e))+'</li>').join('')+'</ul>'
     :'<div class="empty">'+(term?'Nicht in deiner Bibliothek.<br><button class="btn" style="margin-top:12px" data-act="addsearch">+ Neu hinzufügen: „'+esc(S.q.trim())+'“</button>':wl?'Deine Watchlist ist leer. Tippe auf das Plus, um etwas vorzumerken.':'Hier ist noch nichts. Tippe unten auf das Plus.')+'</div>';
@@ -1467,7 +1485,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.18<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.19<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2935,8 +2953,12 @@ document.addEventListener('click',async ev=>{
     if(draft.rating>0&&draft.status!=='done'&&st.closest('.stars[data-t=rating]')){readDraft();draft.status='done';if(!draft.finished_on)draft.finished_on=new Date().toISOString().slice(0,10);paintEntryKeep();return}
     st.parentElement.innerHTML=stars(draft.rating);return}
   const mr=ev.target.closest('[data-mr]');if(mr){S.meRange=mr.dataset.mr;render();return}
-  const bw=ev.target.closest('[data-bw]');if(bw){S.bw=bw.dataset.bw;render();return}
-  const bt=ev.target.closest('[data-bt]');if(bt){S.bt=bt.dataset.bt;render();return}
+  const bw=ev.target.closest('[data-bw]');if(bw){S.bw=bw.dataset.bw;saveBib();render();return}
+  const bt=ev.target.closest('[data-bt]');if(bt){S.bt=bt.dataset.bt;S.bst=false;
+    const tabs=bibTabs(S.bt),of=S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&(S.bt==='all'||w.type===S.bt)}),cnt=k=>of.filter(e=>bwMatch(k,e)).length;
+    if(!tabs.some(t=>t[0]===S.bw))S.bw=S.bw==='watchlist'?'watchlist':(S.bw==='doing'&&tabs.some(t=>t[0]==='doing')?'doing':tabs[0][0]);
+    if(!cnt(S.bw)){const f=tabs.find(t=>cnt(t[0]));if(f)S.bw=f[0]}
+    saveBib();render();return}
   const at=ev.target.closest('[data-addt]');if(at){addType=at.dataset.addt;document.querySelectorAll('[data-addt]').forEach(b=>b.setAttribute('aria-pressed',b===at));paintBLang();runSearch();return}
   const bl=ev.target.closest('[data-bl]');if(bl){S.bl=bl.dataset.bl;paintBLang();runSearch();return}
   const stv=ev.target.closest('[data-stv]');if(stv&&draft){readDraft();const old=draft.status;draft.status=stv.dataset.stv;
@@ -2986,7 +3008,7 @@ document.addEventListener('click',async ev=>{
   else if(act==='kinotab'){S.kt=a.dataset.k;render()}
   else if(act==='kinoopen'){const w=kinoWork(a.dataset.k);if(!w)return;const e=kinoMine(w);if(e)openEntry(S.works.get(e.work_id),e);else{const {d,...x}=w;openEntry(x)}}
   else if(act==='kinowl'){const w=kinoWork(a.dataset.k);if(!w)return;a.disabled=true;try{const {d,...x}=w;const dbw=await ensureWork(x);await saveEntry(dbw,{status:'watchlist',is_public:true});toast('„'+w.title+'“ ist auf deiner Watchlist.');render()}catch(e){a.disabled=false;fail(e)}}
-  else if(act==='bibgo'){S.bt=a.dataset.t||'all';S.bw=a.dataset.w||'log';S.q='';S.by=a.dataset.y?+a.dataset.y:null;S.br=a.dataset.r?+a.dataset.r:null;S.brv=!!a.dataset.rv;S.bdone=!!a.dataset.done;location.hash='#bib'}
+  else if(act==='bibgo'){S.bt=a.dataset.t||'all';S.bw=a.dataset.w||'log';S.q='';S.by=a.dataset.y?+a.dataset.y:null;S.br=a.dataset.r?+a.dataset.r:null;S.brv=!!a.dataset.rv;S.bdone=!!a.dataset.done;if(S.bdone&&S.bt!=='all'&&S.bt!=='film')S.bw='done';location.hash='#bib'}
   else if(act==='forgot')sendReset();
   else if(act==='delstart'){delConfirm=true;render()}
   else if(act==='delcancel'){delConfirm=false;render()}
