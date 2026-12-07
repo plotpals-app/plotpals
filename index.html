@@ -1518,7 +1518,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.23.b<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.23.c<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2779,7 +2779,7 @@ function renderList(el){
   const l=lv.list,own=l.user_id===myId(),it=S.litems.get(l.id)||[];
   let h='<div class="lvtop"><button class="linkbtn" data-act="back">‹ Zurück</button>'+(own?'<button class="btn ghost small" data-act="listedit">Bearbeiten</button>':'')+'</div>';
   h+='<header class="lvh"><span class="meta">'+(own?'Deine Liste':'Liste von <button class="who" data-act="person" data-u="'+esc(l.user_id)+'">'+esc(nm(l.user_id))+'</button>')+' · '+it.length+' Titel'+(l.is_public?'':' · privat')+'</span><h2>'+esc(l.title)+'</h2>'+(l.description?'<p>'+esc(l.description)+'</p>':'')+'</header>';
-  if(own)h+='<div class="btnrow lvbtns"><button class="btn small" data-act="listadd">'+icon('plus')+'Titel hinzufügen</button>'+(it.length>1?'<button class="btn ghost small" data-act="listsort" aria-pressed="'+!!lv.edit+'">'+(lv.edit?'Fertig':'Reihenfolge ändern')+'</button>':'')+'</div>';
+  if(own)h+='<div class="btnrow lvbtns"><button class="btn small" data-act="listadd">'+icon('plus')+'Titel hinzufügen</button>'+(it.length?'<button class="btn ghost small" data-act="listsort" aria-pressed="'+!!lv.edit+'">'+(lv.edit?'Fertig':it.length>1?'Ordnen & entfernen':'Entfernen')+'</button>':'')+'</div>';
   h+=it.length?'<ol class="list lvl" style="border-top:0">'+it.map((x,i)=>{const w=ew(S.mine.find(e=>e.work_id===x.work_id)||{},S.works.get(x.work_id));if(!w)return'';const me=S.mine.find(e=>e.work_id===x.work_id),T=TYPES[w.type];
       return '<li class="lvi">'+(l.ranked?'<span class="rk">'+(i+1)+'</span>':'')+'<button class="lvb" data-act="lvopen" data-w="'+x.work_id+'">'+cover(w)+'<span class="main"><span class="ttl">'+esc(w.title)+'</span><br><span class="meta">'+esc([T.one,w.year,w.creator].filter(Boolean).join(' · '))+'</span></span></button><span class="side">'
         +(own&&lv.edit?'<button class="ibtn" data-act="lmove" data-w="'+x.work_id+'" data-d="-1" aria-label="Nach oben"'+(i===0?' disabled':'')+'>'+icon('up')+'</button><button class="ibtn" data-act="lmove" data-w="'+x.work_id+'" data-d="1" aria-label="Nach unten"'+(i===it.length-1?' disabled':'')+'>'+icon('down')+'</button><button class="ibtn" data-act="lrem" data-w="'+x.work_id+'" aria-label="Aus Liste entfernen">'+icon('x')+'</button>'
@@ -3002,7 +3002,7 @@ async function blockUser(id,btn){
   try{const {error}=await sb.from('blocks').insert({blocked:id});if(error&&!/duplicate|23505/.test(error.message+error.code))throw error;
     S.blocked.add(id);S.blockAsk=null;S.friends=S.friends.filter(x=>x!==id);S.incoming=S.incoming.filter(x=>x!==id);S.outgoing=S.outgoing.filter(x=>x!==id);
     S.feed=S.feed.filter(e=>e.user_id!==id);S.recs=(S.recs||[]).filter(r=>r.from_user!==id);
-    await Promise.all([loadFriends().catch(()=>{}),loadFeed().catch(()=>{})]);toast(esc(nm(id))+' ist blockiert.');render()}
+    await Promise.all([loadFriends().catch(()=>{}),loadFeed().catch(()=>{})]);toast(nm(id)+' ist blockiert.');render()}
   catch(e){btn.disabled=false;fail(e)}
 }
 async function unblockUser(id,btn){
