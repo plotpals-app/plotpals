@@ -117,7 +117,8 @@ input[type=search]{width:100%;background:var(--surface);border:1px solid var(--l
 .pall{background:none;border:0;padding:4px 0;color:var(--muted);font-size:.9rem}
 .cform{display:flex;align-items:center;gap:8px;padding:8px 10px 10px 14px;border-top:1px solid var(--line);margin-top:8px}
 .cform input{background:var(--surface2,#1b2537)!important;border:1px solid var(--line)!important;border-radius:20px;padding:9px 14px!important}
-.cform input{flex:1;background:transparent;border:0;padding:10px 0;font-size:16px;outline:none}
+.cform input{flex:1;min-width:0;width:auto;background:transparent;border:0;padding:10px 0;font-size:16px;outline:none}
+.cform button{flex:none}.lpnew input{min-width:0;width:auto}
 .cform button{background:none;border:0;color:var(--accent);font-weight:600;padding:10px 6px;min-height:44px}
 .cform button:disabled{opacity:.4}
 .lane{margin-top:26px}
@@ -475,9 +476,9 @@ header.top{position:sticky}
 .qlist{list-style:none;margin:8px 0 0;padding:0}.qlist li{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}.qlist .row{flex:1;border:0}.qlist .main{display:flex;flex-direction:column}
 .krow{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.krow:first-of-type{border-top:0}.krow .kl{flex:1;display:flex;flex-direction:column;min-width:0}.krow .kl .meta{overflow:hidden;text-overflow:ellipsis}.kbtns{display:flex;flex-direction:column;align-items:flex-end;gap:2px}.pwdots{letter-spacing:2px}
 .epavg{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;margin:0 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}.epavg>span{display:flex;align-items:center;gap:6px}.epavg svg{width:16px;height:16px;color:var(--star);fill:var(--star)}.eprl{color:var(--accent)}
-.ptiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 18px}
+.ptiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 18px}
 .ptiles button,.ptiles a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 4px 10px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;text-decoration:none;cursor:pointer}
-.ptiles svg{width:20px;height:20px;color:var(--accent)}.ptiles b{font-size:1.15rem;font-variant-numeric:tabular-nums;margin-top:2px}.ptiles span{font-size:.75rem;color:var(--muted)}
+.ptiles svg{width:20px;height:20px;color:var(--accent)}.ptiles b{font-size:1.15rem;font-variant-numeric:tabular-nums;margin-top:2px}.ptiles span{font-size:.75rem;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ptiles button,.ptiles a{min-width:0}
 .ptiles button:active,.ptiles a:active{transform:scale(.97)}
 .plist button,.plist a{display:flex;align-items:center;gap:12px;width:100%;padding:15px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--fg);font:inherit;text-decoration:none;cursor:pointer;text-align:left}
 .plist .ic{color:var(--muted);width:20px;height:20px}.plist span:not(.go){flex:1}.plist b{color:var(--muted);font-weight:500;font-variant-numeric:tabular-nums}.plist .go{color:var(--muted)}
@@ -545,6 +546,8 @@ button.pcard{background:none;border:0;padding:0;color:inherit;font:inherit;text-
 .plogo{width:26px;height:26px;border-radius:7px;box-shadow:0 1px 4px rgba(0,0,0,.45);display:block}
 .attr{font-size:.7rem;color:var(--muted);margin:6px 0 0;opacity:.8}
 .feedh{margin:26px 0 12px}
+#overlay{overscroll-behavior:contain}html:has(#overlay.open),html:has(#overlay.open) body{overscroll-behavior-y:none}
+.cards .card{min-width:0}.cards .card>.main{min-width:0;flex:1}.cards .card>.mchip,.cards .card>.chip{flex:none}ul.list li .main{min-width:0}ul.list li .btnrow{flex-wrap:wrap;justify-content:flex-end;min-width:0}.mchip{font-size:.74rem}
 .epprog{border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 12px;background:var(--surface)}
 .eph{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px;flex-wrap:wrap}
 .eplist li:has(.eprow){padding:0}
@@ -1019,7 +1022,7 @@ async function submitAuth(){
 function renderSetup(el){
   if(!S.me){el.innerHTML='<p class="loading">Profil wird erstellt …</p>';return}
   el.innerHTML='<section class="auth"><h2>Wähle deinen Benutzernamen</h2><p class="hint">Damit finden dich deine Freunde. 3 bis 20 Zeichen: Kleinbuchstaben, Zahlen, Punkt oder Unterstrich.</p>'
-    +'<form id="setupf" novalidate><label for="s-user">Benutzername</label><input id="s-user" autocapitalize="none" autocomplete="username" maxlength="20" placeholder="z. B. kino_michi" required>'
+    +'<form id="setupf" novalidate><label for="s-user">Benutzername</label><input id="s-user" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" maxlength="20" placeholder="z. B. kino_michi" required>'
     +'<label for="s-name">Angezeigter Name</label><input id="s-name" maxlength="40" value="'+esc(S.me.display_name)+'">'
     +'<div class="err" id="s-err" role="alert"></div><button class="btn" type="submit" style="padding:13px;font-size:1rem">Weiter</button></form>'
     +'<button class="linkbtn" data-act="logout">Abmelden</button></section>';
@@ -1354,8 +1357,18 @@ async function sendRec(btn){
   catch(e){$('#r-err').textContent=errText(e);btn.disabled=false}
 }
 /* ---------- Overlay ---------- */
-function openSheet(html){$('#panel').classList.remove('asheet');$('#panel').innerHTML=html;const o=$('#overlay');o.classList.add('open');o.setAttribute('aria-hidden','false');o.scrollTop=0}
-function closeSheet(){if(scanner)stopScan();epState=null;$('#panel').classList.remove('asheet');const o=$('#overlay');o.classList.remove('open');o.setAttribute('aria-hidden','true');draft=null}
+function openSheet(html){if(!$('#overlay').classList.contains('open')){try{history.pushState({pp:'sheet'},'',location.href)}catch(e){}}$('#panel').classList.remove('asheet');$('#panel').innerHTML=html;const o=$('#overlay');o.classList.add('open');o.setAttribute('aria-hidden','false');o.scrollTop=0}
+function closeSheet(){if(scanner)stopScan();epState=null;$('#panel').classList.remove('asheet');const o=$('#overlay');o.classList.remove('open');o.setAttribute('aria-hidden','true');draft=null;
+  // Den Verlaufseintrag des Fensters wieder entfernen, ausser es wurde gleich weiternavigiert
+  if(history.state&&history.state.pp==='sheet')setTimeout(()=>{if(history.state&&history.state.pp==='sheet'&&!$('#overlay').classList.contains('open')){S.ignorePop=true;history.back()}},0)}
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>{const a=document.activeElement;if(a&&a.matches&&a.matches('#overlay input,#overlay textarea'))setTimeout(()=>a.scrollIntoView({block:'center',behavior:'smooth'}),80)});
+// Zurück-Taste (Android) bzw. Zurück-Wischen: zuerst offenes Fenster schliessen
+window.addEventListener('popstate',e=>{
+  const dummy=e.state&&e.state.pp==='sheet',open=$('#overlay').classList.contains('open');
+  if(S.ignorePop){S.ignorePop=false;if(dummy&&!open){S.ignorePop=true;history.back()}return}
+  if(open){closeSheet();if(['bib','ich','start','liste'].includes(S.view))render();return}
+  if(dummy){S.ignorePop=true;history.back()}
+});
 
 /* ---------- Freunde ---------- */
 let userHits=[];
@@ -1454,7 +1467,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.17.b<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.18<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2258,7 +2271,7 @@ async function openEpisodes(entryId){
 async function loadSeasonList(){
   const st=epState;st.list=null;paintEpisodes();
   if(st.w.source==='tmdb'&&CFG.tmdb){try{st.list=await tmdbSeason(st.w.source_id,st.season)}catch(e){st.list=null}}
-  if(!st.list){const n=(st.w.seasons||[])[st.season-1]||0;st.list=Array.from({length:n},(_,i)=>({n:i+1,title:'Folge '+(i+1)}))}
+  if(!st.list||!st.list.length){const n=(st.w.seasons||[])[st.season-1]||0;st.list=Array.from({length:n},(_,i)=>({n:i+1,title:'Folge '+(i+1)}))}
   paintEpisodes();
 }
 const SR=new Map(); // Staffel-Bewertungen: entryId -> {staffel: sterne}
