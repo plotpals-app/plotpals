@@ -546,6 +546,7 @@ button.pcard{background:none;border:0;padding:0;color:inherit;font:inherit;text-
 .plogo{width:26px;height:26px;border-radius:7px;box-shadow:0 1px 4px rgba(0,0,0,.45);display:block}
 .attr{font-size:.7rem;color:var(--muted);margin:6px 0 0;opacity:.8}
 .feedh{margin:26px 0 12px}
+.byseg{margin:0 0 8px}.byseg button{padding-top:7px;padding-bottom:7px}
 .btiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0 0 10px}
 .btile{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:10px 2px 8px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;cursor:pointer;transition:transform .12s,border-color .15s,background .15s}
 .btile .ic{width:22px;height:22px;color:var(--c);margin-bottom:3px}.btile b{font-size:1.02rem;color:var(--fg);font-variant-numeric:tabular-nums}
@@ -1137,18 +1138,19 @@ function bibTabs(t){
   if(t==='film')return [['log','Gesehen'],['watchlist','Watchlist']];
   return {serie:[['done','Gesehen'],['doing','Am Schauen'],['watchlist','Watchlist']],buch:[['done','Gelesen'],['doing','Am Lesen'],['watchlist','Leseliste']],game:[['done','Gespielt'],['doing','Am Spielen'],['watchlist','Wunschliste']]}[t];
 }
+const inYear=e=>!S.by||e.status==='watchlist'||seenYear(e)===String(S.by); // Watchlist ignoriert den Jahresfilter
 const bwMatch=(bw,e)=>bw==='watchlist'?e.status==='watchlist':bw==='log'?e.status!=='watchlist':e.status===bw;
 function saveBib(){try{localStorage.setItem('pp-bib',JSON.stringify({bt:S.bt,bw:S.bw}))}catch(e){}}
 function renderBib(el){
   const nd=findDupes().reduce((a,g)=>a+g.length-1,0);
   const wl=S.mine.filter(e=>e.status==='watchlist').length;
   const tabs=bibTabs(S.bt);if(!tabs.some(t=>t[0]===S.bw))S.bw=S.bw==='watchlist'?'watchlist':tabs[0][0];
-  const of=t=>S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&(t==='all'||w.type===t)});
-  el.innerHTML='<div class="btiles">'+[['all','Alle']].concat(ORDER.map(t=>[t,TYPES[t].label])).map(c=>'<button class="btile'+(c[0]==='all'?' ball':'')+'" data-bt="'+c[0]+'" aria-pressed="'+(S.bt===c[0])+'" style="--c:'+(c[0]==='all'?'var(--accent)':TYPES[c[0]].color)+'">'+(c[0]==='all'?icon('bib'):icon(c[0]))+'<b>'+of(c[0]).length+'</b><span>'+c[1]+'</span></button>').join('')+'</div>'
+  const cy=new Date().getFullYear(),of=t=>S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&(t==='all'||w.type===t)&&inYear(e)});
+  el.innerHTML='<div class="seg byseg"><button data-act="byset" data-y="" aria-pressed="'+!S.by+'">Insgesamt</button><button data-act="byset" data-y="'+(S.by||cy)+'" aria-pressed="'+!!S.by+'">'+(S.by&&S.by!==cy?S.by:'Dieses Jahr')+'</button></div>'+'<div class="btiles">'+[['all','Alle']].concat(ORDER.map(t=>[t,TYPES[t].label])).map(c=>'<button class="btile'+(c[0]==='all'?' ball':'')+'" data-bt="'+c[0]+'" aria-pressed="'+(S.bt===c[0])+'" style="--c:'+(c[0]==='all'?'var(--accent)':TYPES[c[0]].color)+'">'+(c[0]==='all'?icon('bib'):icon(c[0]))+'<b>'+of(c[0]).filter(e=>e.status!=='watchlist').length+'</b><span>'+c[1]+'</span></button>').join('')+'</div>'
     +'<div class="seg bseg n'+tabs.length+'">'+tabs.map(b=>{const n=of(S.bt).filter(e=>bwMatch(b[0],e)).length;return '<button data-bw="'+b[0]+'" aria-pressed="'+(S.bw===b[0])+'">'+b[1]+'<small>'+n+'</small></button>'}).join('')+'</div>'
     +((()=>{const n=S.bw==='log'||S.bw==='watchlist'?S.mine.filter(e=>fixFor(e)).length:0;return n?'<div class="banner dupbar fixbar"><span>Für '+n+(n===1?' Titel gibt':' Titel gibt')+' es eine Korrektur aus der Community.</span><button class="btn small" data-act="fixlist">Ansehen</button></div>':''})())
     +(nd?'<div class="banner dupbar"><span>'+nd+(nd===1?' Titel ist':' Titel sind')+' doppelt in deinem Logbuch.</span><button class="btn small" data-act="mergedupes"'+(IMP.running?' disabled':'')+'>'+(IMP.running?'Läuft …':'Zusammenführen')+'</button></div>':'')
-    +(S.bw==='watchlist'&&['all','film','serie'].includes(S.bt)&&Object.keys(TMC).length?'<div class="chips yrchips"><button class="chipb" data-act="bst" aria-pressed="'+(!!S.bst)+'">'+icon('play')+'<span>'+(S.bst?'Jetzt streambar ✕':'Jetzt streambar')+'</span></button></div>':'')+(S.bw==='log'||S.bw==='done'?'<div class="chips yrchips"><button class="chipb" data-act="byr" aria-pressed="'+(!!S.by)+'">'+(S.by?(S.bdone?'Beendet ':'Nur ')+S.by+' ✕':'Nur dieses Jahr')+'</button>'+(S.br?'<button class="chipb" data-act="brx" aria-pressed="true">'+S.br.toLocaleString('de-CH')+' ★ ✕</button>':'')+(S.brv?'<button class="chipb" data-act="brvx" aria-pressed="true">Mit Review ✕</button>':'')+'</div>':'')
+    +(S.bw==='watchlist'&&['all','film','serie'].includes(S.bt)&&Object.keys(TMC).length?'<div class="chips yrchips"><button class="chipb" data-act="bst" aria-pressed="'+(!!S.bst)+'">'+icon('play')+'<span>'+(S.bst?'Jetzt streambar ✕':'Jetzt streambar')+'</span></button></div>':'')+(S.bw!=='watchlist'&&(S.bdone||S.br||S.brv)?'<div class="chips yrchips">'+(S.bdone?'<button class="chipb" data-act="bdx" aria-pressed="true">Nur beendete ✕</button>':'')+(S.br?'<button class="chipb" data-act="brx" aria-pressed="true">'+S.br.toLocaleString('de-CH')+' ★ ✕</button>':'')+(S.brv?'<button class="chipb" data-act="brvx" aria-pressed="true">Mit Review ✕</button>':'')+'</div>':'')
     +'<input type="search" id="q" placeholder="In deiner Bibliothek suchen" value="'+esc(S.q)+'" aria-label="In deiner Bibliothek suchen">'
     +'<div class="sortbar"><span class="meta" id="cnt"></span><span class="sbr"><button class="btn ghost small" data-act="selmode" aria-pressed="'+(!!S.sel)+'">'+(S.sel?'Fertig':'Auswählen')+'</button><label class="sortsel">'+icon('sort')+'<select id="bsort" aria-label="Sortieren">'+SORTS.map(o=>'<option value="'+o[0]+'"'+((S.bs||'seen')===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label></span></div><div id="rows"></div><div id="selbar"></div>';
   paintRows();
@@ -1177,7 +1179,7 @@ function paintSelBar(){
 function paintRows(){
   const box=$('#rows');if(!box)return;
   const term=S.q.trim().toLowerCase(),wl=S.bw==='watchlist';
-  let l=S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&bwMatch(S.bw,e)&&(wl||!S.bdone||e.status==='done')&&(wl||!S.by||seenYear(e)===String(S.by))&&(wl||!S.br||+e.rating===S.br)&&(wl||!S.brv||!!(e.review||'').trim())&&(S.bt==='all'||w.type===S.bt)&&(!wl||!S.bst||streamable(w))&&(!term||(w.title+' '+(w.creator||'')).toLowerCase().includes(term))});
+  let l=S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&bwMatch(S.bw,e)&&(wl||!S.bdone||e.status==='done')&&inYear(e)&&(wl||!S.br||+e.rating===S.br)&&(wl||!S.brv||!!(e.review||'').trim())&&(S.bt==='all'||w.type===S.bt)&&(!wl||!S.bst||streamable(w))&&(!term||(w.title+' '+(w.creator||'')).toLowerCase().includes(term))});
   setTimeout(paintSelBar,0);l=sortList(l);S.visible=l.map(e=>e.id);const c=$('#cnt');if(c)c.textContent=l.length+' Titel'+(S.bdone&&!wl?' · beendet':'')+(S.by&&!wl?' · '+S.by:'')+(S.br&&!wl?' · '+S.br.toLocaleString('de-CH')+' ★':'')+(S.brv&&!wl?' · mit Review':'');
   box.innerHTML=l.length?(S.sel?'<button class="linkbtn" data-act="selall" style="margin:4px 0">'+(l.every(e=>S.sel.has(e.id))?'Keine auswählen':'Alle '+l.length+' auswählen')+'</button>':'')+'<ul class="list'+(S.sel?' selecting':'')+'" style="border-top:0">'+l.map(e=>'<li>'+(S.sel?'<label class="selrow"><input type="checkbox" data-sel="'+esc(e.id)+'"'+(S.sel.has(e.id)?' checked':'')+' aria-label="Auswählen">'+rowHTML(e).replace('data-act="edit"','tabindex="-1" data-act="seltoggle"')+'</label>':rowHTML(e))+'</li>').join('')+'</ul>'
     :'<div class="empty">'+(term?'Nicht in deiner Bibliothek.<br><button class="btn" style="margin-top:12px" data-act="addsearch">+ Neu hinzufügen: „'+esc(S.q.trim())+'“</button>':wl?'Deine Watchlist ist leer. Tippe auf das Plus, um etwas vorzumerken.':'Hier ist noch nichts. Tippe unten auf das Plus.')+'</div>';
@@ -1488,7 +1490,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.19.a<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.19.c<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -3000,6 +3002,8 @@ document.addEventListener('click',async ev=>{
   else if(act==='brx'){S.br=null;render()}
   else if(act==='byr'){S.by=S.by?null:new Date().getFullYear();S.bdone=false;render()}
   else if(act==='gyear'){S.gy=+a.dataset.y;render()}
+  else if(act==='byset'){S.by=a.dataset.y?+a.dataset.y:null;if(!S.by)S.bdone=false;render()}
+  else if(act==='bdx'){S.bdone=false;render()}
   else if(act==='stab'){S.st=a.dataset.k;render();window.scrollTo(0,0)}
   else if(act==='rematch')openRematch();
   else if(act==='fixlist')openFixes();
