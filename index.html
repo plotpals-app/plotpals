@@ -546,6 +546,7 @@ button.pcard{background:none;border:0;padding:0;color:inherit;font:inherit;text-
 .plogo{width:26px;height:26px;border-radius:7px;box-shadow:0 1px 4px rgba(0,0,0,.45);display:block}
 .attr{font-size:.7rem;color:var(--muted);margin:6px 0 0;opacity:.8}
 .feedh{margin:26px 0 12px}
+.blkbox{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 14px;background:var(--surface);display:flex;flex-direction:column;gap:8px}.blkbox>.ic{width:22px;height:22px;color:var(--muted)}.blkbox p{margin:0;line-height:1.45}.blkbox.ask{border-color:color-mix(in srgb,var(--danger) 55%,var(--line))}
 .legal{max-width:68ch;margin:0 auto 40px}.legal h2{margin:14px 0 4px}.legal h3{font-size:1rem;margin:20px 0 6px}.legal p,.legal li{line-height:1.55;color:color-mix(in srgb,var(--fg) 88%,var(--muted))}
 .legal ul{padding-left:20px;margin:6px 0}.legal li{margin:4px 0}.legal .seg{margin:8px 0 10px}
 .lsum{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0;background:var(--surface)}.lsum ul{margin:6px 0 0}
@@ -884,7 +885,7 @@ async function loadAll(){
   await loadMe();
   if(!S.me||!S.me.username)return;
   await loadFriends();
-  await Promise.all([loadMine(),loadRecs(),loadNotice(),loadFriendAct(),loadLists().catch(()=>{}),loadActivity().catch(()=>{}),loadFixes().catch(()=>{})]);
+  await Promise.all([loadMine(),loadRecs(),loadNotice(),loadFriendAct(),loadLists().catch(()=>{}),loadActivity().catch(()=>{}),loadFixes().catch(()=>{}),loadBlocks().catch(()=>{})]);
   loadSeasonRatings().catch(()=>{});
   await loadEpisodes().catch(()=>{});
   await loadFeed();
@@ -1408,8 +1409,8 @@ async function searchUsers(){
   if(!/^[a-z0-9_.]+$/.test(term)){box.innerHTML='<p class="hint">Benutzernamen bestehen nur aus a–z, 0–9, Punkt und Unterstrich.</p>';return}
   try{
     const rows=await q(sb.from('profiles').select('id,username,display_name,bio,share_watchlist,role,banned_until,created_at').ilike('username',term+'%').neq('id',myId()).limit(10));
-    rows.forEach(p=>S.profiles.set(p.id,p));userHits=rows;
-    box.innerHTML=rows.length?'<ul class="ulist">'+rows.map(p=>personRow(p.id,relBtn(p.id))).join('')+'</ul>':'<p class="hint">Niemand gefunden.</p>';
+    rows.forEach(p=>S.profiles.set(p.id,p));userHits=rows.filter(p=>!isBlocked(p.id));
+    box.innerHTML=userHits.length?'<ul class="ulist">'+userHits.map(p=>personRow(p.id,relBtn(p.id))).join('')+'</ul>':'<p class="hint">Niemand gefunden.</p>';
   }catch(e){box.innerHTML='<p class="err">'+esc(errText(e))+'</p>'}
 }
 function relBtn(id){
@@ -1441,7 +1442,9 @@ function renderPerson(el){
   if(!S.person){location.hash='#freunde';return}
   const id=S.person.id,p=S.profiles.get(id)||{},list=S.person.entries;
   let h='<div class="me">'+av(id)+'<div><h2>'+esc(p.display_name||p.username||'')+'</h2><span class="meta">@'+esc(p.username||'')+'</span></div></div>'+(p.bio?'<p>'+esc(p.bio)+'</p>':'');
-  h+='<div class="btnrow" style="margin-bottom:12px">'+(id===myId()?'':relBtn(id)+'<button class="btn ghost small" data-act="report" data-kind="profile" data-u="'+esc(id)+'">Profil melden</button>')+'</div>';
+  if(id!==myId()&&isBlocked(id)){el.innerHTML=h+'<div class="blkbox">'+icon('x')+'<p><b>Du hast '+esc(p.display_name||p.username||'')+' blockiert.</b><br><span class="meta">Ihr seht gegenseitig keine Einträge, Listen und Kommentare und könnt euch nicht schreiben.</span></p><button class="btn ghost small" data-act="unblock" data-u="'+esc(id)+'">Blockierung aufheben</button></div>';return}
+  h+='<div class="btnrow" style="margin-bottom:12px">'+(id===myId()?'':relBtn(id)+'<button class="btn ghost small" data-act="report" data-kind="profile" data-u="'+esc(id)+'">Profil melden</button><button class="btn ghost small" data-act="block" data-u="'+esc(id)+'">Blockieren</button>')+'</div>';
+  if(S.blockAsk===id)h+='<div class="blkbox ask"><p><b>'+esc(p.display_name||p.username||'')+' blockieren?</b><br><span class="meta">Ihr seht gegenseitig keine Einträge, Listen und Kommentare mehr und könnt euch nicht mehr schreiben oder etwas empfehlen. Eine Freundschaft wird beendet. '+esc(p.display_name||p.username||'')+' erfährt davon nichts.</span></p><div class="btnrow"><button class="btn danger small" data-act="block" data-u="'+esc(id)+'">Ja, blockieren</button><button class="btn ghost small" data-act="blockno">Abbrechen</button></div></div>';
   if(!list)h+='<p class="loading">Wird geladen …</p>';
   else{
     if(id!==myId()&&S.friends.includes(id))h+=tasteHTML(id,S.person.rated)+tipsHTML(id,S.person.rated);
@@ -1496,7 +1499,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.20<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.21<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -1970,7 +1973,8 @@ function renderKonto(el){
   if(S.pwOpen||S.recovery)h+='<div class="recbox"><h3>Passwort ändern</h3><form id="pwf" class="form" style="margin-top:4px"><label for="pw1">Neues Passwort</label><div class="pwwrap"><input id="pw1" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="8">'+EYE+'</div><label for="pw2">Neues Passwort wiederholen</label><div class="pwwrap"><input id="pw2" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="8">'+EYE+'</div><div class="err" id="pw-err" role="alert"></div><button class="btn" type="submit">Passwort speichern</button></form></div>';
   h+='<div class="recbox"><h3>E-Mail ändern</h3><form id="mailf" class="form" style="margin-top:4px"><label for="nm1">Neue E-Mail</label><input id="nm1" type="email" autocomplete="email"><p class="hint">Du bekommst eine Bestätigungs-Mail. Erst nach dem Klick darauf gilt die neue Adresse.</p><div class="err" id="nm-err" role="alert"></div><button class="btn" type="submit">E-Mail ändern</button></form></div>';
   h+='<div class="recbox"><h3>Privatsphäre</h3><label class="check"><input type="checkbox" id="k-wl"'+(S.me.share_watchlist?' checked':'')+'> Watchlist für Freunde sichtbar</label><p class="hint" style="margin-top:6px">Neue Einträge kannst du beim Speichern einzeln auf „nur für dich“ stellen.</p></div>';
-  h+='<div class="recbox" style="border-color:#5a2a2a"><h3>Konto löschen</h3><p class="hint">Löscht dein Konto mit allen Einträgen, Reviews, Kommentaren, Daumen und Freundschaften. Das kann nicht rückgängig gemacht werden.</p>'
+  if(S.blocked&&S.blocked.size)h+='<div class="recbox"><h3>Blockierte Nutzer · '+S.blocked.size+'</h3>'+[...S.blocked].map(id=>'<div class="krow"><span class="kav">'+av(id)+'</span><span class="kl"><b>'+esc(nm(id))+'</b><span class="meta">@'+esc((S.profiles.get(id)||{}).username||'')+'</span></span><button class="btn ghost small" data-act="unblock" data-u="'+esc(id)+'">Aufheben</button></div>').join('')+'</div>';
+  h+='<div class="recbox" style="border-color:#5a2a2a"><h3>Konto löschen</h3><p class="hint">Löscht dein Konto mit allen Einträgen, Reviews, Listen, Kommentaren, Reaktionen und Freundschaften. Das kann nicht rückgängig gemacht werden.</p>'
     +(delConfirm?'<form id="delf" class="form"><label for="del-word">Tippe LÖSCHEN zur Bestätigung</label><input id="del-word" autocomplete="off" autocapitalize="characters"><div class="err" id="del-err" role="alert"></div><div class="btnrow"><button class="btn danger" type="submit">Endgültig löschen</button><button class="btn ghost" type="button" data-act="delcancel">Abbrechen</button></div></form>'
       :'<button class="btn danger" data-act="delstart" style="margin-top:6px">Konto löschen …</button>')+'</div>';
   h+='<div class="menu" style="margin-top:18px"><button data-act="logout">Abmelden<span class="go">›</span></button></div>';
@@ -2511,7 +2515,7 @@ async function loadActivity(){
 function seenAt(){let l=0;try{l=+localStorage.getItem('pp-nseen-'+myId())||0}catch(e){}const a=S.me&&S.me.notif_seen_at?new Date(S.me.notif_seen_at).getTime():0;return Math.max(a,l)}
 function notifItems(){
   const it=[];
-  (S.act||[]).forEach(a=>{const w=S.works.get(a.work_id);if(!w)return;
+  (S.act||[]).forEach(a=>{const w=S.works.get(a.work_id);if(!w||isBlocked(a.actor))return;
     const txt=a.kind==='like'?'reagiert mit '+(a.emoji||'👍')+' auf deinen Eintrag zu „'+w.title+'“':a.kind==='comment'?'kommentiert deinen Eintrag zu „'+w.title+'“':'hat auch bei „'+w.title+'“ kommentiert';
     it.push({t:new Date(a.created_at).getTime(),who:a.actor,txt,sub:a.body||'',act:'data-act="gopost" data-e="'+esc(a.entry_id)+'"',w})});
   (S.recs||[]).forEach(r=>{const w=S.works.get(r.work_id);if(w)it.push({t:new Date(r.created_at).getTime(),who:r.from_user,txt:'empfiehlt dir „'+w.title+'“',sub:r.note||'',act:'data-act="go" data-h="freunde"',w})});
@@ -2959,6 +2963,26 @@ async function rematchTo(w,btn){
   }catch(e){btn.disabled=false;btn.querySelector('.go').textContent='›';fail(e)}
 }
 
+
+/* ---------- Blockieren ---------- */
+S.blocked=new Set();
+async function loadBlocks(){if(S.noBlocks)return;const {data,error}=await sb.from('blocks').select('blocked');if(error){S.noBlocks=true;return}S.blocked=new Set((data||[]).map(r=>r.blocked));await ensureProfiles([...S.blocked])}
+const isBlocked=id=>S.blocked&&S.blocked.has(id);
+async function blockUser(id,btn){
+  if(S.noBlocks)return toast('Blockieren ist noch nicht eingerichtet (16_blocks.sql fehlt).');
+  if(!S.blockAsk||S.blockAsk!==id){S.blockAsk=id;render();return}
+  btn.disabled=true;
+  try{const {error}=await sb.from('blocks').insert({blocked:id});if(error&&!/duplicate|23505/.test(error.message+error.code))throw error;
+    S.blocked.add(id);S.blockAsk=null;S.friends=S.friends.filter(x=>x!==id);S.incoming=S.incoming.filter(x=>x!==id);S.outgoing=S.outgoing.filter(x=>x!==id);
+    S.feed=S.feed.filter(e=>e.user_id!==id);S.recs=(S.recs||[]).filter(r=>r.from_user!==id);
+    await Promise.all([loadFriends().catch(()=>{}),loadFeed().catch(()=>{})]);toast(esc(nm(id))+' ist blockiert.');render()}
+  catch(e){btn.disabled=false;fail(e)}
+}
+async function unblockUser(id,btn){
+  btn.disabled=true;try{await q(sb.from('blocks').delete().eq('blocker',myId()).eq('blocked',id));S.blocked.delete(id);await loadFeed().catch(()=>{});toast('Blockierung aufgehoben.');
+    if(S.view==='profil')openPerson(id);else render()}catch(e){btn.disabled=false;fail(e)}
+}
+
 /* ---------- Datenschutz & Impressum ---------- */
 // ENTWURF – vor dem Start mit echten Angaben füllen und rechtlich prüfen lassen
 const LEGAL={name:'',street:'',city:'',email:'',stand:'7. Dezember 2026'};
@@ -2987,7 +3011,7 @@ function renderLegal(el){
       +'<li><b>Konto:</b> E-Mail-Adresse und Passwort. Das Passwort wird nur verschlüsselt (als Hash) gespeichert und ist für niemanden lesbar.</li>'
       +'<li><b>Profil:</b> Benutzername, Anzeigename, Kurzbeschreibung und Profilbild, falls du sie angibst.</li>'
       +'<li><b>Deine Einträge:</b> Filme, Serien, Bücher und Games mit Status, Bewertungen, Reviews, Datum, gesehenen Folgen, Lesefortschritt, Spielzeit, Listen, Jahreszielen und eigenen Covern.</li>'
-      +'<li><b>Austausch mit anderen:</b> Freundschaften, Kommentare, Reaktionen, Empfehlungen, Korrekturen von Filmzuordnungen und Meldungen von Inhalten.</li>'
+      +'<li><b>Austausch mit anderen:</b> Freundschaften, Kommentare, Reaktionen, Empfehlungen, Korrekturen von Filmzuordnungen, Meldungen von Inhalten und Blockierungen. Wen du blockierst, sieht nur du.</li>'
       +'<li><b>Importe:</b> Dateien aus Letterboxd, Goodreads usw. werden nur auf deinem Gerät gelesen. Gespeichert werden nur die daraus erstellten Einträge, nicht die Datei.</li>'
       +'<li><b>Auf deinem Gerät:</b> Die App speichert einige Einstellungen lokal im Browser (z. B. Anmeldung, gewählte Streaming-Abos, zwischengespeicherte Kino- und Streaming-Daten). Es gibt keine Tracking-Cookies.</li>'
       +'<li><b>Technische Daten:</b> Beim Aufruf der App und bei Suchen fallen bei den unten genannten Diensten technische Daten wie IP-Adresse und Zeitpunkt an.</li></ul>'
@@ -3073,6 +3097,9 @@ document.addEventListener('click',async ev=>{
   else if(act==='gyear'){S.gy=+a.dataset.y;render()}
   else if(act==='byset'){S.by=a.dataset.y?+a.dataset.y:null;if(!S.by)S.bdone=false;render()}
   else if(act==='bdx'){S.bdone=false;render()}
+  else if(act==='block')blockUser(a.dataset.u,a);
+  else if(act==='blockno'){S.blockAsk=null;render()}
+  else if(act==='unblock')unblockUser(a.dataset.u,a);
   else if(act==='ltab'){S.lt=a.dataset.k;render();window.scrollTo(0,0)}
   else if(act==='legal'){S.lt=a.dataset.k||'ds'}
   else if(act==='stab'){S.st=a.dataset.k;render();window.scrollTo(0,0)}
@@ -3251,7 +3278,7 @@ async function init(){
     if(evt==='PASSWORD_RECOVERY'){S.recovery=true;setTimeout(()=>{location.hash='#konto';render()},300)}
     const was=S.session&&S.session.user.id,now=session&&session.user.id;
     S.session=session;
-    if(was!==now){S.me=null;S.loaded=false;S.profiles.clear();S.mine=[];S.feed=[];S.friends=[];S.incoming=[];S.outgoing=[];S.recs=[];S.act=[];S.lists=[];S.litems.clear();S.emo.clear();S.fr=[];S.taste=null;S.lv=null;S.rpick=null;S.noLists=false;S.noAct=false;closeSheet();EP.clear();if(!IMP.running)Object.assign(IMP,{items:null,src:null,result:null,fix:null});S.sel=null;S.by=null;
+    if(was!==now){S.me=null;S.loaded=false;S.profiles.clear();S.mine=[];S.feed=[];S.friends=[];S.incoming=[];S.outgoing=[];S.recs=[];S.act=[];S.lists=[];S.litems.clear();S.emo.clear();S.fr=[];S.taste=null;S.lv=null;S.rpick=null;S.noLists=false;S.noAct=false;S.blocked=new Set();S.noBlocks=false;S.blockAsk=null;closeSheet();EP.clear();if(!IMP.running)Object.assign(IMP,{items:null,src:null,result:null,fix:null});S.sel=null;S.by=null;
       if(session)setTimeout(boot,0);else{authMode='login';render()}}
   });
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
