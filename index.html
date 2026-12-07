@@ -545,6 +545,10 @@ button.pcard{background:none;border:0;padding:0;color:inherit;font:inherit;text-
 .plogo{width:26px;height:26px;border-radius:7px;box-shadow:0 1px 4px rgba(0,0,0,.45);display:block}
 .attr{font-size:.7rem;color:var(--muted);margin:6px 0 0;opacity:.8}
 .feedh{margin:26px 0 12px}
+.feed>.stabs{margin:4px 8px 2px}.stabs button{position:relative}
+.sdot{position:absolute;top:9px;right:calc(50% - 46px);width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.feed>.lane.fy:first-of-type{margin-top:12px}
+.dempty{margin:24px 16px;text-align:center}.dempty .ic{width:32px;height:32px;opacity:.6}.dempty p{max-width:34ch;margin:8px auto 0}
 .kino .lhead{align-items:center;margin-bottom:8px}.kino .lhead .rh{margin:0}.kino .gyears{margin-left:auto}
 .kbtn{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;text-align:left;display:block;width:100%;cursor:pointer}
 .ggrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
@@ -568,7 +572,7 @@ button.gcell:active{transform:scale(.98)}
 .lane,.memo,.ygoal,.taste,.lists{min-width:0}
 html,body{overflow-x:hidden}
 /* Heute vor einem Jahr */
-.memo{margin-top:18px;border:1px solid var(--line);border-radius:16px;padding:14px;background:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--star) 14%,transparent),transparent 60%),var(--surface)}
+.memo{margin:0 0 18px;border:1px solid var(--line);border-radius:16px;padding:14px;background:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--star) 14%,transparent),transparent 60%),var(--surface)}
 .memoh{display:flex;gap:12px;align-items:center;margin-bottom:10px}.memoh small{display:block;color:var(--muted);font-size:.82rem;margin-top:1px}
 .memoi-ic{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--star) 20%,var(--surface2));color:var(--star);flex:none}
 .memol{display:flex;flex-direction:column;gap:6px}
@@ -1066,15 +1070,21 @@ function renderStart(el){
   let h='<div class="feed">';
   if(isBanned())h+='<div class="banner">Dein Konto ist gesperrt'+(String(S.me.banned_until).startsWith('infinity')?'':' bis '+new Date(S.me.banned_until).toLocaleDateString('de-CH'))+'. Du kannst lesen, aber nichts schreiben.</div>';
   if(S.notice)h+='<div class="note notice">'+icon('flag')+'<span>'+esc(S.notice.body)+'</span></div>';
+  const neuEp=forYou().neu.filter(x=>x.kind==='ep').length,tab=S.st||'freunde';
+  h+='<div class="seg stabs" role="tablist">'+[['freunde','Freunde'],['entdecken','Entdecken']].map(b=>'<button role="tab" data-act="stab" data-k="'+b[0]+'" aria-selected="'+(tab===b[0])+'" aria-pressed="'+(tab===b[0])+'">'+b[1]+(b[0]==='entdecken'&&neuEp&&tab!=='entdecken'?'<i class="sdot" aria-label="Neue Folgen"></i>':'')+'</button>').join('')+'</div>';
+  if(tab==='entdecken'){
+    const d=newsHTML()+kinoHTML()+streamHTML();
+    h+=d||'<div class="empty dempty">'+icon('play')+'<p>Hier erscheinen neue Folgen deiner Serien, Kinostarts in der Schweiz und was von deiner Watchlist gerade im Abo läuft.</p><p class="meta">Wird geladen …</p></div>';
+    el.innerHTML=h+'</div>';return;
+  }
   h+=nowHTML();
   const fy=[S.incoming.length?(S.incoming.length===1?'1 Freundschaftsanfrage':S.incoming.length+' Freundschaftsanfragen'):'',S.recs.length?(S.recs.length===1?'1 Empfehlung':S.recs.length+' Empfehlungen'):''].filter(Boolean);
   if(fy.length)h+='<a class="note" href="#freunde">'+icon('freunde')+'<span>'+fy.join(' · ')+' für dich</span><span class="go">Ansehen ›</span></a>';
-  const extra=memoHTML()+newsHTML()+kinoHTML()+streamHTML();h+=extra;
   if(!S.feed.length){
     h+='<article class="post welcome"><div class="poster"><div class="wicons">'+ORDER.map(t=>icon(t)).join('')+'</div><span class="ptitle">Willkommen, '+esc(S.me.display_name||S.me.username)+'!</span><span class="psub">Halte fest, was du schaust, liest und zockst. Hier erscheinen deine Einträge und die deiner Freunde.</span></div>'
       +'<div class="wbtns"><button class="btn" data-act="add">+ Ersten Titel eintragen</button><a class="btn ghost" style="text-align:center;text-decoration:none" href="#freunde">Freunde finden</a></div></article>';
   }else{
-    h+=(extra?'<h2 class="rh feedh">Neueste Einträge</h2>':'')+S.feed.map(postHTML).join('')+'<p class="end">Du bist auf dem neuesten Stand. <button class="linkbtn" data-act="reload">Aktualisieren</button></p>';
+    h+=S.feed.map(postHTML).join('')+'<p class="end">Du bist auf dem neuesten Stand. <button class="linkbtn" data-act="reload">Aktualisieren</button></p>';
   }
   el.innerHTML=h+'</div>';
   el.querySelectorAll('[data-ci]').forEach(x=>{if(keep[x.dataset.ci])x.value=keep[x.dataset.ci]});
@@ -1387,7 +1397,7 @@ function renderMe(el){
     +'<button data-act="bibgo" data-t="all" data-rv="1">'+icon('bubble')+'<b>'+reviews+'</b><span>Reviews</span></button>'
     +'<a href="#freunde">'+icon('freunde')+'<b>'+S.friends.length+'</b><span>Freunde</span></a></nav>';
   if(isBanned())h+='<div class="banner">Dein Konto ist zurzeit gesperrt.</div>';
-  h+=goalBlock('me')+listsLane(S.lists||[],true);
+  h+=goalBlock('me')+memoHTML()+listsLane(S.lists||[],true);
   // Statistik: dieses Jahr oder insgesamt, mit farbiger Verteilungsleiste
   const yr=new Date().getFullYear(),inYear=e=>seenYear(e)===String(yr);
   const range=S.meRange||'year',base=range==='year'?logged.filter(inYear):logged,yAttr=range==='year'?' data-y="'+yr+'"':'';
@@ -1414,7 +1424,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.14.c<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.15<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2826,6 +2836,7 @@ document.addEventListener('click',async ev=>{
   else if(act==='brx'){S.br=null;render()}
   else if(act==='byr'){S.by=S.by?null:new Date().getFullYear();S.bdone=false;render()}
   else if(act==='gyear'){S.gy=+a.dataset.y;render()}
+  else if(act==='stab'){S.st=a.dataset.k;render();window.scrollTo(0,0)}
   else if(act==='kinotab'){S.kt=a.dataset.k;render()}
   else if(act==='kinoopen'){const w=kinoWork(a.dataset.k);if(!w)return;const e=kinoMine(w);if(e)openEntry(S.works.get(e.work_id),e);else{const {d,...x}=w;openEntry(x)}}
   else if(act==='kinowl'){const w=kinoWork(a.dataset.k);if(!w)return;a.disabled=true;try{const {d,...x}=w;const dbw=await ensureWork(x);await saveEntry(dbw,{status:'watchlist',is_public:true});toast('„'+w.title+'“ ist auf deiner Watchlist.');render()}catch(e){a.disabled=false;fail(e)}}
