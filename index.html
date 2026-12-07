@@ -545,6 +545,9 @@ button.pcard{background:none;border:0;padding:0;color:inherit;font:inherit;text-
 .plogo{width:26px;height:26px;border-radius:7px;box-shadow:0 1px 4px rgba(0,0,0,.45);display:block}
 .attr{font-size:.7rem;color:var(--muted);margin:6px 0 0;opacity:.8}
 .feedh{margin:26px 0 12px}
+.rmwarn{margin-bottom:12px;border-color:color-mix(in srgb,var(--star) 45%,var(--line))!important}.rmwarn>.ic{color:var(--star)}
+.rmbtn{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px}.rmbtn .ic{width:16px;height:16px}
+.larow:disabled{opacity:.5}
 .feed>.stabs{margin:4px 8px 2px}.stabs button{position:relative}
 .sdot{position:absolute;top:9px;right:calc(50% - 46px);width:7px;height:7px;border-radius:50%;background:var(--accent)}
 .feed>.lane.fy:first-of-type{margin-top:12px}
@@ -1243,6 +1246,7 @@ function paintEntry(){
     +(draft.fromWl?'<p class="banner" style="margin:0 0 12px">Dieser Titel war auf deiner <b>Watchlist</b>. Beim Speichern wird er dort entfernt und ins Logbuch übernommen.</p>':'')
     +(draft.manual?'<label for="m-title">Titel</label><input id="m-title" maxlength="300" value="'+esc(w.title||'')+'"><div class="row2"><div><label for="m-year">Jahr</label><input id="m-year" type="number" min="1000" max="2100" value="'+esc(w.year||'')+'"></div><div><label for="m-creator">'+T.by+'</label><input id="m-creator" maxlength="200" value="'+esc(w.creator||'')+'"></div></div>'
       :(x=>'<div class="whead">'+cover(x,true)+'<div><span class="meta" style="color:'+T.color+'">'+T.one+'</span><h2>'+esc(x.title)+'</h2><span class="meta">'+esc(workSub(x,draft))+'</span>')(ew(draft,w))+(w.seasons&&w.seasons.length?'<br><span class="meta">'+w.seasons.length+' Staffeln</span>':'')+'</div></div>')
+    +((w.type==='film'||w.type==='serie')&&draft.entryId&&!draft.edition&&!w.cover_url?'<button class="epbtn rmwarn" data-act="rematch">'+icon(w.type)+'<span><b>Kein Cover? '+(w.type==='film'?'Falscher Film':'Falsche Serie')+'?</b><br><span class="meta">Richtigen Titel wählen, Bewertung bleibt</span></span><span class="go">›</span></button>':'')
     +(!draft.manual&&(w.type==='film'||w.type==='serie')&&w.source==='tmdb'?'<div class="wprov" id="wprov" hidden></div>':'')
     +(!draft.manual?'<div class="wacts"><button type="button" class="pill" data-act="listpick">'+icon('list')+'Zu Liste</button>'+(S.friends.length?'<button type="button" class="pill" data-act="recopen">'+icon('send')+'Empfehlen</button>':'')+'</div>':'')
     +(w.type==='buch'&&!draft.manual?'<button class="epbtn" data-act="editions">'+icon('buch')+'<span><b>Ausgabe wählen</b><br><span class="meta">'+(draft.edition&&draft.edition.o&&!draft.edition.p?'Eigenes Cover':draft.edition?esc([draft.edition.l?langName(draft.edition.l):'',draft.edition.p,draft.edition.y,draft.edition.n?draft.edition.n+' Seiten':''].filter(Boolean).join(' · ')||'Gewählt'):'Sprache, Verlag, Cover wie bei Goodreads')+'</span></span><span class="go">›</span></button>':'')
@@ -1257,6 +1261,7 @@ function paintEntry(){
       +(w.type==='game'?'<label class="frow"><span class="fl">'+icon('clock')+'Gespielte Stunden</span><span class="fv"><input id="f-hours" type="text" inputmode="decimal" maxlength="7" placeholder="0" value="'+(draft.playtime_min?String(Math.round(draft.playtime_min/6)/10).replace('.',','):'')+'"><span>Std.</span></span></label>':'')
     +'</div>'
     +'<details class="more"'+(draft.edition&&draft.edition.o||!draft.is_public?' open':'')+'><summary>Weitere Optionen</summary>'
+    +((w.type==='film'||w.type==='serie')&&draft.entryId?'<button type="button" class="btn ghost small rmbtn" data-act="rematch">'+icon('sort')+' Anderen '+(w.type==='film'?'Film':'Titel')+' zuordnen</button>':'')
     +(w.type==='buch'&&draft.status!=='doing'?'<label for="f-edpages">Seiten deiner Ausgabe</label><div class="progrow">'+'<input id="f-edpages" type="text" inputmode="numeric" maxlength="5" placeholder="Seiten" value="'+((draft.edition&&draft.edition.n)||w.pages||draft.pages||'')+'">'+'<span>Seiten</span></div><p class="hint" style="margin:4px 0 10px">Unterschiedliche Ausgaben haben unterschiedlich viele Seiten. Hier passt du sie für dich an.</p>':'')
     +'<label class="check" style="font-weight:500"><input type="checkbox" id="f-pub"'+(draft.is_public?' checked':'')+'> Für Freunde sichtbar</label><p class="hint">Watchlist-Einträge erscheinen nie im Feed.</p>'
     +'<div class="covrow"><button type="button" class="btn ghost small" data-act="owncov">'+icon('plus')+' '+(draft.edition&&draft.edition.o?'Anderes Cover':'Eigenes Cover hochladen')+'</button>'+(draft.edition&&draft.edition.o?'<button type="button" class="linkbtn" data-act="owncovdel">Eigenes Cover entfernen</button>':'')+'<input type="file" id="f-cov" accept="image/*" hidden></div>'
@@ -1424,7 +1429,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.15<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.15.a<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -1573,12 +1578,15 @@ function parseGoodreads(files){
 // Titel vergleichbar machen: Kleinbuchstaben, ohne Akzente, Satzzeichen und Artikel
 const normT=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').replace(/\b(the|a|an|der|die|das|le|la|les|el)\b/g,' ').replace(/\s+/g,' ').trim();
 function sameTitle(a,b){const x=normT(a),y=normT(b);if(!x||!y)return false;if(x===y)return true;const s1=x.length<y.length?x:y,s2=s1===x?y:x;return s1.length>=6&&s2.startsWith(s1)&&s1.length/s2.length>=.6}
+// Unter mehreren passenden Treffern: genaues Jahr, mit Plakat und bekannter bevorzugen
+function bestHit(c,year,dk){if(!c.length)return null;const sc=x=>{const y=+(String(x[dk]||'').slice(0,4));return (year&&y===year?4:0)+(x.poster_path?3:0)+Math.log10((x.vote_count||0)+1)*1.2+Math.log10((x.popularity||0)+1)};return c.slice().sort((a,b)=>sc(b)-sc(a))[0]}
 async function matchFilm(it){
   const q=async(withYear)=>{const r=await fetchT('https://api.themoviedb.org/3/search/movie?language=de-DE&include_adult=false&api_key='+encodeURIComponent(CFG.tmdb)+'&query='+encodeURIComponent(it.title)+(withYear&&it.year?'&primary_release_year='+it.year:''));
     if(r.status===429){await new Promise(s=>setTimeout(s,1500));return q(withYear)}if(!r.ok)throw new Error('TMDB '+r.status);return (await r.json()).results||[]};
   const fits=x=>{const y=+(String(x.release_date||'').slice(0,4));const yOk=!it.year||!y||Math.abs(y-it.year)<=1;return yOk&&(sameTitle(x.original_title,it.title)||sameTitle(x.title,it.title))};
-  let res=await q(true),x=res.slice(0,8).find(fits);
-  if(!x){res=await q(false);x=res.slice(0,10).find(fits)}
+  const best=l=>bestHit(l.filter(fits),it.year,'release_date');
+  let x=best((await q(true)).slice(0,8));
+  if(!x||!x.poster_path||(it.year&&+String(x.release_date||'').slice(0,4)!==it.year)){const y=best((await q(false)).slice(0,10).concat(x?[x]:[]));if(y)x=y}
   if(!x)return null; // lieber ohne Cover eintragen als einen falschen Film
   return {type:'film',source:'tmdb',source_id:String(x.id),title:x.title||it.title,year:+(String(x.release_date||'').slice(0,4))||it.year,creator:'',cover_url:x.poster_path?'https://image.tmdb.org/t/p/w342'+x.poster_path:''};
 }
@@ -1586,8 +1594,9 @@ async function matchTV(it){
   const q=async(withYear)=>{const r=await fetchT('https://api.themoviedb.org/3/search/tv?language=de-DE&include_adult=false&api_key='+encodeURIComponent(CFG.tmdb)+'&query='+encodeURIComponent(it.title)+(withYear&&it.year?'&first_air_date_year='+it.year:''));
     if(r.status===429){await new Promise(s=>setTimeout(s,1500));return q(withYear)}if(!r.ok)throw new Error('TMDB '+r.status);return (await r.json()).results||[]};
   const fits=x=>{const y=+(String(x.first_air_date||'').slice(0,4));const yOk=!it.year||!y||Math.abs(y-it.year)<=1;return yOk&&(sameTitle(x.original_name,it.title)||sameTitle(x.name,it.title))};
-  let res=await q(true),x=res.slice(0,8).find(fits);
-  if(!x&&it.year){res=await q(false);x=res.slice(0,10).find(fits)}
+  const best=l=>bestHit(l.filter(fits),it.year,'first_air_date');
+  let x=best((await q(true)).slice(0,8));
+  if(it.year&&(!x||!x.poster_path||+String(x.first_air_date||'').slice(0,4)!==it.year)){const y=best((await q(false)).slice(0,10).concat(x?[x]:[]));if(y)x=y}
   if(!x)return null;
   return {type:'serie',source:'tmdb',source_id:String(x.id),title:x.name||it.title,year:+(String(x.first_air_date||'').slice(0,4))||it.year,creator:'',cover_url:x.poster_path?'https://image.tmdb.org/t/p/w342'+x.poster_path:''};
 }
@@ -2783,6 +2792,37 @@ function kinoHTML(){
 }
 const kinoWork=id=>KINO.now.concat(KINO.soon).find(w=>w.source_id===id);
 
+
+/* ---------- Falschen Film/Serie korrigieren ---------- */
+function openRematch(){
+  readDraft();const w=draft.work;
+  openSheet('<div class="toolbar"><button class="btn ghost small" data-act="edback">‹ Zurück</button><h2 class="grow" style="text-align:center">Richtigen Titel wählen</h2><span style="width:74px"></span></div><div class="sheet">'
+    +'<p class="hint" style="margin:0 0 10px">Beim Import wurde vielleicht der falsche '+(w.type==='film'?'Film':'Titel')+' erwischt. Wähle den richtigen: Status, Sterne, Datum und Text werden übernommen.</p>'
+    +'<form class="lpnew" data-rmf style="margin:0 0 6px"><input id="rmq" type="search" value="'+esc(w.title)+'" aria-label="Titel suchen" autocomplete="off"><button class="btn small" type="submit">Suchen</button></form><div id="rmres"></div></div>');
+  runRematch();
+}
+async function runRematch(){
+  const box=$('#rmres'),term=(($('#rmq')||{}).value||'').trim();if(!box||!term)return;box.innerHTML='<p class="loading">Sucht …</p>';
+  try{const res=await searchTMDB(draft.work.type,term);S.rmres=res;const cur=String(draft.work.source_id);
+    if(!$('#rmres'))return;
+    $('#rmres').innerHTML=res.length?'<ul class="lalist">'+res.map((w,i)=>'<li><button class="larow" data-act="rmpick" data-i="'+i+'"'+(w.source_id===cur?' disabled aria-disabled="true"':'')+'>'+cover(w)+'<span class="main"><span class="ttl">'+esc(w.title)+'</span><span class="meta">'+esc([w.year,w.cover_url?'':'ohne Cover',w.source_id===cur?'jetzt zugeordnet':''].filter(Boolean).join(' · '))+'</span></span><span class="go">›</span></button></li>').join('')+'</ul>'
+      :'<p class="muted pad">Nichts gefunden. Versuch es mit dem Originaltitel oder ohne Untertitel.</p>';
+  }catch(e){if($('#rmres'))$('#rmres').innerHTML='<p class="err">'+esc(errText(e))+'</p>'}
+}
+async function rematchTo(w,btn){
+  const old=S.mine.find(e=>e.id===draft.entryId);if(!old)return;
+  btn.disabled=true;btn.querySelector('.go').textContent='…';
+  try{
+    const dbw=await ensureWork(w),ex=S.mine.find(e=>e.work_id===dbw.id&&e.id!==old.id);
+    if(ex){const f={status:ex.status,rating:ex.rating>0?ex.rating:old.rating,review:ex.review||old.review,finished_on:ex.finished_on||old.finished_on,is_public:ex.is_public,spoiler:ex.spoiler};await saveEntry(dbw,f,ex.id)}
+    else await saveEntry(dbw,{status:old.status,rating:old.rating,review:old.review,finished_on:old.finished_on,is_public:old.is_public,spoiler:old.spoiler,playtime_min:old.playtime_min});
+    await q(sb.from('entries').delete().eq('id',old.id));
+    await Promise.all([loadMine(),loadFeed()]);
+    const ne=S.mine.find(e=>e.work_id===dbw.id);toast('Korrigiert: „'+dbw.title+'“.');
+    if(ne)openEntry(S.works.get(dbw.id),ne);else{closeSheet();render()}
+  }catch(e){btn.disabled=false;btn.querySelector('.go').textContent='›';fail(e)}
+}
+
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click',async ev=>{
   if(S.rpick&&!ev.target.closest('.rpick,[data-act=reactpick]')){S.rpick=null;render();return}
@@ -2837,6 +2877,8 @@ document.addEventListener('click',async ev=>{
   else if(act==='byr'){S.by=S.by?null:new Date().getFullYear();S.bdone=false;render()}
   else if(act==='gyear'){S.gy=+a.dataset.y;render()}
   else if(act==='stab'){S.st=a.dataset.k;render();window.scrollTo(0,0)}
+  else if(act==='rematch')openRematch();
+  else if(act==='rmpick'){const w=(S.rmres||[])[+a.dataset.i];if(w)rematchTo(w,a)}
   else if(act==='kinotab'){S.kt=a.dataset.k;render()}
   else if(act==='kinoopen'){const w=kinoWork(a.dataset.k);if(!w)return;const e=kinoMine(w);if(e)openEntry(S.works.get(e.work_id),e);else{const {d,...x}=w;openEntry(x)}}
   else if(act==='kinowl'){const w=kinoWork(a.dataset.k);if(!w)return;a.disabled=true;try{const {d,...x}=w;const dbw=await ensureWork(x);await saveEntry(dbw,{status:'watchlist',is_public:true});toast('„'+w.title+'“ ist auf deiner Watchlist.');render()}catch(e){a.disabled=false;fail(e)}}
@@ -2930,6 +2972,7 @@ async function toggleLike(eid){
 }
 document.addEventListener('submit',async ev=>{
   if(ev.target.matches('[data-isbnf]')){ev.preventDefault();const v=(($('#isbnin')||{}).value||'').replace(/[^\dX]/gi,'');if(/^(97[89]\d{10}|\d{9}[\dX])$/i.test(v)){await stopScan();handleIsbn(v)}else toast('Bitte eine gültige ISBN eingeben (10 oder 13 Stellen).');return}
+  if(ev.target.matches('[data-rmf]')){ev.preventDefault();runRematch();return}
   if(ev.target.matches('[data-lpnew]')){ev.preventDefault();const i=$('#lpn'),t=(i&&i.value||'').trim();if(!t)return i&&i.focus();
     if(isBanned())return toast('Dein Konto ist gesperrt.');
     try{const l=await q(sb.from('lists').insert({title:t.slice(0,80)}).select('*').single());S.litems.set(l.id,[]);(S.lists=S.lists||[]).unshift(l);await listToggle(l.id,draft.work.id);paintListPick();toast('Liste „'+l.title+'“ erstellt.')}catch(e){fail(e)}return}
