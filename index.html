@@ -11,8 +11,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="PlotPals">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="preload" href="fonts/inter-regular.woff" as="font" type="font/woff" crossorigin>
+<style>@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/inter-regular.woff) format('woff')}@font-face{font-family:'Inter';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/inter-medium.woff) format('woff')}@font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/inter-semibold.woff) format('woff')}@font-face{font-family:'Inter';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/inter-bold.woff) format('woff')}</style>
 <style>
 /* Layout: ein ruhiges Logbuch. Kopfzeile, Tab-Leiste, darunter eine Ansicht (Übersicht, vier Medien, Watchlist). Details öffnen als Overlay. */
 :root{
@@ -546,6 +546,11 @@ button.pcard{background:none;border:0;padding:0;color:inherit;font:inherit;text-
 .plogo{width:26px;height:26px;border-radius:7px;box-shadow:0 1px 4px rgba(0,0,0,.45);display:block}
 .attr{font-size:.7rem;color:var(--muted);margin:6px 0 0;opacity:.8}
 .feedh{margin:26px 0 12px}
+.legal{max-width:68ch;margin:0 auto 40px}.legal h2{margin:14px 0 4px}.legal h3{font-size:1rem;margin:20px 0 6px}.legal p,.legal li{line-height:1.55;color:color-mix(in srgb,var(--fg) 88%,var(--muted))}
+.legal ul{padding-left:20px;margin:6px 0}.legal li{margin:4px 0}.legal .seg{margin:8px 0 10px}
+.lsum{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0;background:var(--surface)}.lsum ul{margin:6px 0 0}
+mark.lph{background:color-mix(in srgb,var(--star) 30%,transparent);color:var(--fg);border-radius:4px;padding:0 4px}
+.legallinks{display:flex;gap:16px;justify-content:center;margin:18px 0 4px;font-size:.85rem}.legallinks a{color:var(--muted)}
 .byseg{margin:0 0 8px}.byseg button{padding-top:7px;padding-bottom:7px}
 .btiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0 0 10px}
 .btile{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:10px 2px 8px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;cursor:pointer;transition:transform .12s,border-color .15s,background .15s}
@@ -953,7 +958,7 @@ async function searchBooks(term,lang){
 }
 
 /* ---------- Oberfläche: Rahmen und Navigation ---------- */
-const VIEWS=['start','bib','freunde','ich','admin','profil','import','konto','liste'];
+const VIEWS=['start','bib','freunde','ich','admin','profil','import','konto','liste','rechtliches'];
 function route(){
   let h=location.hash.slice(1);
   const v=VIEWS.includes(h)?h:'start';
@@ -964,6 +969,7 @@ window.addEventListener('hashchange',route);
 function render(){
   const el=$('#view'),nav=$('.bnav');
   paintBell();
+  if(S.view==='rechtliches'){nav.hidden=!(S.session&&S.me&&S.me.username);if(!nav.hidden)renderTabs();renderLegal(el);return}
   if(!S.session){nav.hidden=true;const hg=$('#hgear');if(hg)hg.hidden=true;renderAuth(el);return}
   if(!S.me){nav.hidden=true;el.innerHTML='<p class="loading">Wird geladen …</p>';return}
   if(!S.me.username){nav.hidden=true;renderSetup(el);return}
@@ -1007,7 +1013,7 @@ function renderAuthInner(el){
     +'<button class="btn" type="submit" style="padding:13px;font-size:1rem">'+(reg?'Konto erstellen':'Anmelden')+'</button></form>'
     +(reg?'':'<button class="linkbtn" data-act="forgot" style="display:block">Passwort vergessen?</button>')
     +'<button class="linkbtn" data-act="authswitch">'+(reg?'Schon ein Konto? Anmelden':'Noch kein Konto? Jetzt registrieren')+'</button>'
-    +'<p class="about">Mit dem Erstellen eines Kontos bestätigst du, dass du mindestens 16 Jahre alt bist. Deine Daten liegen in der Schweiz (Supabase, Zürich).</p></section>';
+    +'<p class="about">Mit dem Erstellen eines Kontos bestätigst du, dass du mindestens 16 Jahre alt bist, und akzeptierst die <a href="#rechtliches" data-act="legal" data-k="ds">Datenschutzerklärung</a>. Deine Daten liegen in der Schweiz (Supabase, Zürich). · <a href="#rechtliches" data-act="legal" data-k="imp">Impressum</a></p></section>';
 }
 const EYE='<button type="button" class="pweye" data-act="pweye" aria-label="Passwort anzeigen" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>';
 async function submitAuth(){
@@ -1490,7 +1496,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.19.c<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.20<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -1613,7 +1619,9 @@ function parseLetterboxd(files){
     if(!r['Name'])continue;
     if(k==='watchlist'){const it=get(r);if(!it.status)it.status='watchlist';continue}
     const it=get(r);it.status='done';
-    const d=isoDate(r['Watched Date']||r['Date']);if(d&&(!it._ft||d>it._ft)){it._ft=d;it.finished_on=d}
+    // Datum: Tagebuch (wirklich geschaut) vor "als gesehen markiert" vor Bewertungsdatum
+    const pr=k==='diary'?3:k==='watched'?2:1,d=isoDate(r['Watched Date']||r['Date']);
+    if(d&&(!it._fp||pr>it._fp||(pr===it._fp&&d>it._ft))){it._fp=pr;it._ft=d;it.finished_on=d}
     if(r['Rating'])it.rating=halfStar(r['Rating']);
     if(k==='reviews'&&r['Review']){const rd=r['Date']||'';if(!it._rt||rd>=it._rt){it._rt=rd;it.review=cleanHtml(r['Review'])}}
   }
@@ -1637,27 +1645,35 @@ function parseGoodreads(files){
   });
 }
 // Titel vergleichbar machen: Kleinbuchstaben, ohne Akzente, Satzzeichen und Artikel
-const normT=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').replace(/\b(the|a|an|der|die|das|le|la|les|el)\b/g,' ').replace(/\s+/g,' ').trim();
+const supNum=t=>String(t||'').replace(/[\u00b2\u00b3\u00b9\u2070-\u2079]/g,m=>' '+m.normalize('NFKD'));
+const normT=t=>supNum(t).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').replace(/\b(the|a|an|der|die|das|le|la|les|el)\b/g,' ').replace(/\s+/g,' ').trim();
 function sameTitle(a,b){const x=normT(a),y=normT(b);if(!x||!y)return false;if(x===y)return true;const s1=x.length<y.length?x:y,s2=s1===x?y:x;return s1.length>=6&&s2.startsWith(s1)&&s1.length/s2.length>=.6}
 // Unter mehreren passenden Treffern: genaues Jahr, mit Plakat und bekannter bevorzugen
 function bestHit(c,year,dk){if(!c.length)return null;const sc=x=>{const y=+(String(x[dk]||'').slice(0,4));return (year&&y===year?4:0)+(x.poster_path?3:0)+Math.log10((x.vote_count||0)+1)*1.2+Math.log10((x.popularity||0)+1)};return c.slice().sort((a,b)=>sc(b)-sc(a))[0]}
 async function matchFilm(it){
-  const q=async(withYear)=>{const r=await fetchT('https://api.themoviedb.org/3/search/movie?language=de-DE&include_adult=false&api_key='+encodeURIComponent(CFG.tmdb)+'&query='+encodeURIComponent(it.title)+(withYear&&it.year?'&primary_release_year='+it.year:''));
-    if(r.status===429){await new Promise(s=>setTimeout(s,1500));return q(withYear)}if(!r.ok)throw new Error('TMDB '+r.status);return (await r.json()).results||[]};
+  const qt=supNum(it.title).replace(/\s+/g,' ').trim();
+  const q=async(withYear,lang)=>{const r=await fetchT('https://api.themoviedb.org/3/search/movie?language='+(lang||'de-DE')+'&include_adult=false&api_key='+encodeURIComponent(CFG.tmdb)+'&query='+encodeURIComponent(qt)+(withYear&&it.year?'&primary_release_year='+it.year:''));
+    if(r.status===429){await new Promise(s=>setTimeout(s,1500));return q(withYear,lang)}if(!r.ok)throw new Error('TMDB '+r.status);return (await r.json()).results||[]};
   const fits=x=>{const y=+(String(x.release_date||'').slice(0,4));const yOk=!it.year||!y||Math.abs(y-it.year)<=1;return yOk&&(sameTitle(x.original_title,it.title)||sameTitle(x.title,it.title))};
   const best=l=>bestHit(l.filter(fits),it.year,'release_date');
   let x=best((await q(true)).slice(0,8));
   if(!x||!x.poster_path||(it.year&&+String(x.release_date||'').slice(0,4)!==it.year)){const y=best((await q(false)).slice(0,10).concat(x?[x]:[]));if(y)x=y}
+  if(!x){ // Letterboxd nutzt englische Titel: auf Englisch suchen, dann den deutschen Titel holen
+    const e=best((await q(true,'en-US')).slice(0,8))||best((await q(false,'en-US')).slice(0,10));
+    if(e){x=e;try{const r=await fetchT('https://api.themoviedb.org/3/movie/'+e.id+'?language=de-DE&api_key='+encodeURIComponent(CFG.tmdb));if(r.ok){const d=await r.json();x=Object.assign({},e,{title:d.title||e.title,poster_path:d.poster_path||e.poster_path})}}catch(err){}}
+  }
   if(!x)return null; // lieber ohne Cover eintragen als einen falschen Film
   return {type:'film',source:'tmdb',source_id:String(x.id),title:x.title||it.title,year:+(String(x.release_date||'').slice(0,4))||it.year,creator:'',cover_url:x.poster_path?'https://image.tmdb.org/t/p/w342'+x.poster_path:''};
 }
 async function matchTV(it){
-  const q=async(withYear)=>{const r=await fetchT('https://api.themoviedb.org/3/search/tv?language=de-DE&include_adult=false&api_key='+encodeURIComponent(CFG.tmdb)+'&query='+encodeURIComponent(it.title)+(withYear&&it.year?'&first_air_date_year='+it.year:''));
-    if(r.status===429){await new Promise(s=>setTimeout(s,1500));return q(withYear)}if(!r.ok)throw new Error('TMDB '+r.status);return (await r.json()).results||[]};
+  const q=async(withYear,lang)=>{const r=await fetchT('https://api.themoviedb.org/3/search/tv?language='+(lang||'de-DE')+'&include_adult=false&api_key='+encodeURIComponent(CFG.tmdb)+'&query='+encodeURIComponent(supNum(it.title).replace(/\s+/g,' ').trim())+(withYear&&it.year?'&first_air_date_year='+it.year:''));
+    if(r.status===429){await new Promise(s=>setTimeout(s,1500));return q(withYear,lang)}if(!r.ok)throw new Error('TMDB '+r.status);return (await r.json()).results||[]};
   const fits=x=>{const y=+(String(x.first_air_date||'').slice(0,4));const yOk=!it.year||!y||Math.abs(y-it.year)<=1;return yOk&&(sameTitle(x.original_name,it.title)||sameTitle(x.name,it.title))};
   const best=l=>bestHit(l.filter(fits),it.year,'first_air_date');
   let x=best((await q(true)).slice(0,8));
   if(it.year&&(!x||!x.poster_path||+String(x.first_air_date||'').slice(0,4)!==it.year)){const y=best((await q(false)).slice(0,10).concat(x?[x]:[]));if(y)x=y}
+  if(!x){const e=best((await q(true,'en-US')).slice(0,8))||best((await q(false,'en-US')).slice(0,10));
+    if(e){x=e;try{const r=await fetchT('https://api.themoviedb.org/3/tv/'+e.id+'?language=de-DE&api_key='+encodeURIComponent(CFG.tmdb));if(r.ok){const d=await r.json();x=Object.assign({},e,{name:d.name||e.name,poster_path:d.poster_path||e.poster_path})}}catch(err){}}}
   if(!x)return null;
   return {type:'serie',source:'tmdb',source_id:String(x.id),title:x.name||it.title,year:+(String(x.first_air_date||'').slice(0,4))||it.year,creator:'',cover_url:x.poster_path?'https://image.tmdb.org/t/p/w342'+x.poster_path:''};
 }
@@ -1958,6 +1974,7 @@ function renderKonto(el){
     +(delConfirm?'<form id="delf" class="form"><label for="del-word">Tippe LÖSCHEN zur Bestätigung</label><input id="del-word" autocomplete="off" autocapitalize="characters"><div class="err" id="del-err" role="alert"></div><div class="btnrow"><button class="btn danger" type="submit">Endgültig löschen</button><button class="btn ghost" type="button" data-act="delcancel">Abbrechen</button></div></form>'
       :'<button class="btn danger" data-act="delstart" style="margin-top:6px">Konto löschen …</button>')+'</div>';
   h+='<div class="menu" style="margin-top:18px"><button data-act="logout">Abmelden<span class="go">›</span></button></div>';
+  h+='<div class="legallinks"><a href="#rechtliches" data-act="legal" data-k="ds">Datenschutz</a><a href="#rechtliches" data-act="legal" data-k="imp">Impressum</a></div>';
   el.innerHTML=h;
 }
 async function changePassword(){
@@ -2942,6 +2959,58 @@ async function rematchTo(w,btn){
   }catch(e){btn.disabled=false;btn.querySelector('.go').textContent='›';fail(e)}
 }
 
+/* ---------- Datenschutz & Impressum ---------- */
+// ENTWURF – vor dem Start mit echten Angaben füllen und rechtlich prüfen lassen
+const LEGAL={name:'',street:'',city:'',email:'',stand:'7. Dezember 2026'};
+const lg=(k,ph)=>LEGAL[k]?esc(LEGAL[k]):'<mark class="lph">['+ph+']</mark>';
+function renderLegal(el){
+  const tab=S.lt||'ds',back=S.session&&S.me&&S.me.username?'#konto':'#start';
+  const who='<p>'+lg('name','Vor- und Nachname')+'<br>'+lg('street','Strasse und Nr.')+'<br>'+lg('city','PLZ Ort')+', Schweiz<br>E-Mail: '+lg('email','Kontakt-E-Mail')+'</p>';
+  let h='<div class="legal"><div class="lvtop"><a class="linkbtn" href="'+back+'">‹ Zurück</a></div>'
+    +'<div class="seg"><button data-act="ltab" data-k="ds" aria-pressed="'+(tab==='ds')+'">Datenschutz</button><button data-act="ltab" data-k="imp" aria-pressed="'+(tab==='imp')+'">Impressum</button></div>'
+    +(!LEGAL.name||!LEGAL.email?'<div class="banner">Entwurf: Die markierten Angaben fehlen noch.</div>':'');
+  if(tab==='imp'){
+    h+='<h2>Impressum</h2><h3>Betreiber</h3>'+who
+      +'<p>PlotPals ist ein privates Projekt aus der Schweiz.</p>'
+      +'<h3>Datenquellen</h3><ul>'
+      +'<li>Film- und Seriendaten sowie Bilder: <b>TMDB</b>. Dieses Produkt nutzt die TMDB-API, ist aber nicht von TMDB unterstützt oder zertifiziert.</li>'
+      +'<li>Streaming-Angebote: <b>JustWatch</b> (über TMDB).</li>'
+      +'<li>Bücher: <b>Google Books</b> und <b>Open Library</b>.</li>'
+      +'<li>Games: <b>RAWG</b> (rawg.io).</li></ul>'
+      +'<h3>Haftung</h3><p>Die Angaben zu Filmen, Serien, Büchern und Games stammen von den genannten Quellen. Für ihre Richtigkeit und für Inhalte verlinkter Seiten wird keine Gewähr übernommen. Für Beiträge, Reviews und Kommentare sind die jeweiligen Nutzerinnen und Nutzer verantwortlich. Unangemessene Inhalte können in der App gemeldet werden.</p>'
+      +'<h3>Schrift</h3><p>Inter, © The Inter Project Authors, SIL Open Font License 1.1.</p>';
+  }else{
+    h+='<h2>Datenschutzerklärung</h2><p class="meta">Stand: '+LEGAL.stand+'</p>'
+      +'<div class="lsum"><b>Kurz gesagt</b><ul><li>Keine Werbung, kein Tracking, keine Analyse-Werkzeuge.</li><li>Deine Daten werden nicht verkauft und nicht für Werbung genutzt.</li><li>Datenbank und Dateien liegen in der Schweiz (Rechenzentrum Zürich).</li><li>Du kannst deine Daten jederzeit exportieren und dein Konto mit allen Daten löschen.</li></ul></div>'
+      +'<h3>1. Verantwortlich</h3>'+who+'<p>Für alle Fragen zum Datenschutz erreichst du mich unter dieser E-Mail-Adresse.</p>'
+      +'<h3>2. Welche Daten bearbeitet werden</h3><ul>'
+      +'<li><b>Konto:</b> E-Mail-Adresse und Passwort. Das Passwort wird nur verschlüsselt (als Hash) gespeichert und ist für niemanden lesbar.</li>'
+      +'<li><b>Profil:</b> Benutzername, Anzeigename, Kurzbeschreibung und Profilbild, falls du sie angibst.</li>'
+      +'<li><b>Deine Einträge:</b> Filme, Serien, Bücher und Games mit Status, Bewertungen, Reviews, Datum, gesehenen Folgen, Lesefortschritt, Spielzeit, Listen, Jahreszielen und eigenen Covern.</li>'
+      +'<li><b>Austausch mit anderen:</b> Freundschaften, Kommentare, Reaktionen, Empfehlungen, Korrekturen von Filmzuordnungen und Meldungen von Inhalten.</li>'
+      +'<li><b>Importe:</b> Dateien aus Letterboxd, Goodreads usw. werden nur auf deinem Gerät gelesen. Gespeichert werden nur die daraus erstellten Einträge, nicht die Datei.</li>'
+      +'<li><b>Auf deinem Gerät:</b> Die App speichert einige Einstellungen lokal im Browser (z. B. Anmeldung, gewählte Streaming-Abos, zwischengespeicherte Kino- und Streaming-Daten). Es gibt keine Tracking-Cookies.</li>'
+      +'<li><b>Technische Daten:</b> Beim Aufruf der App und bei Suchen fallen bei den unten genannten Diensten technische Daten wie IP-Adresse und Zeitpunkt an.</li></ul>'
+      +'<h3>3. Wozu</h3><p>Die Daten werden nur bearbeitet, um dir die App bereitzustellen: dein Logbuch führen, Freunde-Funktionen anbieten, Missbrauch verhindern (Meldungen, Sperren) und dich bei Problemen mit deinem Konto zu kontaktieren.</p>'
+      +'<h3>4. Wer was sieht</h3><ul><li>Dein Profil (Benutzername, Anzeigename, Bild, Kurzbeschreibung) ist für angemeldete PlotPals-Nutzer sichtbar, damit dich Freunde finden.</li>'
+      +'<li>Einträge, die du als <b>öffentlich</b> markierst, können angemeldete Nutzer sehen, vor allem deine Freunde. Private Einträge siehst nur du.</li>'
+      +'<li>Listen, die du „Für Freunde sichtbar“ machst, sehen nur deine Freunde.</li>'
+      +'<li>Kommentare und Reaktionen sieht, wer den zugehörigen Eintrag sehen kann.</li></ul>'
+      +'<h3>5. Dienstleister und Datenübermittlung ins Ausland</h3><ul>'
+      +'<li><b>Supabase Inc.</b> (USA) betreibt Datenbank, Anmeldung und Dateispeicher. Die Daten liegen in einem Rechenzentrum in Zürich. Weil Supabase ein US-Unternehmen ist, ist ein Zugriff aus den USA nicht ausgeschlossen. Grundlage sind die Standardvertragsklauseln im Datenbearbeitungsvertrag von Supabase.</li>'
+      +'<li><b>GitHub Inc.</b> (USA, Microsoft) liefert die App aus (Webhosting). Dabei fallen IP-Adressen in Server-Protokollen an. Microsoft ist unter dem Swiss-U.S. Data Privacy Framework zertifiziert.</li>'
+      +'<li><b>Datenquellen bei der Suche:</b> Wenn du suchst oder Cover angezeigt werden, ruft dein Gerät direkt TMDB (USA), Google Books (Google, USA), Open Library (Internet Archive, USA) bzw. RAWG ab. Diese erhalten deinen Suchbegriff und deine IP-Adresse, aber keine Angaben zu deinem Konto.</li>'
+      +'<li><b>Barcode-Scanner:</b> Die Scanner-Software wird bei Bedarf von jsDelivr geladen. Das Kamerabild wird nur auf deinem Gerät ausgewertet und nicht übertragen.</li>'
+      +'<li><b>Streaming-Links:</b> Tippst du auf das Logo eines Streamingdienstes, verlässt du PlotPals. Dort gelten dessen Datenschutzbestimmungen.</li></ul>'
+      +'<h3>6. Wie lange</h3><p>Deine Daten bleiben gespeichert, solange du ein Konto hast. Löschst du dein Konto (Einstellungen → Konto löschen), werden Profil, Einträge, Listen, Kommentare, Reaktionen und Freundschaften sofort gelöscht. Sicherungskopien beim Anbieter werden nach dessen Fristen überschrieben.</p>'
+      +'<h3>7. Sicherheit</h3><p>Die Verbindung ist verschlüsselt (HTTPS). Zugriffsregeln in der Datenbank stellen sicher, dass nur du deine Daten ändern kannst und andere nur sehen, was du freigibst.</p>'
+      +'<h3>8. Deine Rechte</h3><p>Du kannst jederzeit Auskunft über deine Daten verlangen, sie berichtigen oder löschen lassen und eine Kopie erhalten. Vieles geht direkt in der App: Export unter Einstellungen → Import &amp; Export, Löschen unter Einstellungen → Konto löschen. Für alles andere genügt eine E-Mail an die oben genannte Adresse. Du kannst dich auch beim Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten (EDÖB) beschweren.</p>'
+      +'<h3>9. Alter</h3><p>PlotPals richtet sich an Personen ab 16 Jahren.</p>'
+      +'<h3>10. Änderungen</h3><p>Diese Erklärung wird angepasst, wenn sich die App ändert. Es gilt die jeweils hier veröffentlichte Fassung.</p>';
+  }
+  el.innerHTML=h+'</div>';
+}
+
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click',async ev=>{
   if(S.rpick&&!ev.target.closest('.rpick,[data-act=reactpick]')){S.rpick=null;render();return}
@@ -3004,6 +3073,8 @@ document.addEventListener('click',async ev=>{
   else if(act==='gyear'){S.gy=+a.dataset.y;render()}
   else if(act==='byset'){S.by=a.dataset.y?+a.dataset.y:null;if(!S.by)S.bdone=false;render()}
   else if(act==='bdx'){S.bdone=false;render()}
+  else if(act==='ltab'){S.lt=a.dataset.k;render();window.scrollTo(0,0)}
+  else if(act==='legal'){S.lt=a.dataset.k||'ds'}
   else if(act==='stab'){S.st=a.dataset.k;render();window.scrollTo(0,0)}
   else if(act==='rematch')openRematch();
   else if(act==='fixlist')openFixes();
