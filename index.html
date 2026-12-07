@@ -978,10 +978,13 @@ function render(){
 function renderTabs(){
   const cur=(S.view==='admin'||S.view==='import'||S.view==='konto'||(S.view==='liste'&&S.lv&&S.lv.list&&S.lv.list.user_id===myId()))?'ich':(S.view==='profil'||S.view==='liste')?'freunde':S.view;
   const badge=S.incoming.length+S.recs.length;
-  const a=(h,ic,l,b)=>'<a href="#'+h+'" aria-label="'+l+'" title="'+l+'"'+(h===cur?' aria-current="page"':'')+'>'+icon(ic)+(b?'<span class="badge">'+b+'</span>':'')+'<span class="nl">'+l+'</span></a>';
-  $('#bnav').innerHTML=a('start','start','Start')+a('bib','bib','Bibliothek')
+  const a=(h,ic,l,b)=>'<a href="#'+h+'" data-nav="'+h+'" aria-label="'+l+'" title="'+l+'">'+icon(ic)+(b?'<span class="badge">'+b+'</span>':'')+'<span class="nl">'+l+'</span></a>';
+  const html=a('start','start','Start')+a('bib','bib','Bibliothek')
     +'<button class="navadd" data-act="add" aria-label="Titel hinzufügen" title="Titel hinzufügen">'+icon('plus')+'</button>'
-    +a('freunde','freunde','Freunde',S.incoming.length+S.recs.length)+'<a href="#ich" aria-label="Ich" title="Ich"'+(cur==='ich'?' aria-current="page"':'')+'>'+av(myId())+'</a>';
+    +a('freunde','freunde','Freunde',S.incoming.length+S.recs.length)+'<a href="#ich" data-nav="ich" aria-label="Ich" title="Ich">'+av(myId())+'</a>';
+  // Nur neu aufbauen, wenn sich etwas geändert hat (sonst flackert das Profilbild)
+  const nav=$('#bnav');if(nav.dataset.h!==html){nav.innerHTML=html;nav.dataset.h=html}
+  nav.querySelectorAll('[data-nav]').forEach(x=>{if(x.dataset.nav===cur)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
 }
 /* ---------- Anmelden / Registrieren ---------- */
 let authMode='login';
@@ -1485,7 +1488,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.19<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.19.a<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
