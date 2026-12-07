@@ -545,6 +545,8 @@ button.pcard{background:none;border:0;padding:0;color:inherit;font:inherit;text-
 .plogo{width:26px;height:26px;border-radius:7px;box-shadow:0 1px 4px rgba(0,0,0,.45);display:block}
 .attr{font-size:.7rem;color:var(--muted);margin:6px 0 0;opacity:.8}
 .feedh{margin:26px 0 12px}
+.kino .lhead{align-items:center;margin-bottom:8px}.kino .lhead .rh{margin:0}.kino .gyears{margin-left:auto}
+.kbtn{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;text-align:left;display:block;width:100%;cursor:pointer}
 .ggrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
 .gcell{display:flex;flex-direction:column;gap:7px;min-width:0;text-align:left;font:inherit;color:var(--fg);background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 11px}
 button.gcell:active{transform:scale(.98)}
@@ -845,6 +847,7 @@ async function loadAll(){
   await loadFeed();
   S.loaded=true;startFeedTimer();
   setTimeout(()=>loadForYou().catch(()=>{}),1200);
+  setTimeout(()=>loadKino().catch(()=>{}),2000);
   setTimeout(()=>loadTaste().then(()=>{if(S.view==='freunde')quietRender()}).catch(()=>{}),2500);
   setTimeout(bgStats,4000);
   sb.rpc('touch_last_seen').then(()=>{},()=>{});
@@ -1066,7 +1069,7 @@ function renderStart(el){
   h+=nowHTML();
   const fy=[S.incoming.length?(S.incoming.length===1?'1 Freundschaftsanfrage':S.incoming.length+' Freundschaftsanfragen'):'',S.recs.length?(S.recs.length===1?'1 Empfehlung':S.recs.length+' Empfehlungen'):''].filter(Boolean);
   if(fy.length)h+='<a class="note" href="#freunde">'+icon('freunde')+'<span>'+fy.join(' · ')+' für dich</span><span class="go">Ansehen ›</span></a>';
-  const extra=memoHTML()+newsHTML()+goalBlock('start')+streamHTML();h+=extra;
+  const extra=memoHTML()+newsHTML()+kinoHTML()+streamHTML();h+=extra;
   if(!S.feed.length){
     h+='<article class="post welcome"><div class="poster"><div class="wicons">'+ORDER.map(t=>icon(t)).join('')+'</div><span class="ptitle">Willkommen, '+esc(S.me.display_name||S.me.username)+'!</span><span class="psub">Halte fest, was du schaust, liest und zockst. Hier erscheinen deine Einträge und die deiner Freunde.</span></div>'
       +'<div class="wbtns"><button class="btn" data-act="add">+ Ersten Titel eintragen</button><a class="btn ghost" style="text-align:center;text-decoration:none" href="#freunde">Freunde finden</a></div></article>';
@@ -1411,7 +1414,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.14.b<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.14.c<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2486,8 +2489,8 @@ const SUBS=new Set((()=>{try{return JSON.parse(localStorage.getItem('pp-subs')||
 const logo=(p,cls)=>'<img class="'+(cls||'plogo')+'" src="https://image.tmdb.org/t/p/w92'+esc(p.l)+'" alt="'+esc(p.n)+'" title="'+esc(p.n)+'" loading="lazy">';
 function fyCard(x,top,meta,extra){return '<button class="pcard fyc" data-act="edit" data-e="'+esc(x.e.id)+'">'+mposter(x.w,top)+(extra||'')+'<span class="pmeta"><span class="meta">'+meta+'</span></span></button>'}
 function newsHTML(){
-  const fy=forYou(),items=fy.neu.map(x=>Object.assign({n:1},x)).concat(fy.soon);if(!items.length)return'';
-  return '<section class="lane fy"><div class="lhead"><h2 class="rh">Neu &amp; demnächst</h2><span class="meta">Deine Serien und Watchlist</span></div><div class="hs">'+items.slice(0,14).map(x=>{
+  const fy=forYou(),items=fy.neu.map(x=>Object.assign({n:1},x)).concat(fy.soon).filter(x=>x.kind==='ep');if(!items.length)return'';
+  return '<section class="lane fy"><div class="lhead"><h2 class="rh">Neue Folgen</h2><span class="meta">Deine Serien</span></div><div class="hs">'+items.slice(0,14).map(x=>{
     const tag=x.kind==='ep'?'S'+x.ep.s+' · F'+x.ep.e:'Kino';
     const lbl=x.kind==='ep'?(x.n?'Neue Folge · ':'')+cap(relDay(x.d)):(x.n?'Im Kino seit '+fmtDay(x.d):'Kinostart '+relDay(x.d));
     return fyCard(x,'<span class="mptag'+(x.n?' new':'')+'">'+(x.n?'<i></i>':'')+tag+'</span>',esc(lbl))}).join('')+'</div></section>';
@@ -2731,6 +2734,45 @@ function friendTipsHTML(){
       +'<span class="pmeta">'+avs(o.ids)+'<span class="meta">'+esc(nm(o.best.u))+' ★ '+fmt(o.best.r)+(o.ids.length>1?' +'+(o.ids.length-1):'')+'</span></span></div>').join('')+'</div></section>';
 }
 
+
+/* ---------- Kino Schweiz (TMDB, Region CH) ---------- */
+const KINO=(()=>{try{const k=JSON.parse(localStorage.getItem('pp-kino')||'null');if(k&&k.v===1)return k}catch(e){}return{v:1,at:0,now:[],soon:[]}})();
+async function loadKino(force){
+  if(!CFG.tmdb||S.kinoBusy)return;if(!force&&Date.now()-KINO.at<6*36e5&&(KINO.now.length||KINO.soon.length))return;
+  S.kinoBusy=true;
+  try{
+    const add=n=>{const d=new Date();d.setDate(d.getDate()+n);return dloc(d)},today=dloc();
+    const disc=async(gte,lte,pages)=>{let out=[];for(let pg=1;pg<=pages;pg++){
+      const r=await fetchT('https://api.themoviedb.org/3/discover/movie?language=de-DE&region=CH&include_adult=false&with_release_type=2%7C3&sort_by=popularity.desc&release_date.gte='+gte+'&release_date.lte='+lte+'&page='+pg+'&api_key='+encodeURIComponent(CFG.tmdb),{},10000);
+      if(!r.ok)break;const j=await r.json();out=out.concat(j.results||[]);if(pg>=(j.total_pages||1))break}return out};
+    const [nw,sn]=await Promise.all([disc(add(-35),today,2),disc(add(1),add(120),2)]);
+    const W=x=>({type:'film',source:'tmdb',source_id:String(x.id),title:String(x.title||'').slice(0,300),year:+(String(x.release_date||'').slice(0,4))||null,creator:'',
+      cover_url:x.poster_path?'https://image.tmdb.org/t/p/w342'+x.poster_path:'',d:String(x.release_date||'').slice(0,10)});
+    const seen=new Set(),uq=a=>a.filter(x=>x&&x.id&&!seen.has(x.id)&&seen.add(x.id)).map(W);
+    const now=uq(nw).slice(0,24),soon=uq(sn).slice(0,30);
+    // genaues Startdatum in der Schweiz
+    await pool(now.concat(soon),4,async w=>{const c=await tmInfo(w);if(c&&c.cin)w.d=c.cin});
+    tmSave();
+    KINO.now=now.filter(w=>w.d&&w.d<=today).sort((a,b)=>b.d.localeCompare(a.d));
+    KINO.soon=now.concat(soon).filter(w=>w.d&&w.d>today).sort((a,b)=>a.d.localeCompare(b.d));
+    KINO.at=Date.now();try{localStorage.setItem('pp-kino',JSON.stringify(KINO))}catch(e){}
+  }catch(e){}finally{S.kinoBusy=false}
+  quietRender();
+}
+const kinoMine=w=>S.mine.find(e=>{const x=S.works.get(e.work_id);return x&&x.type==='film'&&x.source==='tmdb'&&x.source_id===w.source_id});
+function kinoHTML(){
+  if(!KINO.now.length&&!KINO.soon.length)return'';
+  const tab=S.kt||(KINO.now.length?'now':'soon'),list=tab==='now'?KINO.now:KINO.soon;
+  return '<section class="lane fy kino"><div class="lhead"><h2 class="rh">Kino Schweiz</h2><span class="gyears"><button type="button" data-act="kinotab" data-k="now" aria-pressed="'+(tab==='now')+'">Jetzt</button><button type="button" data-act="kinotab" data-k="soon" aria-pressed="'+(tab==='soon')+'">Demnächst</button></span></div>'
+    +(list.length?'<div class="hs">'+list.map(w=>{const e=kinoMine(w),wl=e&&e.status==='watchlist';
+      const ago=dayDiff(dloc(),w.d),lbl=tab==='now'?(ago===0?'Neu · ab heute':ago===1?'Seit gestern':ago<7?'Seit '+WDAY[new Date(w.d+'T12:00').getDay()]:'Seit '+fmtDay(w.d)):'Ab '+(dayDiff(w.d,dloc())<7?relDay(w.d).replace(/^am /,''):new Date(w.d+'T12:00').toLocaleDateString('de-CH',{weekday:'short',day:'numeric',month:'short'}));
+      return '<div class="pcard fyc"><button class="kbtn" data-act="kinoopen" data-k="'+esc(w.source_id)+'">'+mposter(w,e?'<span class="mptag'+(wl?' new':'')+'">'+(wl?'Watchlist':'Gesehen')+'</span>':'')+'</button>'
+        +(e?'':'<button class="pmark" data-act="kinowl" data-k="'+esc(w.source_id)+'" aria-label="'+esc(w.title)+' auf meine Watchlist">'+icon('plus')+'</button>')
+        +'<span class="pmeta"><span class="meta">'+esc(cap(lbl))+'</span></span></div>'}).join('')+'</div>':'<p class="muted">'+(tab==='now'?'Gerade keine Daten.':'Noch keine Starts bekannt.')+'</p>')
+    +'<p class="attr">Kinodaten: TMDB</p></section>';
+}
+const kinoWork=id=>KINO.now.concat(KINO.soon).find(w=>w.source_id===id);
+
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click',async ev=>{
   if(S.rpick&&!ev.target.closest('.rpick,[data-act=reactpick]')){S.rpick=null;render();return}
@@ -2784,6 +2826,9 @@ document.addEventListener('click',async ev=>{
   else if(act==='brx'){S.br=null;render()}
   else if(act==='byr'){S.by=S.by?null:new Date().getFullYear();S.bdone=false;render()}
   else if(act==='gyear'){S.gy=+a.dataset.y;render()}
+  else if(act==='kinotab'){S.kt=a.dataset.k;render()}
+  else if(act==='kinoopen'){const w=kinoWork(a.dataset.k);if(!w)return;const e=kinoMine(w);if(e)openEntry(S.works.get(e.work_id),e);else{const {d,...x}=w;openEntry(x)}}
+  else if(act==='kinowl'){const w=kinoWork(a.dataset.k);if(!w)return;a.disabled=true;try{const {d,...x}=w;const dbw=await ensureWork(x);await saveEntry(dbw,{status:'watchlist',is_public:true});toast('„'+w.title+'“ ist auf deiner Watchlist.');render()}catch(e){a.disabled=false;fail(e)}}
   else if(act==='bibgo'){S.bt=a.dataset.t||'all';S.bw=a.dataset.w||'log';S.q='';S.by=a.dataset.y?+a.dataset.y:null;S.br=a.dataset.r?+a.dataset.r:null;S.brv=!!a.dataset.rv;S.bdone=!!a.dataset.done;location.hash='#bib'}
   else if(act==='forgot')sendReset();
   else if(act==='delstart'){delConfirm=true;render()}
