@@ -1518,7 +1518,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.23<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.23.a<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2023,6 +2023,8 @@ async function changeEmail(){
 async function deleteAccount(){
   const err=$('#del-err');
   if($('#del-word').value.trim().toUpperCase()!=='LÖSCHEN'){err.textContent='Bitte genau LÖSCHEN eintippen.';return}
+  // Profilbilder sind persönliche Daten: vor dem Konto aus dem Dateispeicher entfernen
+  try{const st=sb.storage.from('covers'),{data:files}=await st.list(myId(),{limit:1000});const av=(files||[]).filter(f=>/^avatar-/.test(f.name)).map(f=>myId()+'/'+f.name);if(av.length)await st.remove(av)}catch(e){}
   const {error}=await sb.rpc('delete_my_account');
   if(error){err.textContent=/function|not find|does not exist/i.test(error.message||'')?'Löschen ist noch nicht eingerichtet. Bitte melde dich beim Admin.':errText(error);return}
   delConfirm=false;try{localStorage.removeItem('pp-quotes')}catch(e){}
