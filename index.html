@@ -836,8 +836,10 @@ async function loadFriends(){
   S.outgoing=rows.filter(f=>f.status==='pending'&&f.requester===me).map(f=>f.addressee);
   await ensureProfiles(S.friends.concat(S.incoming,S.outgoing));
 }
+// Supabase liefert höchstens 1000 Zeilen pro Abfrage: in Paketen holen, bis alles da ist
+async function qAll(make,max){const out=[];for(let i=0;i<(max||50000);i+=1000){const r=await q(make().range(i,i+999));out.push(...r);if(r.length<1000)break}return out}
 async function loadMine(){
-  S.mine=await q(sb.from('entries').select('*').eq('user_id',myId()).order('updated_at',{ascending:false}).limit(1000));
+  S.mine=await qAll(()=>sb.from('entries').select('*').eq('user_id',myId()).order('updated_at',{ascending:false}).order('id',{ascending:true}));
   await ensureWorks(S.mine.map(e=>e.work_id));
 }
 async function loadSocial(entries){
@@ -1188,9 +1190,14 @@ function paintRows(){
   const term=S.q.trim().toLowerCase(),wl=S.bw==='watchlist';
   let l=S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&bwMatch(S.bw,e)&&(wl||!S.bdone||e.status==='done')&&inYear(e)&&(wl||!S.br||+e.rating===S.br)&&(wl||!S.brv||!!(e.review||'').trim())&&(S.bt==='all'||w.type===S.bt)&&(!wl||!S.bst||streamable(w))&&(!term||(w.title+' '+(w.creator||'')).toLowerCase().includes(term))});
   setTimeout(paintSelBar,0);l=sortList(l);S.visible=l.map(e=>e.id);const c=$('#cnt');if(c)c.textContent=l.length+' Titel'+(S.bdone&&!wl?' · beendet':'')+(S.by&&!wl?' · '+S.by:'')+(S.br&&!wl?' · '+S.br.toLocaleString('de-CH')+' ★':'')+(S.brv&&!wl?' · mit Review':'');
-  box.innerHTML=l.length?(S.sel?'<button class="linkbtn" data-act="selall" style="margin:4px 0">'+(l.every(e=>S.sel.has(e.id))?'Keine auswählen':'Alle '+l.length+' auswählen')+'</button>':'')+'<ul class="list'+(S.sel?' selecting':'')+'" style="border-top:0">'+l.map(e=>'<li>'+(S.sel?'<label class="selrow"><input type="checkbox" data-sel="'+esc(e.id)+'"'+(S.sel.has(e.id)?' checked':'')+' aria-label="Auswählen">'+rowHTML(e).replace('data-act="edit"','tabindex="-1" data-act="seltoggle"')+'</label>':rowHTML(e))+'</li>').join('')+'</ul>'
+  box.innerHTML=l.length?(S.sel?'<button class="linkbtn" data-act="selall" style="margin:4px 0">'+(l.every(e=>S.sel.has(e.id))?'Keine auswählen':'Alle '+l.length+' auswählen')+'</button>':'')+'<ul class="list'+(S.sel?' selecting':'')+'" id="rowsul" style="border-top:0">'+l.slice(0,120).map(liRow).join('')+'</ul>'
     :'<div class="empty">'+(term?'Nicht in deiner Bibliothek.<br><button class="btn" style="margin-top:12px" data-act="addsearch">+ Neu hinzufügen: „'+esc(S.q.trim())+'“</button>':wl?'Deine Watchlist ist leer. Tippe auf das Plus, um etwas vorzumerken.':'Hier ist noch nichts. Tippe unten auf das Plus.')+'</div>';
+  // Rest in Schüben anhängen, damit die Seite sofort bedienbar ist
+  const tok=S.rowTok=(S.rowTok||0)+1;let k=120;
+  const more=()=>{if(S.rowTok!==tok)return;const ul=$('#rowsul');if(!ul||k>=l.length)return;ul.insertAdjacentHTML('beforeend',l.slice(k,k+250).map(liRow).join(''));k+=250;setTimeout(more,30)};
+  if(l.length>120)setTimeout(more,60);
 }
+function liRow(e){return '<li>'+(S.sel?'<label class="selrow"><input type="checkbox" data-sel="'+esc(e.id)+'"'+(S.sel.has(e.id)?' checked':'')+' aria-label="Auswählen">'+rowHTML(e).replace('data-act="edit"','tabindex="-1" data-act="seltoggle"')+'</label>':rowHTML(e))+'</li>'}
 /* ---------- Hinzufügen: Suche ---------- */
 let addType='film',lastHits=[],searchT=0;
 function paintBLang(){const b=$('#blang');if(!b)return;S.bl=S.bl||'all';
@@ -1434,7 +1441,7 @@ async function friendAct(act,id){
 /* ---------- Profil einer Person ---------- */
 async function openPerson(id){S.person={id,entries:null};location.hash='#profil';if(S.view==='profil')render();
   try{const [rows,rated,lists]=await Promise.all([q(sb.from('entries').select('*').eq('user_id',id).order('updated_at',{ascending:false}).limit(200)),
-      id===myId()?Promise.resolve([]):q(sb.from('entries').select('work_id,rating').eq('user_id',id).gt('rating',0).limit(3000)).catch(()=>[]),
+      id===myId()?Promise.resolve([]):qAll(()=>sb.from('entries').select('work_id,rating').eq('user_id',id).gt('rating',0).order('work_id',{ascending:true}),5000).catch(()=>[]),
       S.noLists?Promise.resolve([]):sb.from('lists').select('*').eq('user_id',id).order('updated_at',{ascending:false}).then(r=>r.data||[],()=>[])]);
     await ensureWorks(rows.map(e=>e.work_id).concat(rated.map(r=>r.work_id)));if(lists.length)await loadListItems(lists.map(l=>l.id)).catch(()=>{});
     if(S.person&&S.person.id===id){Object.assign(S.person,{entries:rows,rated,lists});if(S.view==='profil')render()}}catch(e){fail(e)}}
@@ -1499,7 +1506,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.21<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.22<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2278,7 +2285,7 @@ const EP=new Map(); // entry_id -> [{season,episode,rating}]
 async function loadEpisodes(){
   const ids=S.mine.filter(e=>(S.works.get(e.work_id)||{}).type==='serie').map(e=>e.id);EP.clear();
   for(let i=0;i<ids.length;i+=150){
-    const rows=await q(sb.from('episode_ratings').select('entry_id,season,episode,rating').in('entry_id',ids.slice(i,i+150)));
+    const part=ids.slice(i,i+150),rows=await qAll(()=>sb.from('episode_ratings').select('entry_id,season,episode,rating').in('entry_id',part).order('entry_id',{ascending:true}).order('season',{ascending:true}).order('episode',{ascending:true}));
     rows.forEach(r=>{if(!EP.has(r.entry_id))EP.set(r.entry_id,[]);EP.get(r.entry_id).push(r)});
   }
 }
@@ -2848,7 +2855,7 @@ function tipsHTML(id,rated){
 }
 async function loadTaste(){
   if(!S.friends.length){S.fr=[];S.taste=new Map();return}
-  const rows=await q(sb.from('entries').select('user_id,work_id,rating').in('user_id',S.friends).gt('rating',0).limit(5000));
+  const rows=await qAll(()=>sb.from('entries').select('user_id,work_id,rating').in('user_id',S.friends).gt('rating',0).order('user_id',{ascending:true}).order('work_id',{ascending:true}),20000);
   await ensureWorks(rows.map(r=>r.work_id));
   S.fr=rows;S.taste=new Map();S.friends.forEach(f=>S.taste.set(f,tasteCalc(rows.filter(r=>r.user_id===f))));
 }
@@ -2911,8 +2918,7 @@ S.fixes=new Map();S.fixSrc=new Map();
 const FIXOK=new Set((()=>{try{return JSON.parse(localStorage.getItem('pp-fixok')||'[]')}catch(e){return[]}})());
 async function loadFixes(){
   if(S.noFixes)return;
-  const {data,error}=await sb.from('work_fixes').select('from_work,to_work').limit(5000);
-  if(error){S.noFixes=true;return}
+  let data;try{data=await qAll(()=>sb.from('work_fixes').select('from_work,to_work').order('from_work',{ascending:true}).order('user_id',{ascending:true}),20000)}catch(error){S.noFixes=true;return}
   const cnt=new Map();(data||[]).forEach(r=>{const m=cnt.get(r.from_work)||new Map();m.set(r.to_work,(m.get(r.to_work)||0)+1);cnt.set(r.from_work,m)});
   S.fixes=new Map();cnt.forEach((m,from)=>{const [to,n]=[...m.entries()].sort((a,b)=>b[1]-a[1])[0];S.fixes.set(from,{to,n})});
   await ensureWorks([...S.fixes.keys()].concat([...S.fixes.values()].map(f=>f.to)));
