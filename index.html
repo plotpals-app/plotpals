@@ -1141,7 +1141,7 @@ function renderStart(el){
   el.querySelectorAll('[data-ci]').forEach(x=>{if(keep[x.dataset.ci])x.value=keep[x.dataset.ci]});
 }
 /* ---------- Bibliothek ---------- */
-const seenYear=e=>String(e.finished_on||(e.imported?'':e.created_at)||'').slice(0,4);
+const seenYear=e=>e.finished_on?String(e.finished_on).slice(0,4):(!e.imported&&e.created_at?String(new Date(e.created_at).getFullYear()):'');
 function bibTabs(t){
   if(t==='all')return [['log','Logbuch'],['watchlist','Watchlist']];
   if(t==='film')return [['log','Gesehen'],['watchlist','Watchlist']];
@@ -1300,7 +1300,7 @@ function openEntry(work,entry){
   draft={work,entryId:e?e.id:null,progress_page:e&&e.progress_page||null,playtime_min:e&&e.playtime_min||null,edition:e&&e.edition?e.edition:null,_hadEd:!!(e&&e.edition),spoiler:e?!!e.spoiler:false,status:e?e.status:'',rating:e?+e.rating||0:0,review:e?e.review||'':'',finished_on:e?e.finished_on||'':'',is_public:e?e.is_public:true,manual:!work.id&&work.source==='manual',confirmDel:false};
   if(!e&&work.status)draft.status=work.status;
   // Von der Watchlist geholt: gleich als gesehen/angefangen vorschlagen
-  if(fromWl){draft.status=work.type==='film'?'done':'doing';if(draft.status==='done'&&!draft.finished_on)draft.finished_on=new Date().toISOString().slice(0,10);draft.fromWl=true}
+  if(fromWl){draft.status=work.type==='film'?'done':'doing';if(draft.status==='done'&&!draft.finished_on)draft.finished_on=dloc();draft.fromWl=true}
   paintEntry();
 }
 function paintEntry(){
@@ -1337,7 +1337,7 @@ function paintEntry(){
     +'<div class="actions sticky"><span>'+(isNew?'':'<button class="btn danger" data-act="del">'+(draft.confirmDel?'Wirklich löschen?':'Aus Logbuch löschen')+'</button>')+'</span><span><button class="btn" data-act="save">Speichern</button></span></div></div>');
   if(!draft.manual&&(w.type==='film'||w.type==='serie')&&w.source==='tmdb')fillProv();
 }
-function progDone(){if(draft&&draft.work.type==='buch'&&draft.status==='doing'&&draft.progress_page){const tot=(draft.edition&&draft.edition.n)||draft.work.pages||draft.pages;if(tot&&draft.progress_page>=tot){draft.status='done';if(!draft.finished_on)draft.finished_on=new Date().toISOString().slice(0,10);return true}}return false}
+function progDone(){if(draft&&draft.work.type==='buch'&&draft.status==='doing'&&draft.progress_page){const tot=(draft.edition&&draft.edition.n)||draft.work.pages||draft.pages;if(tot&&draft.progress_page>=tot){draft.status='done';if(!draft.finished_on)draft.finished_on=dloc();return true}}return false}
 function paintEntryKeep(){const o=$('#overlay'),y=o?o.scrollTop:0;paintEntry();if(o)o.scrollTop=y}
 function readDraft(){
   const sh=$('#f-share');if(sh)draft.shareCov=sh.checked;
@@ -1356,7 +1356,7 @@ function readDraft(){
 }
 async function saveDraft(btn,then){
   readDraft();
-  if(draft.status==='watchlist'&&(draft.rating>0||(draft.review||'').trim())){draft.status=draft.work.type==='film'?'done':(draft.work.type==='buch'?'done':'done');if(!draft.finished_on)draft.finished_on=new Date().toISOString().slice(0,10);toast('Bewertet: von der Watchlist ins Logbuch übernommen.')}if(progDone())toast('Letzte Seite erreicht: als „Gelesen“ gespeichert.');const err=$('#f-err');
+  if(draft.status==='watchlist'&&(draft.rating>0||(draft.review||'').trim())){draft.status=draft.work.type==='film'?'done':(draft.work.type==='buch'?'done':'done');if(!draft.finished_on)draft.finished_on=dloc();toast('Bewertet: von der Watchlist ins Logbuch übernommen.')}if(progDone())toast('Letzte Seite erreicht: als „Gelesen“ gespeichert.');const err=$('#f-err');
   if(draft.manual&&!draft.work.title){err.textContent='Bitte einen Titel eingeben.';return}
   if(!draft.status){if(then==='eps'){draft.status='doing'}else{err.textContent='Bitte tippe auf einen Status oder vergib Sterne.';const sg=$('.stseg');if(sg){sg.classList.remove('nudge');void sg.offsetWidth;sg.classList.add('nudge')}return}}
   if(draft.manual&&!draft.work.source_id)draft.work.source_id=(draft.work.title.toLowerCase().replace(/\s+/g,' ').slice(0,80)+'|'+(draft.work.year||'')).slice(0,100);
@@ -1506,7 +1506,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.22.b<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.22.c<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2395,7 +2395,7 @@ async function toggleEp(n,force){
 async function seasonAll(){
   const st=epState,eid=st.e.id,eps=EP.get(eid)||[],all=st.list.every(x=>eps.find(y=>y.season===st.season&&y.episode===x.n));
   if(all){EP.set(eid,eps.filter(x=>x.season!==st.season));paintEpisodes();const r=await sb.from('episode_ratings').delete().eq('entry_id',eid).eq('season',st.season);if(r.error)fail(r.error)}
-  else{const today=new Date().toISOString().slice(0,10),add=st.list.filter(x=>!(x.date&&x.date>today)&&!eps.find(y=>y.season===st.season&&y.episode===x.n)).map(x=>({entry_id:eid,season:st.season,episode:x.n}));
+  else{const today=dloc(),add=st.list.filter(x=>!(x.date&&x.date>today)&&!eps.find(y=>y.season===st.season&&y.episode===x.n)).map(x=>({entry_id:eid,season:st.season,episode:x.n}));
     EP.set(eid,eps.concat(add.map(a=>Object.assign({rating:null},a))));if(!S.noSR&&!(SR.get(eid)||{})[st.season])st.prompt=st.season;paintEpisodes();showAsk();
     if(add.length){const r=await sb.from('episode_ratings').insert(add);if(r.error){fail(r.error);await loadEpisodes();paintEpisodes()}}}
   await autoStatus();
@@ -2407,7 +2407,7 @@ async function autoStatus(){
   if(eps.length&&e.status==='watchlist')ns='doing';
   if(tot&&eps.length>=tot&&e.status!=='done')ns='done';
   if(!ns)return;
-  const vals={status:ns};if(ns==='done'&&!e.finished_on)vals.finished_on=new Date().toISOString().slice(0,10);
+  const vals={status:ns};if(ns==='done'&&!e.finished_on)vals.finished_on=dloc();
   const {error}=await sb.from('entries').update(vals).eq('id',e.id);
   if(!error){Object.assign(e,vals);toast(ns==='done'?'Alle Folgen gesehen – als „Gesehen“ markiert.':'Status: Schaue ich');loadFeed().then(()=>{},()=>{})}
 }
@@ -2427,12 +2427,12 @@ function exportCSV(){
   const rows=S.mine.map(e=>{const w=S.works.get(e.work_id)||{},eps=EP.get(e.id)||[];
     return [w.type,w.title,w.year,w.creator,e.status,e.rating,e.review,e.spoiler?'ja':'',e.finished_on,e.is_public?'ja':'nein',eps.map(x=>'S'+x.season+'E'+x.episode+(x.rating?'='+x.rating:'')).join(' '),e.playtime_min?String(Math.round(e.playtime_min/6)/10):'',e.progress_page||'',(e.edition&&e.edition.n)||w.pages||'',w.runtime||'',(e.edition&&e.edition.t)||'',(e.edition&&e.edition.i)||'',(e.edition&&e.edition.l)||'',(e.edition&&e.edition.c)||'',w.source,w.source_id,String(e.created_at||'').slice(0,10)]});
   const csv='﻿'+[EXPORT_HEAD].concat(rows).map(r=>r.map(csvCell).join(',')).join('\r\n');
-  download('plotpals-export-'+new Date().toISOString().slice(0,10)+'.csv',csv,'text/csv;charset=utf-8');toast('Export erstellt: '+rows.length+' Titel.');
+  download('plotpals-export-'+dloc()+'.csv',csv,'text/csv;charset=utf-8');toast('Export erstellt: '+rows.length+' Titel.');
 }
 function exportJSON(){
   const data={app:'PlotPals',version:1,exported_at:new Date().toISOString(),profile:{username:S.me.username,display_name:S.me.display_name,bio:S.me.bio},
     entries:S.mine.map(e=>({work:S.works.get(e.work_id),playtime_min:e.playtime_min||null,progress_page:e.progress_page||null,edition:e.edition||null,status:e.status,rating:e.rating,review:e.review,spoiler:!!e.spoiler,finished_on:e.finished_on,is_public:e.is_public,created_at:e.created_at,episodes:(EP.get(e.id)||[]).map(x=>({season:x.season,episode:x.episode,rating:x.rating}))}))};
-  download('plotpals-backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(data,null,1),'application/json');toast('Sicherung erstellt.');
+  download('plotpals-backup-'+dloc()+'.json',JSON.stringify(data,null,1),'application/json');toast('Sicherung erstellt.');
 }
 /* ---------- Weitere Import-Quellen ---------- */
 const TYPE_ALIAS={film:'film',movie:'film',movies:'film',filme:'film',serie:'serie',serien:'serie',tv:'serie',show:'serie',series:'serie',tvshow:'serie',buch:'buch',book:'buch',books:'buch',bücher:'buch',game:'game',games:'game',spiel:'game',videogame:'game'};
@@ -3054,7 +3054,7 @@ document.addEventListener('click',async ev=>{
   const st=ev.target.closest('.st');
   if(st&&draft){const r=st.getBoundingClientRect(),half=ev.detail>0&&(ev.clientX-r.left)<r.width/2,v=+st.dataset.v-(half?.5:0);draft.rating=draft.rating===v?0:v;
     // Sterne vergeben heisst: gesehen / gelesen / durchgespielt (wie bei Letterboxd)
-    if(draft.rating>0&&draft.status!=='done'&&st.closest('.stars[data-t=rating]')){readDraft();draft.status='done';if(!draft.finished_on)draft.finished_on=new Date().toISOString().slice(0,10);paintEntryKeep();return}
+    if(draft.rating>0&&draft.status!=='done'&&st.closest('.stars[data-t=rating]')){readDraft();draft.status='done';if(!draft.finished_on)draft.finished_on=dloc();paintEntryKeep();return}
     st.parentElement.innerHTML=stars(draft.rating);return}
   const mr=ev.target.closest('[data-mr]');if(mr){S.meRange=mr.dataset.mr;render();return}
   const bw=ev.target.closest('[data-bw]');if(bw){S.bw=bw.dataset.bw;saveBib();render();return}
@@ -3066,7 +3066,7 @@ document.addEventListener('click',async ev=>{
   const at=ev.target.closest('[data-addt]');if(at){addType=at.dataset.addt;document.querySelectorAll('[data-addt]').forEach(b=>b.setAttribute('aria-pressed',b===at));paintBLang();runSearch();return}
   const bl=ev.target.closest('[data-bl]');if(bl){S.bl=bl.dataset.bl;paintBLang();runSearch();return}
   const stv=ev.target.closest('[data-stv]');if(stv&&draft){readDraft();const old=draft.status;draft.status=stv.dataset.stv;
-    if(draft.status==='done'&&old!=='done'&&!draft.finished_on)draft.finished_on=new Date().toISOString().slice(0,10);
+    if(draft.status==='done'&&old!=='done'&&!draft.finished_on)draft.finished_on=dloc();
     if(draft.status==='watchlist')draft.finished_on='';paintEntryKeep();return}
   const hb=ev.target.closest('[data-hist]');if(hb){const r=+hb.dataset.hist;S.hsel=S.hsel===r?null:r;render();return}
   const rvy=ev.target.closest('[data-rvy]');if(rvy){S.rvYear=rvy.dataset.rvy;render();return}
