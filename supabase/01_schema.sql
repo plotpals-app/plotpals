@@ -923,3 +923,11 @@ create policy "Blockiert: Anfrage" on public.friendships as restrictive for inse
 drop policy if exists "Blockiert: Listen" on public.lists;
 create policy "Blockiert: Listen" on public.lists as restrictive for select to authenticated
   using (user_id = (select auth.uid()) or not public.blocked_pair(user_id, (select auth.uid())));
+
+-- ===== 17_rewatch.sql =====
+-- 17: Nochmal gesehen / gelesen / gespielt
+-- Weitere Daten, an denen ein Titel erneut beendet wurde (das erste Datum bleibt in finished_on).
+alter table public.entries add column if not exists rewatches date[] not null default '{}';
+alter table public.entries drop constraint if exists entries_rewatches_max;
+alter table public.entries add constraint entries_rewatches_max check (cardinality(rewatches) <= 200);
+grant insert (rewatches), update (rewatches) on public.entries to authenticated;

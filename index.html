@@ -552,7 +552,7 @@ button.pcard{background:none;border:0;padding:0;color:inherit;font:inherit;text-
 .lsum{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0;background:var(--surface)}.lsum ul{margin:6px 0 0}
 mark.lph{background:color-mix(in srgb,var(--star) 30%,transparent);color:var(--fg);border-radius:4px;padding:0 4px}
 .legallinks{display:flex;gap:16px;justify-content:center;margin:18px 0 4px;font-size:.85rem}.legallinks a{color:var(--muted)}
-.ytog{display:flex;justify-content:flex-end;gap:4px;margin:2px 0 6px}.ytog button{border:1px solid transparent;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:600;padding:5px 11px;border-radius:999px;min-height:32px}.ytog button[aria-pressed=true]{background:var(--surface);border-color:var(--line);color:var(--fg)}.byseg button{padding-top:7px;padding-bottom:7px}
+.again{display:inline-block;font-size:13px;font-weight:600;color:var(--accent);margin:2px 8px 0 0}.rwrow .fv{display:flex;align-items:center;gap:2px;margin-right:-10px}.frow.rwrow .fv input[type=date]{width:auto!important}.rwdel{border:0;background:none;color:var(--muted);font-size:22px;line-height:1;min-width:36px;min-height:36px}.rwadd{display:block;margin:6px 0 2px;border:1px dashed var(--line);background:none;color:var(--accent);font:inherit;font-weight:600;padding:10px 12px;border-radius:12px;width:100%;text-align:left}.ytog{display:flex;justify-content:flex-end;gap:4px;margin:2px 0 6px}.ytog button{border:1px solid transparent;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:600;padding:5px 11px;border-radius:999px;min-height:32px}.ytog button[aria-pressed=true]{background:var(--surface);border-color:var(--line);color:var(--fg)}.byseg button{padding-top:7px;padding-bottom:7px}
 .btiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0 0 10px}
 .btile{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:10px 2px 8px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;cursor:pointer;transition:transform .12s,border-color .15s,background .15s}
 .btile .ic{width:22px;height:22px;color:var(--c);margin-bottom:3px}.btile b{font-size:1.02rem;color:var(--fg);font-variant-numeric:tabular-nums}
@@ -929,9 +929,10 @@ async function saveEntry(work,f,entryId){
   if(!S.noSpoilerCol)vals.spoiler=!!(f.spoiler&&vals.review);
   if(!S.noEdCol&&(f.edition||f._hadEd))vals.edition=f.edition||null;
   if(!S.noProgCol&&(f.progress_page||(f.entryId&&f._prog)))vals.progress_page=f.status==='doing'?(f.progress_page||null):null;
+  if(!S.noRwCol&&(f.rewatches&&f.rewatches.length||f._hadRw))vals.rewatches=f.status==='watchlist'?[]:[...new Set(f.rewatches||[])].filter(Boolean).sort().slice(0,200);
   if(!S.noPtCol&&(f.playtime_min||(f.entryId&&f.playtime_min===null&&$('#f-hours'))))vals.playtime_min=f.playtime_min||null;
   // Falls die Spoiler-Spalte noch fehlt: ohne sie speichern
-  const run=async mk=>{let {error}=await mk(vals);if(error&&/spoiler/.test(error.message||'')){S.noSpoilerCol=true;delete vals.spoiler;({error}=await mk(vals))}if(error&&/progress_page/.test(error.message||'')){S.noProgCol=true;delete vals.progress_page;({error}=await mk(vals));if(!error)toast('Fortschritt nicht gespeichert: Datenbank-Update fehlt noch.')}if(error&&/playtime/.test(error.message||'')){S.noPtCol=true;delete vals.playtime_min;({error}=await mk(vals));if(!error)toast('Stunden nicht gespeichert: Datenbank-Update fehlt noch.')}if(error&&/edition/.test(error.message||'')){S.noEdCol=true;delete vals.edition;({error}=await mk(vals));if(!error)toast('Ausgabe nicht gespeichert: Datenbank-Update fehlt noch.')}if(error)throw error};
+  const run=async mk=>{let {error}=await mk(vals);if(error&&/rewatches/.test(error.message||'')){S.noRwCol=true;delete vals.rewatches;({error}=await mk(vals));if(!error)toast('„Nochmal gesehen“ nicht gespeichert: Datenbank-Update fehlt noch.')}if(error&&/spoiler/.test(error.message||'')){S.noSpoilerCol=true;delete vals.spoiler;({error}=await mk(vals))}if(error&&/progress_page/.test(error.message||'')){S.noProgCol=true;delete vals.progress_page;({error}=await mk(vals));if(!error)toast('Fortschritt nicht gespeichert: Datenbank-Update fehlt noch.')}if(error&&/playtime/.test(error.message||'')){S.noPtCol=true;delete vals.playtime_min;({error}=await mk(vals));if(!error)toast('Stunden nicht gespeichert: Datenbank-Update fehlt noch.')}if(error&&/edition/.test(error.message||'')){S.noEdCol=true;delete vals.edition;({error}=await mk(vals));if(!error)toast('Ausgabe nicht gespeichert: Datenbank-Update fehlt noch.')}if(error)throw error};
   if(entryId){
     await run(v=>sb.from('entries').update(v).eq('id',entryId));
   }else{
@@ -1093,7 +1094,7 @@ function postHTML(e){
   const w=ew(e,S.works.get(e.work_id));if(!w)return'';
   const mine=e.user_id===myId(),likes=S.likes.get(e.id)||[],cms=S.comments.get(e.id)||[],liked=likes.includes(myId()),ea='data-e="'+esc(e.id)+'"';
   const who=mine?'<b>Du</b>':'<button class="who" data-act="person" data-u="'+esc(e.user_id)+'">'+esc(nm(e.user_id))+'</button>';
-  return '<article class="post" id="p-'+esc(e.id)+'"><div class="phead">'+av(e.user_id)+'<div class="main">'+who+' <span class="meta">· '+esc(mine?stLabel(w.type,e.status):({doing:{film:'schaut gerade',serie:'schaut gerade',buch:'liest gerade',game:'zockt gerade'},done:{film:'hat gesehen',serie:'hat gesehen',buch:'hat gelesen',game:'hat durchgespielt'}}[e.status]||{})[w.type]||stLabel(w.type,e.status))+(mine&&!e.is_public?' · nur für dich':'')+'</span><br><span class="meta">'+ago(e.updated_at)+'</span></div></div>'
+  return '<article class="post" id="p-'+esc(e.id)+'"><div class="phead">'+av(e.user_id)+'<div class="main">'+who+' <span class="meta">· '+esc(mine?stLabel(w.type,e.status):({doing:{film:'schaut gerade',serie:'schaut gerade',buch:'liest gerade',game:'zockt gerade'},done:{film:'hat gesehen',serie:'hat gesehen',buch:'hat gelesen',game:'hat durchgespielt'}}[e.status]||{})[w.type]||stLabel(w.type,e.status)).replace(/^hat /,e.status==='done'&&rw(e).length&&lastSeen(e)===rw(e).pop()?'hat nochmal ':'hat ')+(mine&&!e.is_public?' · nur für dich':'')+'</span><br><span class="meta">'+ago(e.updated_at)+'</span></div></div>'
     +poster(w,mine?'data-act="edit" '+ea:'tabindex="-1"')
     +'<div class="pbody">'+starLine(e.rating)+(e.review?(e.spoiler&&!(S.shown&&S.shown.has(e.id))?'<button class="spoil" data-act="spoilshow" data-e="'+esc(e.id)+'">'+icon('eye')+'<span><b>Enthält Spoiler</b><br>Tippen zum Anzeigen</span></button>':(e.spoiler?'<span class="spoiltag">Spoiler</span>':'')+'<p class="ptext">'+esc(e.review)+'</p>'):'')+'</div>'
     +'<div class="pfoot"><div class="react"><button class="'+(liked?'liked':'')+'" data-act="reactpick" '+ea+' aria-pressed="'+liked+'" aria-expanded="'+(S.rpick===e.id)+'" aria-label="Reagieren" title="Reagieren">'+(liked?'<span class="emj">'+esc(S.emo.get(e.id+'|'+myId())||'👍')+'</span>':icon('thumb'))+'<span>'+(likes.length||'')+'</span></button>'
@@ -1154,12 +1155,19 @@ function renderStart(el){
 }
 /* ---------- Bibliothek ---------- */
 const seenYear=e=>e.finished_on?String(e.finished_on).slice(0,4):(!e.imported&&e.created_at?String(new Date(e.created_at).getFullYear()):'');
+// Nochmal gesehen/gelesen/gespielt: weitere Daten in e.rewatches
+const rw=e=>Array.isArray(e.rewatches)?e.rewatches.filter(Boolean).map(String).sort():[];
+const firstSeen=e=>e.finished_on||(e.imported?'':String(e.created_at||'').slice(0,10));
+const lastSeen=e=>{const r=rw(e).pop()||'',f=firstSeen(e);return r>f?r:f};
+const seenYears=e=>{const y=seenYear(e);return (y?[y]:[]).concat(rw(e).map(d=>d.slice(0,4)))};
+const timesIn=(e,Y,doneOnly)=>e.status==='watchlist'?0:((!doneOnly||e.status==='done')&&seenYear(e)===Y?1:0)+rw(e).filter(d=>d.slice(0,4)===Y).length;
+const AGAIN={film:'gesehen',serie:'gesehen',buch:'gelesen',game:'gespielt'};
 function bibTabs(t){
   if(t==='all')return [['log','Logbuch'],['watchlist','Watchlist']];
   if(t==='film')return [['log','Gesehen'],['watchlist','Watchlist']];
   return {serie:[['done','Gesehen'],['doing','Am Schauen'],['watchlist','Watchlist']],buch:[['done','Gelesen'],['doing','Am Lesen'],['watchlist','Leseliste']],game:[['done','Gespielt'],['doing','Am Spielen'],['watchlist','Wunschliste']]}[t];
 }
-const inYear=e=>!S.by||e.status==='watchlist'||seenYear(e)===String(S.by); // Watchlist ignoriert den Jahresfilter
+const inYear=e=>!S.by||e.status==='watchlist'||seenYears(e).includes(String(S.by)); // Watchlist ignoriert den Jahresfilter
 const bwMatch=(bw,e)=>bw==='watchlist'?e.status==='watchlist':bw==='log'?e.status!=='watchlist':e.status===bw;
 function saveBib(){try{localStorage.setItem('pp-bib',JSON.stringify({bt:S.bt,bw:S.bw}))}catch(e){}}
 function renderBib(el){
@@ -1182,12 +1190,12 @@ function rowProv(w){if(w.source!=='tmdb'||(w.type!=='film'&&w.type!=='serie'))re
 const streamable=w=>{if(!w||w.source!=='tmdb')return false;const c=TMC[tmKey(w)];if(!c)return false;let p=(c.fl||[]).concat(c.fr||[]);if(SUBS.size)p=p.filter(x=>SUBS.has(x.id));return p.length>0};
 function rowHTML(e){
   const w=ew(e,S.works.get(e.work_id));if(!w)return'';const T=TYPES[w.type];
-  return '<button class="row" data-act="edit" data-e="'+esc(e.id)+'">'+cover(w)+'<span class="main"><span class="ttl">'+esc(w.title)+'</span><br><span class="meta">'+esc([S.bt==='all'?T.one:'',w.year,w.creator,workExtra(w,e)].filter(Boolean).join(' · '))+(e.finished_on&&(S.bs||'seen')==='seen'?' · '+new Date(e.finished_on+'T12:00').toLocaleDateString('de-CH',{day:'numeric',month:'short',year:'numeric'}):'')+(e.imported?' · importiert':'')+'</span>'+(S.brv&&e.review?'<span class="rvx">„'+esc(e.review.length>140?e.review.slice(0,140)+'…':e.review)+'“</span>':'')+(w.type==='buch'&&e.status==='doing'?(p=>p?'<span class="eprog bprog"><span>Seite '+p.pg+(p.tot?' von '+p.tot+' · '+p.pct+' %':'')+'</span>'+(p.tot?'<span class="pbar"><i style="width:'+p.pct+'%;background:var(--buch)"></i></span>':'')+'</span>':'')(readProg(e,w)):'')+(w.type==='serie'?(p=>p&&p.done?'<span class="eprog"><span>'+esc(p.label)+'</span>'+(p.tot?'<span class="pbar"><i style="width:'+Math.round(p.done/p.tot*100)+'%;background:var(--serie)"></i></span>':'')+'</span>':'')(epProgress(e)):'')
+  return '<button class="row" data-act="edit" data-e="'+esc(e.id)+'">'+cover(w)+'<span class="main"><span class="ttl">'+esc(w.title)+'</span><br><span class="meta">'+esc([S.bt==='all'?T.one:'',w.year,w.creator,workExtra(w,e)].filter(Boolean).join(' · '))+(e.finished_on&&(S.bs||'seen')==='seen'?' · '+new Date(lastSeen(e)+'T12:00').toLocaleDateString('de-CH',{day:'numeric',month:'short',year:'numeric'}):'')+(rw(e).length?'</span><span class="again">'+(rw(e).length+1)+'× '+AGAIN[w.type]+'</span><span class="meta">':'')+(e.imported?' · importiert':'')+'</span>'+(S.brv&&e.review?'<span class="rvx">„'+esc(e.review.length>140?e.review.slice(0,140)+'…':e.review)+'“</span>':'')+(w.type==='buch'&&e.status==='doing'?(p=>p?'<span class="eprog bprog"><span>Seite '+p.pg+(p.tot?' von '+p.tot+' · '+p.pct+' %':'')+'</span>'+(p.tot?'<span class="pbar"><i style="width:'+p.pct+'%;background:var(--buch)"></i></span>':'')+'</span>':'')(readProg(e,w)):'')+(w.type==='serie'?(p=>p&&p.done?'<span class="eprog"><span>'+esc(p.label)+'</span>'+(p.tot?'<span class="pbar"><i style="width:'+Math.round(p.done/p.tot*100)+'%;background:var(--serie)"></i></span>':'')+'</span>':'')(epProgress(e)):'')
     +(e.status==='watchlist'?rowProv(w):'')+(e.review?'<div class="snip">'+esc(e.review)+'</div>':'')+'</span><span class="side">'+(S.bw==='log'?'<span class="chip">'+esc(stLabel(w.type,e.status))+'</span>':'')+(e.rating>0?'<span class="sr">★ '+fmt(e.rating)+'</span>':'')+'</span></button>';
 }
 const SORTS=[['seen','Zuletzt gesehen'],['added','Neu hinzugefügt'],['rating','Beste Bewertung'],['rlow','Tiefste Bewertung'],['title','Titel A–Z'],['yearnew','Jahr: neu–alt'],['yearold','Jahr: alt–neu']];
 function sortList(l){
-  const k=S.bs||'seen',W=e=>S.works.get(e.work_id)||{},d=e=>e.finished_on||(e.imported?'':String(e.created_at||'').slice(0,10)),t=e=>String(W(e).title||'').toLocaleLowerCase('de');
+  const k=S.bs||'seen',W=e=>S.works.get(e.work_id)||{},d=lastSeen,t=e=>String(W(e).title||'').toLocaleLowerCase('de');
   const by={seen:(a,b)=>d(b).localeCompare(d(a)),added:(a,b)=>String(b.created_at).localeCompare(String(a.created_at)),
     rating:(a,b)=>(+b.rating||0)-(+a.rating||0)||d(b).localeCompare(d(a)),rlow:(a,b)=>((+a.rating||9)-(+b.rating||9))||d(b).localeCompare(d(a)),
     title:(a,b)=>t(a).localeCompare(t(b),'de'),yearnew:(a,b)=>(W(b).year||0)-(W(a).year||0)||t(a).localeCompare(t(b),'de'),yearold:(a,b)=>(W(a).year||9999)-(W(b).year||9999)||t(a).localeCompare(t(b),'de')}[k];
@@ -1311,7 +1319,7 @@ function openEntry(work,entry){
   let e=entry||S.mine.find(x=>work.id&&x.work_id===work.id),fromWl=false;
   if(!e&&!entry){const tw=twinEntry(work);if(tw){e=tw;work=S.works.get(tw.work_id)||work;fromWl=tw.status==='watchlist'}}
   else if(e&&!entry&&e.status==='watchlist')fromWl=true;
-  draft={work,entryId:e?e.id:null,progress_page:e&&e.progress_page||null,playtime_min:e&&e.playtime_min||null,edition:e&&e.edition?e.edition:null,_hadEd:!!(e&&e.edition),spoiler:e?!!e.spoiler:false,status:e?e.status:'',rating:e?+e.rating||0:0,review:e?e.review||'':'',finished_on:e?e.finished_on||'':'',is_public:e?e.is_public:true,manual:!work.id&&work.source==='manual',confirmDel:false};
+  draft={work,entryId:e?e.id:null,progress_page:e&&e.progress_page||null,playtime_min:e&&e.playtime_min||null,edition:e&&e.edition?e.edition:null,_hadEd:!!(e&&e.edition),spoiler:e?!!e.spoiler:false,rewatches:e?rw(e):[],_hadRw:!!(e&&rw(e).length),status:e?e.status:'',rating:e?+e.rating||0:0,review:e?e.review||'':'',finished_on:e?e.finished_on||'':'',is_public:e?e.is_public:true,manual:!work.id&&work.source==='manual',confirmDel:false};
   if(!e&&work.status)draft.status=work.status;
   // Von der Watchlist geholt: gleich als gesehen/angefangen vorschlagen
   if(fromWl){draft.status=work.type==='film'?'done':'doing';if(draft.status==='done'&&!draft.finished_on)draft.finished_on=dloc();draft.fromWl=true}
@@ -1336,7 +1344,8 @@ function paintEntry(){
     +'<label class="check spoilchk" id="spoilrow"'+(draft.review?'':' hidden')+'><input type="checkbox" id="f-spoil"'+(draft.spoiler?' checked':'')+'> <span><b>Enthält Spoiler</b> <span class="meta" style="font-weight:400">· wird für andere verdeckt</span></span></label>'
     +(w.type==='buch'&&draft.status==='doing'?(tot=>'<label for="f-page">Lesefortschritt</label><div class="progrow"><input id="f-page" type="text" inputmode="numeric" maxlength="5" placeholder="Seite" value="'+(draft.progress_page||'')+'"><span>von</span>'+'<input id="f-edpages" type="text" inputmode="numeric" maxlength="5" placeholder="Seiten" value="'+((draft.edition&&draft.edition.n)||w.pages||draft.pages||'')+'">'+'<span>Seiten</span></div><p class="hint" style="margin:4px 0 0">Die Seitenzahl kannst du an deine Ausgabe anpassen.</p>'+(tot&&draft.progress_page?'<span class="pbar big"><i style="width:'+Math.min(100,Math.round(draft.progress_page/tot*100))+'%;background:var(--buch)"></i></span>':''))((draft.edition&&draft.edition.n)||w.pages||draft.pages||0):'')
     +'<div class="flist" id="daterow"'+(!draft.status||draft.status==='watchlist'||(draft.status==='doing'&&w.type!=='game')?' hidden':'')+'>'
-      +'<label class="frow"'+(draft.status==='done'?'':' hidden')+'><span class="fl">'+icon('cal')+'Beendet am</span><input id="f-date" type="date" value="'+esc(draft.finished_on)+'"></label>'
+      +'<label class="frow"'+(draft.status==='done'?'':' hidden')+'><span class="fl">'+icon('cal')+(draft.rewatches.length?'Zum 1. Mal':'Beendet am')+'</span><input id="f-date" type="date" value="'+esc(draft.finished_on)+'"></label>'
+      +(draft.status==='done'||draft.rewatches.length?draft.rewatches.map((d,i)=>'<div class="frow rwrow"><span class="fl">'+icon('cal')+(i+2)+'. Mal</span><span class="fv"><input type="date" data-rwi="'+i+'" value="'+esc(d)+'" aria-label="'+(i+2)+'. Mal '+AGAIN[w.type]+' am"><button type="button" class="rwdel" data-act="rwdel" data-i="'+i+'" aria-label="Entfernen">×</button></span></div>').join('')+(draft.status==='done'&&draft.entryId&&draft.finished_on?'<button type="button" class="rwadd" data-act="rwadd">+ Nochmal '+AGAIN[w.type]+'</button>':''):'')
       +(w.type==='game'?'<label class="frow"><span class="fl">'+icon('clock')+'Gespielte Stunden</span><span class="fv"><input id="f-hours" type="text" inputmode="decimal" maxlength="7" placeholder="0" value="'+(draft.playtime_min?String(Math.round(draft.playtime_min/6)/10).replace('.',','):'')+'"><span>Std.</span></span></label>':'')
     +'</div>'
     +'<details class="more"'+(draft.edition&&draft.edition.o||!draft.is_public?' open':'')+'><summary>Weitere Optionen</summary>'
@@ -1365,7 +1374,8 @@ function readDraft(){
     else if(!fe.value.trim()&&draft.edition&&draft.edition.n)draft.edition=Object.assign({},draft.edition,{n:null});
     if(draft.edition&&!draft.edition.t&&!draft.edition.c&&!draft.edition.n&&!draft.edition.o)draft.edition=null}
   const hr=$('#f-hours');if(hr){const v=parseFloat(String(hr.value).replace(',','.'));draft.playtime_min=v>0?Math.min(600000,Math.round(v*60)):null}
-  draft.status=$('#f-status').value;draft.review=$('#f-review').value.trim();draft.finished_on=$('#f-date').value;draft.is_public=$('#f-pub').checked;
+  draft.status=$('#f-status').value;draft.review=$('#f-review').value.trim();draft.finished_on=$('#f-date').value;
+  const rwi=[...document.querySelectorAll('[data-rwi]')];if(rwi.length)draft.rewatches=rwi.map(x=>x.value).filter(Boolean);draft.is_public=$('#f-pub').checked;
   if(draft.manual){draft.work.title=$('#m-title').value.trim();draft.work.year=+$('#m-year').value||null;draft.work.creator=$('#m-creator').value.trim()}
 }
 async function saveDraft(btn,then){
@@ -1495,15 +1505,15 @@ function renderMe(el){
   if(isBanned())h+='<div class="banner">Dein Konto ist zurzeit gesperrt.</div>';
   h+=goalBlock('me')+memoHTML()+listsLane(S.lists||[],true);
   // Statistik: dieses Jahr oder insgesamt, mit farbiger Verteilungsleiste
-  const yr=new Date().getFullYear(),inYear=e=>seenYear(e)===String(yr);
+  const yr=new Date().getFullYear(),inYear=e=>seenYears(e).includes(String(yr));
   const range=S.meRange||'year',base=range==='year'?logged.filter(inYear):logged,yAttr=range==='year'?' data-y="'+yr+'"':'';
   // Bewertungs-Verteilung in halben Sternen (0.5 … 5), passend zum Zeitraum
   const rated=base.filter(e=>e.rating>0);
   const buckets=Array.from({length:10},(_,i)=>rated.filter(e=>Math.round(e.rating*2)===i+1).length),mx=Math.max(1,...buckets);
   const avg=rated.length?rated.reduce((s,e)=>s+ +e.rating,0)/rated.length:0;
-  const c2=ORDER.map(t=>base.filter(e=>ty(e)===t).length),tot2=c2.reduce((a,b)=>a+b,0);
+  const vw=e=>range==='year'?timesIn(e,String(yr)):1+rw(e).length,c2=ORDER.map(t=>base.filter(e=>ty(e)===t).reduce((a,e)=>a+vw(e),0)),tot2=c2.reduce((a,b)=>a+b,0),again=tot2-base.length;
   h+='<section class="pstat"><div class="seg" role="group" aria-label="Zeitraum">'+[['year','Dieses Jahr'],['all','Insgesamt']].map(b=>'<button data-mr="'+b[0]+'" aria-pressed="'+(range===b[0])+'">'+b[1]+'</button>').join('')+'</div>'
-    +'<p class="psum"><b>'+tot2+'</b> Titel'+(range==='year'?' im Jahr '+yr:' insgesamt')+'</p>'
+    +'<p class="psum"><b>'+tot2+'</b> Titel'+(range==='year'?' im Jahr '+yr:' insgesamt')+(again>0?' <span class="meta">· davon '+again+'× nochmal</span>':'')+'</p>'
     +'<div class="share" role="img" aria-label="'+ORDER.map((t,k)=>TYPES[t].label+' '+c2[k]).join(', ')+'">'+(tot2?ORDER.map((t,k)=>c2[k]?'<span style="flex:'+c2[k]+';background:'+TYPES[t].color+'">'+(c2[k]/tot2>=.12?Math.round(c2[k]/tot2*100)+'%':'')+'</span>':'').join(''):'<span style="flex:1;background:var(--surface2)"></span>')+'</div>'
     +ORDER.map((t,k)=>{const T=TYPES[t],p=tot2?Math.round(c2[k]/tot2*100):0;
       return '<button class="srow" data-act="bibgo" data-t="'+t+'"'+yAttr+'><span class="ricon" style="--c:'+T.color+'">'+icon(t)+'</span><span class="main">'+T.label+'<br><span class="meta">'+c2[k]+' '+T.verb+(range==='year'?' dieses Jahr':' insgesamt')+'</span><span class="pbar"><i style="width:'+p+'%;background:'+T.color+'"></i></span></span><b style="color:'+T.color+'">'+c2[k]+'</b></button>'}).join('')
@@ -1520,7 +1530,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.24.a<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.25<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -1645,10 +1655,13 @@ function parseLetterboxd(files){
     const it=get(r);it.status='done';
     // Datum: Tagebuch (wirklich geschaut) vor "als gesehen markiert" vor Bewertungsdatum
     const pr=k==='diary'?3:k==='watched'?2:1,d=isoDate(r['Watched Date']||r['Date']);
+    if(k==='diary'&&d)(it._dd=it._dd||new Set()).add(d);
     if(d&&(!it._fp||pr>it._fp||(pr===it._fp&&d>it._ft))){it._fp=pr;it._ft=d;it.finished_on=d}
     if(r['Rating'])it.rating=halfStar(r['Rating']);
     if(k==='reviews'&&r['Review']){const rd=r['Date']||'';if(!it._rt||rd>=it._rt){it._rt=rd;it.review=cleanHtml(r['Review'])}}
   }
+  // Mehrere Tagebuch-Einträge = mehrmals gesehen: erstes Datum + weitere als „nochmal gesehen“
+  for(const it of map.values())if(it._dd&&it._dd.size>1){const ds=[...it._dd].sort();it.finished_on=ds[0];it.rewatches=ds.slice(1)}
   return [...map.values()].filter(x=>x.status&&x.title);
 }
 function parseGoodreads(files){
@@ -1763,7 +1776,7 @@ async function ensureWorksBulk(ws){
 }
 async function insertEntries(rows){
   for(let k=0;k<3;k++){const {error:e0}=await sb.from('entries').insert(rows.map(r=>Object.assign({imported:true},r)));if(!e0)return rows.length;
-    const m=String(e0.message||'');const col=['playtime_min','progress_page','edition','spoiler'].find(c=>m.includes(c));if(!col)break;rows.forEach(r=>delete r[col]);if(col==='playtime_min')S.noPtCol=true;if(col==='progress_page')S.noProgCol=true;if(col==='edition')S.noEdCol=true;if(col==='spoiler')S.noSpoilerCol=true}
+    const m=String(e0.message||'');const col=['playtime_min','progress_page','edition','spoiler','rewatches'].find(c=>m.includes(c));if(!col)break;rows.forEach(r=>delete r[col]);if(col==='rewatches')S.noRwCol=true;if(col==='playtime_min')S.noPtCol=true;if(col==='progress_page')S.noProgCol=true;if(col==='edition')S.noEdCol=true;if(col==='spoiler')S.noSpoilerCol=true}
   let {error}=await sb.from('entries').insert(rows.map(r=>Object.assign({imported:true},r)));
   if(error&&/imported/.test(error.message||''))({error}=await sb.from('entries').insert(rows));
   if(error){let ok=0;for(const r of rows){const e2=(await sb.from('entries').insert(r)).error;if(!e2)ok++}return ok}
@@ -1789,9 +1802,12 @@ async function runImport(){
         if(!w){res.failed++;continue}
         const old=haveT.get(tkey(it.type,it.title))||haveT.get(tkey(it.type,it.fullTitle||''));
         if(it.pages&&it.type==='buch')statQ.push([have.has(w.id)||!old?w:old,it.pages]);
-        if(have.has(w.id)||seen.has(w.id)||(old&&old.id!==w.id)){res.skipped++;continue}
+        if(have.has(w.id)||seen.has(w.id)||(old&&old.id!==w.id)){res.skipped++;
+          // Schon vorhanden: fehlende „Nochmal gesehen“-Daten ergänzen
+          if(it.rewatches&&it.rewatches.length&&!S.noRwCol){const ex=S.mine.find(x=>x.work_id===(have.has(w.id)?w.id:(old||{}).id));if(ex&&ex.status!=='watchlist'){const add=[...new Set([...rw(ex),it.finished_on,...it.rewatches])].filter(d=>d&&d!==ex.finished_on).sort().filter(d=>!ex.finished_on||d>ex.finished_on);if(add.length>rw(ex).length){const {error}=await sb.from('entries').update({rewatches:add.slice(0,200)}).eq('id',ex.id);if(!error){ex.rewatches=add;res.rw=(res.rw||0)+1}else if(/rewatches/.test(error.message||''))S.noRwCol=true}}}
+          continue}
         seen.add(w.id);have.add(w.id);
-        rows.push({...(it.spoiler&&!S.noSpoilerCol?{spoiler:true}:{}),...(it._pt&&!S.noPtCol?{playtime_min:it._pt}:{}),...(it._pg&&!S.noProgCol&&it.status==='doing'?{progress_page:it._pg}:{}),...(it._ed&&!S.noEdCol?{edition:it._ed}:{}),work_id:w.id,status:it.status,rating:it.rating>0?it.rating:null,review:it.review?it.review.slice(0,6000):null,finished_on:it.finished_on||null,is_public:it._pub!==undefined?!!it._pub:IMP.pub});
+        rows.push({...(it.spoiler&&!S.noSpoilerCol?{spoiler:true}:{}),...(it._pt&&!S.noPtCol?{playtime_min:it._pt}:{}),...(it._pg&&!S.noProgCol&&it.status==='doing'?{progress_page:it._pg}:{}),...(it._ed&&!S.noEdCol?{edition:it._ed}:{}),...(it.rewatches&&it.rewatches.length&&!S.noRwCol?{rewatches:it.rewatches.slice(0,200)}:{}),work_id:w.id,status:it.status,rating:it.rating>0?it.rating:null,review:it.review?it.review.slice(0,6000):null,finished_on:it.finished_on||null,is_public:it._pub!==undefined?!!it._pub:IMP.pub});
         if(it._eps&&it._eps.length)epQ.push([w.id,it._eps]);
         if(it._sr)srQ.push([w.id,it._sr]);
       }
@@ -1847,6 +1863,7 @@ async function mergeDupes(){
         if(!keep.playtime_min&&e.playtime_min)upd.playtime_min=e.playtime_min;
         if(!keep.progress_page&&e.progress_page&&keep.status==='doing')upd.progress_page=e.progress_page;
         if(!keep.edition&&e.edition)upd.edition=e.edition;
+        if(rw(e).length&&!S.noRwCol)upd.rewatches=[...new Set([...(upd.rewatches||rw(keep)),...rw(e)])].sort();
         if(keep.status==='watchlist'&&e.status!=='watchlist')upd.status=e.status;
         const eps=(EP.get(e.id)||[]).map(x=>({entry_id:keep.id,season:x.season,episode:x.episode,rating:x.rating}));
         if(eps.length)await sb.from('episode_ratings').upsert(eps,{onConflict:'entry_id,season,episode',ignoreDuplicates:true});
@@ -1934,7 +1951,7 @@ function renderImport(el){
   let h='<h2 style="margin:4px 0 6px">Import & Export</h2><p class="hint">Hol deine Geschichte zu PlotPals oder nimm deine Daten mit. Titel, die du schon hast, werden beim Import übersprungen.</p>';
   if(IMP.running)h+='<div class="recbox" style="margin-top:14px"><b id="imp-txt">Läuft …</b><div class="pbar" style="margin-top:10px"><i id="imp-bar" style="width:0%;background:var(--accent)"></i></div><p class="hint" style="margin-top:8px">Bitte die App offen lassen. Bei vielen Titeln dauert es ein paar Minuten.</p></div>';
   else if(IMP.result){const r=IMP.result;
-    h+='<div class="recbox" style="margin-top:14px"><h3>Fertig! ✓</h3><p style="margin:0">'+r.done+' Titel importiert'+(r.skipped?', '+r.skipped+' waren schon da':'')+(r.failed?', '+r.failed+' fehlgeschlagen':'')+'.'+(r.lists?' '+r.lists+(r.lists===1?' Liste':' Listen')+' wiederhergestellt.':'')+(r.seasons?' '+r.seasons+' Staffel-Bewertungen übernommen.':'')+(r.goals?' Jahresziele übernommen.':'')+(r.pages?' Seitenzahlen ergänzt: '+r.pages+'.':'')+(r.eps?' Gesehene Folgen: '+r.eps+'.':'')+'</p>'
+    h+='<div class="recbox" style="margin-top:14px"><h3>Fertig! ✓</h3><p style="margin:0">'+r.done+' Titel importiert'+(r.skipped?', '+r.skipped+' waren schon da':'')+(r.rw?' (bei '+r.rw+' davon „nochmal gesehen“ ergänzt)':'')+(r.failed?', '+r.failed+' fehlgeschlagen':'')+'.'+(r.lists?' '+r.lists+(r.lists===1?' Liste':' Listen')+' wiederhergestellt.':'')+(r.seasons?' '+r.seasons+' Staffel-Bewertungen übernommen.':'')+(r.goals?' Jahresziele übernommen.':'')+(r.pages?' Seitenzahlen ergänzt: '+r.pages+'.':'')+(r.eps?' Gesehene Folgen: '+r.eps+'.':'')+'</p>'
       +(r.manual.length?'<p class="hint" style="margin-top:8px">'+r.manual.length+' Titel ohne Treffer in der Datenbank. Sie wurden trotzdem eingetragen, aber ohne Cover:</p><ul style="margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:.9rem">'+r.manual.slice(0,40).map(t=>'<li>'+esc(t)+'</li>').join('')+(r.manual.length>40?'<li>… und '+(r.manual.length-40)+' weitere</li>':'')+'</ul>':'')
       +'<div class="btnrow" style="margin-top:12px"><a class="btn" href="#bib" style="text-decoration:none">Zur Bibliothek</a><button class="btn ghost" data-act="impreset">Weitere Datei</button></div></div>';}
   else if(IMP.items){const it=IMP.items,c=s=>it.filter(x=>x.status===s).length;
@@ -2226,25 +2243,26 @@ async function fillStats(ws,onProg){
   return todo.length;
 }
 function renderReview(el){
-  const years=uniq(S.mine.filter(e=>e.status!=='watchlist').map(seenYear).filter(Boolean)).sort().reverse();
+  const years=uniq(S.mine.filter(e=>e.status!=='watchlist').flatMap(seenYears).filter(Boolean)).sort().reverse();
   const now=String(new Date().getFullYear());if(!years.includes(now))years.unshift(now);
   const def=new Date().getMonth()===0&&years.includes(String(+now-1))?String(+now-1):now;
   const Y=S.rvYear&&years.includes(S.rvYear)?S.rvYear:def;
-  const logged=S.mine.filter(e=>e.status!=='watchlist'),inY=logged.filter(e=>seenYear(e)===Y);
+  const logged=S.mine.filter(e=>e.status!=='watchlist'),inY=logged.filter(e=>timesIn(e,Y)>0),vc=e=>timesIn(e,Y),sum=(l,f)=>l.reduce((a,e)=>a+f(e),0);
   const W=e=>S.works.get(e.work_id)||{},of=t=>inY.filter(e=>W(e).type===t);
   // Serien: gesehene Folgen in diesem Jahr (Datum je Folge, sonst Datum des Eintrags; ganz gesehen ohne Folgen = alle Folgen)
   let eps=0,epMin=0,epNoRt=0;
   logged.filter(e=>W(e).type==='serie').forEach(e=>{const w=W(e),rows=EP.get(e.id)||[];let k=0;
     if(rows.length)k=rows.filter(r=>String(r.watched_on||e.finished_on||(e.imported?'':e.created_at)||'').slice(0,4)===Y).length;
     else if(e.status==='done'&&seenYear(e)===Y)k=(w.seasons||[]).reduce((a,b)=>a+b,0)||1;
+    k+=rw(e).filter(d=>d.slice(0,4)===Y).length*((w.seasons||[]).reduce((a,b)=>a+b,0)||1);
     eps+=k;if(w.runtime)epMin+=k*w.runtime;else if(k)epNoRt++});
   const films=of('film'),books=of('buch'),games=of('game'),series=of('serie');
-  const fMin=films.reduce((a,e)=>a+(W(e).runtime||0),0),fNo=films.filter(e=>!W(e).runtime).length;
-  const pages=books.reduce((a,e)=>a+(W(e).pages||0),0),bNo=books.filter(e=>!W(e).pages).length;
+  const fMin=films.reduce((a,e)=>a+(W(e).runtime||0)*vc(e),0),fNo=films.filter(e=>!W(e).runtime).length;
+  const pages=books.reduce((a,e)=>a+(W(e).pages||0)*vc(e),0),bNo=books.filter(e=>!W(e).pages).length;
   const gOwn=games.filter(e=>e.playtime_min),gMin=games.reduce((a,e)=>a+(e.playtime_min||W(e).runtime||0),0),gEst=games.filter(e=>!e.playtime_min&&W(e).runtime).length;
   const watch=fMin+epMin,hrs=m=>Math.round(m/60).toLocaleString('de-CH'),num=n=>n.toLocaleString('de-CH');
   const rated=inY.filter(e=>e.rating>0),avg=rated.length?rated.reduce((s,e)=>s+ +e.rating,0)/rated.length:0;
-  const mon=Array.from({length:12},(_,i)=>inY.filter(e=>{const d=e.finished_on||(e.imported?'':e.created_at);return d&&+String(d).slice(5,7)===i+1}).length),mx=Math.max(1,...mon);
+  const mon=Array.from({length:12},(_,i)=>sum(inY,e=>{const d=firstSeen(e),ds=(String(d).slice(0,4)===Y?[d]:[]).concat(rw(e).filter(x=>x.slice(0,4)===Y));return ds.filter(x=>+String(x).slice(5,7)===i+1).length})),mx=Math.max(1,...mon);
   const best=mon.indexOf(Math.max(...mon)),MN=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'],MF=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
   const card=(t,big,label,note)=>'<div class="rvc" style="--c:'+TYPES[t].color+'"><b>'+big+'</b><span>'+label+'</span>'+(note?'<i>'+note+'</i>':'')+'</div>';
   const missing=[...new Set(logged.map(W))].filter(needStat).length;
@@ -2253,10 +2271,10 @@ function renderReview(el){
     +(S.rvBusy?'<p class="rvprog" id="rvprog">Laufzeiten und Seitenzahlen werden ergänzt …</p>':missing?'<p class="rvprog">Für '+missing+' Titel fehlen noch Laufzeit oder Seiten. <button class="linkbtn" data-act="rvfill">Jetzt ergänzen</button></p>':'')
     +'<div class="rvbig">'
     +'<div class="rvc wide" style="--c:var(--accent)"><b>'+num(watch)+' Min.</b><span>geschaut, also rund '+hrs(watch)+' Stunden'+(watch>=1440?' oder '+(watch/1440).toLocaleString('de-CH',{maximumFractionDigits:1})+' Tage':'')+'</span></div>'
-    +card('film',num(films.length),'Filme',films.length?num(fMin)+' Min.'+(fNo?' · '+fNo+' ohne Laufzeit':''):'')
+    +card('film',num(sum(films,vc)),'Filme',films.length?num(fMin)+' Min.'+(fNo?' · '+fNo+' ohne Laufzeit':''):'')
     +card('serie',num(eps),'Folgen',(series.length?series.length+' Serien · ':'')+(eps?num(epMin)+' Min.':'')+(epNoRt?' · '+epNoRt+' ohne Laufzeit':''))
-    +card('buch',num(books.length),'Bücher',books.length?num(pages)+' Seiten'+(bNo?' · '+bNo+' ohne Seitenzahl':''):'')
-    +card('game',num(games.length),'Games',gMin?(gEst?'ca. ':'')+hrs(gMin)+' Std. gespielt'+(gEst?' · '+gEst+' geschätzt (Ø RAWG)':''):'')
+    +card('buch',num(sum(books,vc)),'Bücher',books.length?num(pages)+' Seiten'+(bNo?' · '+bNo+' ohne Seitenzahl':''):'')
+    +card('game',num(sum(games,vc)),'Games',gMin?(gEst?'ca. ':'')+hrs(gMin)+' Std. gespielt'+(gEst?' · '+gEst+' geschätzt (Ø RAWG)':''):'')
     +'</div>';
   h+='<section class="rvsec"><h3>Übers Jahr</h3><div class="months" role="img" aria-label="Titel pro Monat">'+mon.map((n,i)=>'<div title="'+MF[i]+': '+n+'"><i style="height:'+(n?Math.max(4,Math.round(n/mx*100)):2)+'%"></i><small>'+MN[i]+'</small></div>').join('')+'</div>'
     +(inY.length?'<p class="meta" style="margin:10px 0 0">Stärkster Monat: <b>'+MF[best]+'</b> mit '+mon[best]+(mon[best]===1?' Titel':' Titeln')+(rated.length?' · Ø Bewertung '+fmt(avg)+' ★':'')+'</p>':'<p class="meta" style="margin:10px 0 0">In diesem Jahr ist noch nichts geloggt.</p>')+'</section>';
@@ -2454,7 +2472,7 @@ function exportCSV(){
 }
 function exportJSON(){
   const data={app:'PlotPals',version:1,exported_at:new Date().toISOString(),profile:{username:S.me.username,display_name:S.me.display_name,bio:S.me.bio},
-    entries:S.mine.map(e=>({work:S.works.get(e.work_id),playtime_min:e.playtime_min||null,progress_page:e.progress_page||null,edition:e.edition||null,status:e.status,rating:e.rating,review:e.review,spoiler:!!e.spoiler,finished_on:e.finished_on,is_public:e.is_public,created_at:e.created_at,episodes:(EP.get(e.id)||[]).map(x=>({season:x.season,episode:x.episode,rating:x.rating})),seasons_rated:SR.get(e.id)||null})),
+    entries:S.mine.map(e=>({work:S.works.get(e.work_id),playtime_min:e.playtime_min||null,progress_page:e.progress_page||null,edition:e.edition||null,status:e.status,rating:e.rating,review:e.review,spoiler:!!e.spoiler,finished_on:e.finished_on,rewatches:rw(e),is_public:e.is_public,created_at:e.created_at,episodes:(EP.get(e.id)||[]).map(x=>({season:x.season,episode:x.episode,rating:x.rating})),seasons_rated:SR.get(e.id)||null})),
     goals:(S.me&&S.me.goals)||{},lists:(S.lists||[]).map(l=>({title:l.title,description:l.description||'',is_public:l.is_public,ranked:l.ranked,items:(S.litems.get(l.id)||[]).map(x=>({work:S.works.get(x.work_id)||null,position:x.position,note:x.note||null})).filter(x=>x.work)}))};
   download('plotpals-backup-'+dloc()+'.json',JSON.stringify(data,null,1),'application/json');toast('Sicherung erstellt.');
 }
@@ -2475,7 +2493,7 @@ function parseBackup(text){
   IMP.extra={goals:d.goals&&typeof d.goals==='object'?d.goals:null,lists:Array.isArray(d.lists)?d.lists:[]};
   return d.entries.filter(x=>x&&x.work&&x.work.title&&TYPES[x.work.type]).map(x=>{const w=x.work;
     return {type:w.type,title:String(w.title),year:w.year||null,creator:w.creator||'',_src:w.source,_sid:w.source_id,_cover:w.cover_url||'',_seasons:w.seasons||null,
-      status:['done','doing','watchlist'].includes(x.status)?x.status:'done',rating:+x.rating||0,review:x.review||'',spoiler:!!x.spoiler,finished_on:x.finished_on||'',
+      status:['done','doing','watchlist'].includes(x.status)?x.status:'done',rating:+x.rating||0,review:x.review||'',spoiler:!!x.spoiler,finished_on:x.finished_on||'',rewatches:Array.isArray(x.rewatches)?x.rewatches.filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)):[],
       _pub:x.is_public!==false,_pt:x.playtime_min||null,_pg:x.progress_page||null,_ed:x.edition||null,_eps:Array.isArray(x.episodes)?x.episodes:null,_sr:x.seasons_rated&&typeof x.seasons_rated==='object'?x.seasons_rated:null}});
 }
 function parseGeneric(files,defType){
@@ -2703,8 +2721,8 @@ function memoHTML(){
 const goalsOf=y=>{const g=((S.me&&S.me.goals)||{})[String(y)];return g&&ORDER.some(t=>+g[t]>0)?g:null};
 function goalRows(y){
   const g=goalsOf(y);if(!g)return null;
-  const done=S.mine.filter(e=>e.status==='done'&&seenYear(e)===String(y)),now=new Date(),st=new Date(y,0,1),en=new Date(y+1,0,1),frac=Math.max(0,Math.min(1,(now-st)/(en-st)));
-  return ORDER.filter(t=>+g[t]>0).map(t=>{const n=done.filter(e=>(S.works.get(e.work_id)||{}).type===t).length,goal=+g[t],exp=goal*frac;return{t,n,goal,exp,diff:Math.round(n-exp)}});
+  const done=S.mine.filter(e=>timesIn(e,String(y),true)>0),now=new Date(),st=new Date(y,0,1),en=new Date(y+1,0,1),frac=Math.max(0,Math.min(1,(now-st)/(en-st)));
+  return ORDER.filter(t=>+g[t]>0).map(t=>{const n=done.filter(e=>(S.works.get(e.work_id)||{}).type===t).reduce((a,e)=>a+timesIn(e,String(y),true),0),goal=+g[t],exp=goal*frac;return{t,n,goal,exp,diff:Math.round(n-exp)}});
 }
 function goalHTML(y,mini,years){
   const rows=goalRows(y);if(!rows)return'';const cy=new Date().getFullYear(),fut=cy<y;
@@ -3179,6 +3197,8 @@ document.addEventListener('click',async ev=>{
   else if(act==='edback'){paintEntry()}
   else if(act==='edown'){paintEntry();const f=$('#f-cov');if(f){f.value='';f.onchange=()=>uploadCover(f.files[0]);f.click()}}
   else if(act==='edclear'){draft.edition=null;paintEntry()}
+  else if(act==='rwadd'){readDraft();draft.rewatches=[...draft.rewatches,dloc()];paintEntryKeep();const l=[...document.querySelectorAll('[data-rwi]')].pop();if(l)l.scrollIntoView({block:'center'})}
+  else if(act==='rwdel'){readDraft();draft.rewatches.splice(+a.dataset.i,1);paintEntryKeep()}
   else if(act==='edit'){const e=S.mine.find(x=>x.id===a.dataset.e);if(e)openEntry(S.works.get(e.work_id),e)}
   else if(act==='save')saveDraft(a);
   else if(act==='del')deleteDraft();
