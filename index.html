@@ -189,7 +189,7 @@ h1{font-size:1.35rem;letter-spacing:-.02em;font-weight:700}
 #splash .ssrc .ic{width:18px;height:18px}
 #splash .ssrc b{color:var(--fg);font-weight:600}
 #splash .stap{position:absolute;bottom:calc(28px + env(safe-area-inset-bottom,0px));font-size:.85rem;color:var(--muted)}
-@media (prefers-reduced-motion:no-preference){#splash blockquote,#splash .ssrc{animation:sIn .8s ease both}#splash .ssrc{animation-delay:.25s}}
+@media (prefers-reduced-motion:no-preference){#splash .sbrand{animation:sIn .5s ease both}}
 #toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);z-index:40;max-width:min(92vw,420px);background:#1f3a66;color:#fff;border:1px solid #2f5591;border-radius:12px;padding:12px 16px;font-size:.92rem;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 @keyframes sIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -697,7 +697,7 @@ html,body{overflow-x:hidden}
 body{padding-top:env(safe-area-inset-top,0px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
-<div id="splash" role="dialog" aria-label="Willkommen" aria-live="polite"><h1 class="sbrand"><span class="pp">P</span>lot<span class="pp">P</span>als</h1><span class="sline"></span><blockquote id="squote"></blockquote><div class="ssrc" id="ssrc"></div><span class="stap">Tippen zum Starten</span></div>
+<div id="splash" role="dialog" aria-label="Willkommen" aria-live="polite"><h1 class="sbrand"><span class="pp">P</span>lot<span class="pp">P</span>als</h1></div>
 <div class="wrap">
   <header class="top"><a href="#start" class="brand" aria-label="PlotPals, zur Startseite"><h1 aria-hidden="true"><span class="pp">P</span>lot<span class="pp">P</span>als</h1></a><button id="hbell" class="hbell" data-act="bell" aria-label="Neuigkeiten" hidden></button></header>
   <main id="view"><p class="loading">Wird geladen …</p></main>
@@ -1539,8 +1539,8 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="profedit"','pen','Profil bearbeiten','Name, Über mich')+it('data-act="go" data-h="konto"','gear','Einstellungen','Passwort, E-Mail, Privatsphäre, Konto löschen')+'</div>'
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
-    +'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag">Prüfen</button><pre id="diagout"></pre></details>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.25.j<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>'
+    +'<p class="mabout">PlotPals · Testphase · Version 5.26<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2031,7 +2031,7 @@ function renderKonto(el){
     +(delConfirm?'<form id="delf" class="form"><label for="del-word">Tippe LÖSCHEN zur Bestätigung</label><input id="del-word" autocomplete="off" autocapitalize="characters"><div class="err" id="del-err" role="alert"></div><div class="btnrow"><button class="btn danger" type="submit">Endgültig löschen</button><button class="btn ghost" type="button" data-act="delcancel">Abbrechen</button></div></form>'
       :'<button class="btn danger" data-act="delstart" style="margin-top:6px">Konto löschen …</button>')+'</div>';
   h+='<div class="menu" style="margin-top:18px"><button data-act="logout">Abmelden<span class="go">›</span></button></div>';
-  h+='<details class="diag"><summary>Technik-Info (für Fehlersuche) · Version 5.25.j</summary><button type="button" class="chipb" data-act="diag">Prüfen</button><pre id="diagout"></pre></details>';
+  h+='<details class="diag"><summary>Technik-Info (für Fehlersuche) · Version 5.26</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>';
   h+='<div class="legallinks"><a href="#rechtliches" data-act="legal" data-k="ds">Datenschutz</a><a href="#rechtliches" data-act="legal" data-k="imp">Impressum</a></div>';
   el.innerHTML=h;
 }
@@ -3320,18 +3320,11 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#overlay').cla
 $('#overlay').addEventListener('click',ev=>{if(ev.target.id==='overlay')closeSheet()});
 /* ---------- Startbildschirm mit Zitat ---------- */
 function splash(){
+  // Nur kurz das Logo – ohne Zitat, ohne Tippen
   const el=$('#splash');if(!el)return;
-  let list=FALLBACK_QUOTES;try{const c=JSON.parse(localStorage.getItem('pp-quotes')||'null');if(Array.isArray(c)&&c.length)list=c}catch(e){}
-  let last=-1;try{last=+localStorage.getItem('pp-lastq')}catch(e){}
-  let i=Math.floor(Math.random()*list.length);if(i===last&&list.length>1)i=(i+1)%list.length;
-  try{localStorage.setItem('pp-lastq',i)}catch(e){}
-  const z=list[i];$('#squote').textContent='„'+z.body+'“';$('#ssrc').innerHTML='<b>'+esc(z.source)+'</b>';
-  let done=false;const close=()=>{if(done)return;done=true;el.classList.add('out');setTimeout(()=>el.remove(),550)};
+  let done=false;const close=()=>{if(done)return;done=true;el.classList.add('out');setTimeout(()=>el.remove(),450)};
   el.addEventListener('click',close);
-  document.addEventListener('keydown',function k(e){if(!done&&['Enter',' ','Escape'].includes(e.key)){close();document.removeEventListener('keydown',k)}});
-  setTimeout(close,Math.min(5000,2200+z.body.length*30));
-  // Zitate für das nächste Mal holen
-  if(sb)sb.from('quotes').select('body,source').eq('active',true).limit(200).then(({data})=>{if(data&&data.length)try{localStorage.setItem('pp-quotes',JSON.stringify(data))}catch(e){}},()=>{});
+  setTimeout(close,1100);
 }
 document.addEventListener('error',ev=>{const t=ev.target;if(t&&t.tagName==='IMG')t.classList.add('broken')},true);
 /* ---------- Start ---------- */
