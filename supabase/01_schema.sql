@@ -931,3 +931,11 @@ alter table public.entries add column if not exists rewatches date[] not null de
 alter table public.entries drop constraint if exists entries_rewatches_max;
 alter table public.entries add constraint entries_rewatches_max check (cardinality(rewatches) <= 200);
 grant insert (rewatches), update (rewatches) on public.entries to authenticated;
+
+-- ===== 18_media.sql =====
+-- 18: Welche Medien jemand festhält (Film, Serie, Buch, Game). Leer = alle.
+alter table public.profiles add column if not exists media text[];
+alter table public.profiles drop constraint if exists profiles_media_ok;
+alter table public.profiles add constraint profiles_media_ok check (media is null or (cardinality(media) between 1 and 4 and media <@ array['film','serie','buch','game']::text[]));
+grant update (media) on public.profiles to authenticated;
+notify pgrst, 'reload schema';
