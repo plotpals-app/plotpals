@@ -1540,7 +1540,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag">Prüfen</button><pre id="diagout"></pre></details>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.25.i<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.25.j<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2031,7 +2031,7 @@ function renderKonto(el){
     +(delConfirm?'<form id="delf" class="form"><label for="del-word">Tippe LÖSCHEN zur Bestätigung</label><input id="del-word" autocomplete="off" autocapitalize="characters"><div class="err" id="del-err" role="alert"></div><div class="btnrow"><button class="btn danger" type="submit">Endgültig löschen</button><button class="btn ghost" type="button" data-act="delcancel">Abbrechen</button></div></form>'
       :'<button class="btn danger" data-act="delstart" style="margin-top:6px">Konto löschen …</button>')+'</div>';
   h+='<div class="menu" style="margin-top:18px"><button data-act="logout">Abmelden<span class="go">›</span></button></div>';
-  h+='<details class="diag"><summary>Technik-Info (für Fehlersuche) · Version 5.25.i</summary><button type="button" class="chipb" data-act="diag">Prüfen</button><pre id="diagout"></pre></details>';
+  h+='<details class="diag"><summary>Technik-Info (für Fehlersuche) · Version 5.25.j</summary><button type="button" class="chipb" data-act="diag">Prüfen</button><pre id="diagout"></pre></details>';
   h+='<div class="legallinks"><a href="#rechtliches" data-act="legal" data-k="ds">Datenschutz</a><a href="#rechtliches" data-act="legal" data-k="imp">Impressum</a></div>';
   el.innerHTML=h;
 }
@@ -3214,6 +3214,8 @@ document.addEventListener('click',async ev=>{
       const t=S.mine.filter(e=>/raid/i.test((S.works.get(e.work_id)||{}).title||''));t.forEach(e=>L.push('Raid-Eintrag: '+JSON.stringify({id:String(e.id).slice(0,8),st:e.status,f:e.finished_on,rw:e.rewatches,imp:e.imported})));
       const a=await sb.from('entries').select('id,rewatches').eq('user_id',myId()).limit(1);L.push('Spalte rewatches: '+(a.error?'FEHLER '+a.error.message:'ok ('+JSON.stringify(a.data&&a.data[0]&&a.data[0].rewatches)+')'));
       const b=await sb.from('entries').select('id').eq('user_id',myId()).neq('rewatches','{}');L.push('Server: Einträge mit Rewatch: '+(b.error?'FEHLER '+b.error.message:b.data.length));
+      const c=await sb.from('blocks').select('blocked').limit(1);L.push('Blockieren (Tabelle): '+(c.error?'FEHLER '+c.error.message:'ok'));
+      const d=await sb.rpc('blocked_pair',{a:myId(),b:myId()});L.push('Blockieren (Funktion): '+(d.error?'FEHLER '+d.error.message:'ok'));
       L.push('News: '+S.feed.length+' · oben: '+S.feed.slice(0,3).map(e=>(S.works.get(e.work_id)||{}).title).join(' / '));
       L.push('Flags: noRwCol='+!!S.noRwCol+' noImportCol='+!!S.noImportCol);
     }catch(x){L.push('Fehler: '+x.message)}out.textContent=L.join('\n')}
