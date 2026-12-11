@@ -918,6 +918,7 @@ async function loadAll(){
   S.loaded=true;startFeedTimer();
   setTimeout(()=>loadForYou().catch(()=>{}),1200);
   setTimeout(()=>loadKino().catch(()=>{}),2000);
+  setTimeout(()=>{['serie','game','buch'].forEach((t,i)=>{if(usesT(t))setTimeout(()=>loadDisc(t).catch(()=>{}),i*700)})},3200);
   setTimeout(()=>loadTaste().then(()=>{if(S.view==='freunde')quietRender()}).catch(()=>{}),2500);
   setTimeout(bgStats,4000);
   sb.rpc('touch_last_seen').then(()=>{},()=>{});
@@ -1153,8 +1154,9 @@ function renderStart(el){
   const neuEp=forYou().neu.filter(x=>x.kind==='ep').length,tab=S.st||'freunde';
   h+='<div class="seg stabs" role="tablist">'+[['freunde','Freunde'],['entdecken','Entdecken']].map(b=>'<button role="tab" data-act="stab" data-k="'+b[0]+'" aria-selected="'+(tab===b[0])+'" aria-pressed="'+(tab===b[0])+'">'+b[1]+(b[0]==='entdecken'&&neuEp&&tab!=='entdecken'?'<i class="sdot" aria-label="Neue Folgen"></i>':'')+'</button>').join('')+'</div>';
   if(tab==='entdecken'){
-    const d=(usesT('serie')?newsHTML():'')+(usesT('film')?kinoHTML():'')+(usesT('film')||usesT('serie')?streamHTML():'');
-    h+=d||'<div class="empty dempty">'+icon('play')+'<p>Hier erscheinen neue Folgen deiner Serien, Kinostarts in der Schweiz und was von deiner Watchlist gerade im Abo läuft.</p><p class="meta">Wird geladen …</p></div>';
+    ['serie','game','buch'].forEach(t=>{if(usesT(t)&&!DISC.at[t])loadDisc(t).catch(()=>{})});
+    const d=(usesT('serie')?newsHTML():'')+(usesT('film')?kinoHTML():'')+(usesT('film')||usesT('serie')?streamHTML():'')+['serie','game','buch'].filter(usesT).map(discHTML).join('');
+    h+=d||'<div class="empty dempty">'+icon('play')+'<p>Hier erscheinen neue Folgen deiner Serien, Kinostarts in der Schweiz, neue Serien, Games und Bücher – und was von deiner Watchlist gerade im Abo läuft.</p><p class="meta">Wird geladen …</p></div>';
     el.innerHTML=h+'</div>';return;
   }
   h+=nowHTML();
@@ -1552,7 +1554,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.27.a<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.28<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2044,7 +2046,7 @@ function renderKonto(el){
     +(delConfirm?'<form id="delf" class="form"><label for="del-word">Tippe LÖSCHEN zur Bestätigung</label><input id="del-word" autocomplete="off" autocapitalize="characters"><div class="err" id="del-err" role="alert"></div><div class="btnrow"><button class="btn danger" type="submit">Endgültig löschen</button><button class="btn ghost" type="button" data-act="delcancel">Abbrechen</button></div></form>'
       :'<button class="btn danger" data-act="delstart" style="margin-top:6px">Konto löschen …</button>')+'</div>';
   h+='<div class="menu" style="margin-top:18px"><button data-act="logout">Abmelden<span class="go">›</span></button></div>';
-  h+='<details class="diag"><summary>Technik-Info (für Fehlersuche) · Version 5.27.a</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>';
+  h+='<details class="diag"><summary>Technik-Info (für Fehlersuche) · Version 5.28</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>';
   h+='<div class="legallinks"><a href="#rechtliches" data-act="legal" data-k="ds">Datenschutz</a><a href="#rechtliches" data-act="legal" data-k="imp">Impressum</a></div>';
   el.innerHTML=h;
 }
@@ -2980,6 +2982,58 @@ const kinoWork=id=>KINO.now.concat(KINO.soon).find(w=>w.source_id===id);
 
 
 
+/* ---------- Entdecken: neue Serien, Games, Bücher ---------- */
+const DISC=(()=>{try{const k=JSON.parse(localStorage.getItem('pp-disc')||'null');if(k&&k.v===1)return k}catch(e){}return{v:1,at:{},serie:{now:[],soon:[]},game:{now:[],soon:[]},buch:{now:[],soon:[]}}})();
+const DLANE={serie:{h:'Neue Serien',n:'Neu im Streaming',s:'Demnächst',src:'TMDB'},game:{h:'Games',n:'Neu erschienen',s:'Demnächst',src:'RAWG'},buch:{h:'Neue Bücher',n:'Neu erschienen',s:'Demnächst',src:'Google Books'}};
+const dAdd=n=>{const d=new Date();d.setDate(d.getDate()+n);return dloc(d)};
+async function loadDisc(t,force){
+  const k='dBusy'+t;if(S[k])return;if(!force&&Date.now()-(DISC.at[t]||0)<12*36e5&&(DISC[t].now.length||DISC[t].soon.length))return;
+  S[k]=true;
+  try{
+    const today=dloc();let now=[],soon=[];
+    if(t==='serie'&&CFG.tmdb){
+      const q=async(gte,lte,stream)=>{const r=await fetchT('https://api.themoviedb.org/3/discover/tv?language=de-DE&include_adult=false&include_null_first_air_dates=false&without_genres=10763,10764,10767&sort_by=popularity.desc'+(stream?'&watch_region=CH&with_watch_monetization_types=flatrate':'')+'&first_air_date.gte='+gte+'&first_air_date.lte='+lte+'&api_key='+encodeURIComponent(CFG.tmdb),{},10000);if(!r.ok)return[];return (await r.json()).results||[]};
+      const W=x=>({type:'serie',source:'tmdb',source_id:String(x.id),title:String(x.name||'').slice(0,300),year:+(String(x.first_air_date||'').slice(0,4))||null,creator:'',cover_url:x.poster_path?'https://image.tmdb.org/t/p/w342'+x.poster_path:'',d:String(x.first_air_date||'').slice(0,10)});
+      const [a,b]=await Promise.all([q(dAdd(-90),today,true),q(dAdd(1),dAdd(120),false)]);
+      now=a.filter(x=>x.poster_path).map(W);soon=b.filter(x=>x.poster_path&&(x.popularity||0)>3).map(W);
+    }
+    if(t==='game'&&CFG.rawg){
+      const q=async(from,to)=>{const r=await fetchT('https://api.rawg.io/api/games?page_size=30&ordering=-added&dates='+from+','+to+'&key='+encodeURIComponent(CFG.rawg),{},10000);if(!r.ok)return[];return (await r.json()).results||[]};
+      const W=x=>({type:'game',source:'rawg',source_id:String(x.id),title:String(x.name||'').slice(0,300),year:+(String(x.released||'').slice(0,4))||null,creator:'',cover_url:safeImg(x.background_image||''),d:String(x.released||'').slice(0,10)});
+      const [a,b]=await Promise.all([q(dAdd(-60),today),q(dAdd(1),dAdd(240))]);
+      now=a.filter(x=>x.background_image&&(x.added||0)>=5).map(W);soon=b.filter(x=>x.background_image&&(x.added||0)>=5).map(W);
+    }
+    if(t==='buch'){
+      const out=[];
+      for(const sub of ['subject:fiction','subject:thriller']){try{const r=await gbFetch('https://www.googleapis.com/books/v1/volumes?printType=books&maxResults=40&orderBy=newest&langRestrict=de&q='+encodeURIComponent(sub));if(r.ok)out.push(...((await r.json()).items||[]))}catch(e){}}
+      const seen=new Set();
+      for(const it of out){const v=it.volumeInfo||{},img=((v.imageLinks||{}).thumbnail||'').replace(/^http:/,'https:').replace('&edge=curl','');let d=String(v.publishedDate||'');
+        if(!/^\d{4}-\d{2}/.test(d)||!safeImg(img)||!(v.authors||[]).length||!v.title)continue;if(d.length===7)d+='-01';
+        const key=normT(v.title)+'|'+normT(v.authors[0]);if(seen.has(key))continue;seen.add(key);
+        const w={type:'buch',source:'googlebooks',source_id:it.id,title:String(v.title).slice(0,300),year:+d.slice(0,4)||null,creator:v.authors.slice(0,2).join(', '),cover_url:safeImg(img),d:d.slice(0,10)};
+        if(d<=today&&d>=dAdd(-120))now.push(w);else if(d>today&&d<=dAdd(180))soon.push(w)}
+    }
+    if(now.length||soon.length){
+      DISC[t].now=now.sort((a,b)=>b.d.localeCompare(a.d)).slice(0,24);DISC[t].soon=soon.sort((a,b)=>a.d.localeCompare(b.d)).slice(0,24);
+      DISC.at[t]=Date.now();try{localStorage.setItem('pp-disc',JSON.stringify(DISC))}catch(e){}
+    }
+  }catch(e){}finally{S[k]=false}
+  quietRender();
+}
+const discMine=w=>S.mine.find(e=>{const x=S.works.get(e.work_id);return x&&x.type===w.type&&x.source===w.source&&x.source_id===w.source_id});
+const discWork=(t,id)=>DISC[t]?DISC[t].now.concat(DISC[t].soon).find(w=>w.source_id===id):null;
+function discHTML(t){
+  const D=DISC[t],L=DLANE[t];if(!D||(!D.now.length&&!D.soon.length))return'';
+  S.dt=S.dt||{};const tab=S.dt[t]||(D.now.length?'now':'soon'),list=tab==='now'?D.now:D.soon;
+  return '<section class="lane fy kino disc-'+t+'"><div class="lhead"><h2 class="rh">'+L.h+'</h2><span class="gyears"><button type="button" data-act="disctab" data-t="'+t+'" data-k="now" aria-pressed="'+(tab==='now')+'">'+L.n+'</button><button type="button" data-act="disctab" data-t="'+t+'" data-k="soon" aria-pressed="'+(tab==='soon')+'">'+L.s+'</button></span></div>'
+    +(list.length?'<div class="hs">'+list.map(w=>{const e=discMine(w),wl=e&&e.status==='watchlist',done=e&&e.status!=='watchlist';
+      const lbl=tab==='now'?(w.d===dloc()?'Neu · ab heute':'Seit '+fmtDay(w.d)):'Ab '+new Date(w.d+'T12:00').toLocaleDateString('de-CH',{day:'numeric',month:'short',year:w.d.slice(0,4)===dloc().slice(0,4)?undefined:'numeric'});
+      return '<div class="pcard fyc"><button class="kbtn" data-act="discopen" data-t="'+t+'" data-k="'+esc(w.source_id)+'">'+mposter(w,e?'<span class="mptag'+(wl?' new':'')+'">'+stLabel(t,e.status)+'</span>':'')+'</button>'
+        +(e?'':'<button class="pmark" data-act="discwl" data-t="'+t+'" data-k="'+esc(w.source_id)+'" aria-label="'+esc(w.title)+' auf meine Liste">'+icon('plus')+'</button>')
+        +'<span class="pmeta"><span class="meta">'+esc(cap(lbl))+'</span></span></div>'}).join('')+'</div>':'<p class="muted">Gerade nichts dabei.</p>')
+    +'<p class="attr">Daten: '+L.src+'</p></section>';
+}
+
 /* ---------- Community-Korrekturen ---------- */
 S.fixes=new Map();S.fixSrc=new Map();
 const FIXOK=new Set((()=>{try{return JSON.parse(localStorage.getItem('pp-fixok')||'[]')}catch(e){return[]}})());
@@ -3183,6 +3237,9 @@ document.addEventListener('click',async ev=>{
   else if(act==='fixall'){a.disabled=true;let n=0;try{for(const e of S.mine.filter(x=>fixFor(x))){await applyFix(e.id,true);n++}await Promise.all([loadMine(),loadFeed()]);closeSheet();toast(n+(n===1?' Titel':' Titel')+' korrigiert.');render()}catch(e){a.disabled=false;fail(e)}}
   else if(act==='rmpick'){const w=(S.rmres||[])[+a.dataset.i];if(w)rematchTo(w,a)}
   else if(act==='kinotab'){S.kt=a.dataset.k;render()}
+  else if(act==='disctab'){S.dt=S.dt||{};S.dt[a.dataset.t]=a.dataset.k;render()}
+  else if(act==='discopen'){const w=discWork(a.dataset.t,a.dataset.k);if(!w)return;const e=discMine(w);if(e)openEntry(S.works.get(e.work_id),e);else{const {d,...x}=w;openEntry(x)}}
+  else if(act==='discwl'){const w=discWork(a.dataset.t,a.dataset.k);if(!w)return;a.disabled=true;try{const {d,...x}=w;const dbw=await ensureWork(x);await saveEntry(dbw,{status:'watchlist',is_public:true});toast('„'+w.title+'“ ist auf deiner '+(w.type==='buch'?'Leseliste':w.type==='game'?'Wunschliste':'Watchlist')+'.');render()}catch(e){a.disabled=false;fail(e)}}
   else if(act==='kinoopen'){const w=kinoWork(a.dataset.k);if(!w)return;const e=kinoMine(w);if(e)openEntry(S.works.get(e.work_id),e);else{const {d,...x}=w;openEntry(x)}}
   else if(act==='kinowl'){const w=kinoWork(a.dataset.k);if(!w)return;a.disabled=true;try{const {d,...x}=w;const dbw=await ensureWork(x);await saveEntry(dbw,{status:'watchlist',is_public:true});toast('„'+w.title+'“ ist auf deiner Watchlist.');render()}catch(e){a.disabled=false;fail(e)}}
   else if(act==='bibgo'){S.bt=a.dataset.t||'all';S.bw=a.dataset.w||'log';S.q='';S.by=a.dataset.y?+a.dataset.y:null;S.br=a.dataset.r?+a.dataset.r:null;S.brv=!!a.dataset.rv;S.bdone=!!a.dataset.done;if(S.bdone&&S.bt!=='all'&&S.bt!=='film')S.bw='done';location.hash='#bib'}
