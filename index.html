@@ -592,7 +592,7 @@ mark.lph{background:color-mix(in srgb,var(--star) 30%,transparent);color:var(--f
 .sdot{position:absolute;top:9px;right:calc(50% - 46px);width:7px;height:7px;border-radius:50%;background:var(--accent)}
 .feed>.lane.fy:first-of-type{margin-top:12px}
 .dempty{margin:24px 16px;text-align:center}.dempty .ic{width:32px;height:32px;opacity:.6}.dempty p{max-width:34ch;margin:8px auto 0}
-.kino .lhead,.disc .lhead{align-items:center;margin-bottom:8px}.kino .lhead .rh,.disc .lhead .rh{margin:0}.kino .gyears,.disc .gyears{margin-left:auto}.dpv{display:flex;gap:4px;margin-top:4px}.dpv img{width:22px;height:22px;border-radius:6px}
+.kino .lhead,.disc .lhead{align-items:center;margin-bottom:8px}.kino .lhead .rh,.disc .lhead .rh{margin:0}.kino .gyears,.disc .gyears{margin-left:auto}.pmark.left{right:auto;left:8px}
 .kbtn{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;text-align:left;display:block;width:100%;cursor:pointer}
 .ggrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
 .gcell{display:flex;flex-direction:column;gap:7px;min-width:0;text-align:left;font:inherit;color:var(--fg);background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 11px}
@@ -1554,7 +1554,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.28.b<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.28.c<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2046,7 +2046,7 @@ function renderKonto(el){
     +(delConfirm?'<form id="delf" class="form"><label for="del-word">Tippe LÖSCHEN zur Bestätigung</label><input id="del-word" autocomplete="off" autocapitalize="characters"><div class="err" id="del-err" role="alert"></div><div class="btnrow"><button class="btn danger" type="submit">Endgültig löschen</button><button class="btn ghost" type="button" data-act="delcancel">Abbrechen</button></div></form>'
       :'<button class="btn danger" data-act="delstart" style="margin-top:6px">Konto löschen …</button>')+'</div>';
   h+='<div class="menu" style="margin-top:18px"><button data-act="logout">Abmelden<span class="go">›</span></button></div>';
-  h+='<details class="diag"><summary>Technik-Info (für Fehlersuche) · Version 5.28.b</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>';
+  h+='<details class="diag"><summary>Technik-Info (für Fehlersuche) · Version 5.28.c</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>';
   h+='<div class="legallinks"><a href="#rechtliches" data-act="legal" data-k="ds">Datenschutz</a><a href="#rechtliches" data-act="legal" data-k="imp">Impressum</a></div>';
   el.innerHTML=h;
 }
@@ -3021,9 +3021,12 @@ function discHTML(t){
   return '<section class="lane fy disc disc-'+t+'"><div class="lhead"><h2 class="rh">'+L.h+'</h2><span class="gyears"><button type="button" data-act="disctab" data-t="'+t+'" data-k="now" aria-pressed="'+(tab==='now')+'">'+L.n+'</button><button type="button" data-act="disctab" data-t="'+t+'" data-k="soon" aria-pressed="'+(tab==='soon')+'">'+L.s+'</button></span></div>'
     +(list.length?'<div class="hs">'+list.map(w=>{const e=discMine(w),wl=e&&e.status==='watchlist',done=e&&e.status!=='watchlist';
       const lbl=tab==='now'?(w.d===dloc()?'Neu · ab heute':'Seit '+fmtDay(w.d)):'Ab '+new Date(w.d+'T12:00').toLocaleDateString('de-CH',{day:'numeric',month:'short',year:w.d.slice(0,4)===dloc().slice(0,4)?undefined:'numeric'});
-      return '<div class="pcard fyc"><button class="kbtn" data-act="discopen" data-t="'+t+'" data-k="'+esc(w.source_id)+'">'+mposter(w,e?'<span class="mptag'+(wl?' new':'')+'">'+stLabel(t,e.status)+'</span>':'')+'</button>'
-        +(e?'':'<button class="pmark" data-act="discwl" data-t="'+t+'" data-k="'+esc(w.source_id)+'" aria-label="'+esc(w.title)+' auf meine Liste">'+icon('plus')+'</button>')
-        +'<span class="pmeta"><span class="meta">'+esc(cap(lbl))+'</span>'+((w.pv||[]).length?'<span class="dpv">'+w.pv.map(p=>'<img src="https://image.tmdb.org/t/p/w45'+esc(p.l)+'" alt="'+esc(p.n)+'" title="'+esc(p.n)+'" loading="lazy">').join('')+'</span>':'')+'</span></div>'}).join('')+'</div>':'<p class="muted">Gerade nichts dabei.</p>')
+      const pv=w.pv||[];
+      // Wie bei „Heute Abend?“: Logos oben rechts aufs Cover, Anbieter unter dem Datum; das + rückt nach links
+      return '<div class="pcard fyc"><button class="kbtn" data-act="discopen" data-t="'+t+'" data-k="'+esc(w.source_id)+'">'+mposter(w,e?'<span class="mptag'+(wl?' new':'')+'">'+stLabel(t,e.status)+'</span>':(pv.length?' ':''))+'</button>'
+        +(pv.length?'<span class="provs">'+pv.map(p=>logo(p)).join('')+'</span>':'')
+        +(e?'':'<button class="pmark'+(pv.length?' left':'')+'" data-act="discwl" data-t="'+t+'" data-k="'+esc(w.source_id)+'" aria-label="'+esc(w.title)+' auf meine Liste">'+icon('plus')+'</button>')
+        +'<span class="pmeta"><span class="meta">'+esc(cap(lbl))+(pv.length?' · '+esc(pv[0].n+(pv.length>1?' +'+(pv.length-1):'')):'')+'</span></span></div>'}).join('')+'</div>':'<p class="muted">Gerade nichts dabei.</p>')
     +'<p class="attr">Daten: '+L.src+'</p></section>';
 }
 
