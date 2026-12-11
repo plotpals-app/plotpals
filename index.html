@@ -592,7 +592,7 @@ mark.lph{background:color-mix(in srgb,var(--star) 30%,transparent);color:var(--f
 .sdot{position:absolute;top:9px;right:calc(50% - 46px);width:7px;height:7px;border-radius:50%;background:var(--accent)}
 .feed>.lane.fy:first-of-type{margin-top:12px}
 .dempty{margin:24px 16px;text-align:center}.dempty .ic{width:32px;height:32px;opacity:.6}.dempty p{max-width:34ch;margin:8px auto 0}
-.kino .lhead{align-items:center;margin-bottom:8px}.kino .lhead .rh{margin:0}.kino .gyears{margin-left:auto}
+.kino .lhead,.disc .lhead{align-items:center;margin-bottom:8px}.kino .lhead .rh,.disc .lhead .rh{margin:0}.kino .gyears,.disc .gyears{margin-left:auto}
 .kbtn{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;text-align:left;display:block;width:100%;cursor:pointer}
 .ggrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
 .gcell{display:flex;flex-direction:column;gap:7px;min-width:0;text-align:left;font:inherit;color:var(--fg);background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 11px}
@@ -1154,7 +1154,7 @@ function renderStart(el){
   const neuEp=forYou().neu.filter(x=>x.kind==='ep').length,tab=S.st||'freunde';
   h+='<div class="seg stabs" role="tablist">'+[['freunde','Freunde'],['entdecken','Entdecken']].map(b=>'<button role="tab" data-act="stab" data-k="'+b[0]+'" aria-selected="'+(tab===b[0])+'" aria-pressed="'+(tab===b[0])+'">'+b[1]+(b[0]==='entdecken'&&neuEp&&tab!=='entdecken'?'<i class="sdot" aria-label="Neue Folgen"></i>':'')+'</button>').join('')+'</div>';
   if(tab==='entdecken'){
-    ['serie','game','buch'].forEach(t=>{if(usesT(t)&&!DISC.at[t])loadDisc(t).catch(()=>{})});
+    S.dTried=S.dTried||{};['serie','game','buch'].forEach(t=>{if(usesT(t)&&!DISC.at[t]&&!S.dTried[t]){S.dTried[t]=1;loadDisc(t).catch(()=>{})}});
     const d=(usesT('serie')?newsHTML():'')+(usesT('film')?kinoHTML():'')+(usesT('film')||usesT('serie')?streamHTML():'')+['serie','game','buch'].filter(usesT).map(discHTML).join('');
     h+=d||'<div class="empty dempty">'+icon('play')+'<p>Hier erscheinen neue Folgen deiner Serien, Kinostarts in der Schweiz, neue Serien, Games und Bücher – und was von deiner Watchlist gerade im Abo läuft.</p><p class="meta">Wird geladen …</p></div>';
     el.innerHTML=h+'</div>';return;
@@ -1554,7 +1554,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.28<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.28.a<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2046,7 +2046,7 @@ function renderKonto(el){
     +(delConfirm?'<form id="delf" class="form"><label for="del-word">Tippe LÖSCHEN zur Bestätigung</label><input id="del-word" autocomplete="off" autocapitalize="characters"><div class="err" id="del-err" role="alert"></div><div class="btnrow"><button class="btn danger" type="submit">Endgültig löschen</button><button class="btn ghost" type="button" data-act="delcancel">Abbrechen</button></div></form>'
       :'<button class="btn danger" data-act="delstart" style="margin-top:6px">Konto löschen …</button>')+'</div>';
   h+='<div class="menu" style="margin-top:18px"><button data-act="logout">Abmelden<span class="go">›</span></button></div>';
-  h+='<details class="diag"><summary>Technik-Info (für Fehlersuche) · Version 5.28</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>';
+  h+='<details class="diag"><summary>Technik-Info (für Fehlersuche) · Version 5.28.a</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>';
   h+='<div class="legallinks"><a href="#rechtliches" data-act="legal" data-k="ds">Datenschutz</a><a href="#rechtliches" data-act="legal" data-k="imp">Impressum</a></div>';
   el.innerHTML=h;
 }
@@ -2987,7 +2987,7 @@ const DISC=(()=>{try{const k=JSON.parse(localStorage.getItem('pp-disc')||'null')
 const DLANE={serie:{h:'Neue Serien',n:'Neu im Streaming',s:'Demnächst',src:'TMDB'},game:{h:'Games',n:'Neu erschienen',s:'Demnächst',src:'RAWG'},buch:{h:'Neue Bücher',n:'Neu erschienen',s:'Demnächst',src:'Google Books'}};
 const dAdd=n=>{const d=new Date();d.setDate(d.getDate()+n);return dloc(d)};
 async function loadDisc(t,force){
-  const k='dBusy'+t;if(S[k])return;if(!force&&Date.now()-(DISC.at[t]||0)<12*36e5&&(DISC[t].now.length||DISC[t].soon.length))return;
+  const k='dBusy'+t;if(S[k])return;S.dTried=S.dTried||{};S.dTried[t]=1;let changed=false;if(!force&&Date.now()-(DISC.at[t]||0)<12*36e5&&(DISC[t].now.length||DISC[t].soon.length))return;
   S[k]=true;
   try{
     const today=dloc();let now=[],soon=[];
@@ -3015,17 +3015,17 @@ async function loadDisc(t,force){
     }
     if(now.length||soon.length){
       DISC[t].now=now.sort((a,b)=>b.d.localeCompare(a.d)).slice(0,24);DISC[t].soon=soon.sort((a,b)=>a.d.localeCompare(b.d)).slice(0,24);
-      DISC.at[t]=Date.now();try{localStorage.setItem('pp-disc',JSON.stringify(DISC))}catch(e){}
+      DISC.at[t]=Date.now();changed=true;try{localStorage.setItem('pp-disc',JSON.stringify(DISC))}catch(e){}
     }
   }catch(e){}finally{S[k]=false}
-  quietRender();
+  if(changed)quietRender();
 }
 const discMine=w=>S.mine.find(e=>{const x=S.works.get(e.work_id);return x&&x.type===w.type&&x.source===w.source&&x.source_id===w.source_id});
 const discWork=(t,id)=>DISC[t]?DISC[t].now.concat(DISC[t].soon).find(w=>w.source_id===id):null;
 function discHTML(t){
   const D=DISC[t],L=DLANE[t];if(!D||(!D.now.length&&!D.soon.length))return'';
   S.dt=S.dt||{};const tab=S.dt[t]||(D.now.length?'now':'soon'),list=tab==='now'?D.now:D.soon;
-  return '<section class="lane fy kino disc-'+t+'"><div class="lhead"><h2 class="rh">'+L.h+'</h2><span class="gyears"><button type="button" data-act="disctab" data-t="'+t+'" data-k="now" aria-pressed="'+(tab==='now')+'">'+L.n+'</button><button type="button" data-act="disctab" data-t="'+t+'" data-k="soon" aria-pressed="'+(tab==='soon')+'">'+L.s+'</button></span></div>'
+  return '<section class="lane fy disc disc-'+t+'"><div class="lhead"><h2 class="rh">'+L.h+'</h2><span class="gyears"><button type="button" data-act="disctab" data-t="'+t+'" data-k="now" aria-pressed="'+(tab==='now')+'">'+L.n+'</button><button type="button" data-act="disctab" data-t="'+t+'" data-k="soon" aria-pressed="'+(tab==='soon')+'">'+L.s+'</button></span></div>'
     +(list.length?'<div class="hs">'+list.map(w=>{const e=discMine(w),wl=e&&e.status==='watchlist',done=e&&e.status!=='watchlist';
       const lbl=tab==='now'?(w.d===dloc()?'Neu · ab heute':'Seit '+fmtDay(w.d)):'Ab '+new Date(w.d+'T12:00').toLocaleDateString('de-CH',{day:'numeric',month:'short',year:w.d.slice(0,4)===dloc().slice(0,4)?undefined:'numeric'});
       return '<div class="pcard fyc"><button class="kbtn" data-act="discopen" data-t="'+t+'" data-k="'+esc(w.source_id)+'">'+mposter(w,e?'<span class="mptag'+(wl?' new':'')+'">'+stLabel(t,e.status)+'</span>':'')+'</button>'
