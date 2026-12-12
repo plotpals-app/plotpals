@@ -1573,7 +1573,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.30.a<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.30.b<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2066,7 +2066,7 @@ function renderKonto(el){
     +(delConfirm?'<form id="delf" class="form"><label for="del-word">Tippe LÖSCHEN zur Bestätigung</label><input id="del-word" autocomplete="off" autocapitalize="characters"><div class="err" id="del-err" role="alert"></div><div class="btnrow"><button class="btn danger" type="submit">Endgültig löschen</button><button class="btn ghost" type="button" data-act="delcancel">Abbrechen</button></div></form>'
       :'<button class="btn danger" data-act="delstart" style="margin-top:6px">Konto löschen …</button>')+'</div>';
   h+='<div class="menu" style="margin-top:18px"><button data-act="logout">Abmelden<span class="go">›</span></button></div>';
-  h+='<details class="diag"><summary>Technik-Info (für Fehlersuche) · Version 5.30.a</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>';
+  h+='<details class="diag"><summary>Technik-Info (für Fehlersuche) · Version 5.30.b</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>';
   h+='<div class="legallinks"><a href="#rechtliches" data-act="legal" data-k="ds">Datenschutz</a><a href="#rechtliches" data-act="legal" data-k="imp">Impressum</a></div>';
   el.innerHTML=h;
 }
@@ -3130,7 +3130,7 @@ async function unblockUser(id,btn){
 
 /* ---------- Datenschutz & Impressum ---------- */
 // ENTWURF – vor dem Start mit echten Angaben füllen und rechtlich prüfen lassen
-const LEGAL={name:'',street:'',city:'',email:'',stand:'7. Dezember 2026'};
+const LEGAL={name:'',street:'',city:'',email:'',stand:'12. Dezember 2026'};
 const lg=(k,ph)=>LEGAL[k]?esc(LEGAL[k]):'<mark class="lph">['+ph+']</mark>';
 function renderLegal(el){
   const tab=S.lt||'ds',back=S.session&&S.me&&S.me.username?'#konto':'#start';
@@ -3155,20 +3155,20 @@ function renderLegal(el){
       +'<h3>2. Welche Daten bearbeitet werden</h3><ul>'
       +'<li><b>Konto:</b> E-Mail-Adresse und Passwort. Das Passwort wird nur verschlüsselt (als Hash) gespeichert und ist für niemanden lesbar.</li>'
       +'<li><b>Profil:</b> Benutzername, Anzeigename, Kurzbeschreibung und Profilbild, falls du sie angibst.</li>'
-      +'<li><b>Deine Einträge:</b> Filme, Serien, Bücher und Games mit Status, Bewertungen, Reviews, Datum, gesehenen Folgen, Lesefortschritt, Spielzeit, Listen, Jahreszielen und eigenen Covern.</li>'
+      +'<li><b>Deine Einträge:</b> Filme, Serien, Bücher und Games mit Status, Bewertungen, Reviews, Datum (auch wenn du etwas nochmal schaust), gesehenen Folgen, Lesefortschritt, Spielzeit, Listen, Jahreszielen, eigenen Covern und welche Medienarten du nutzen willst.</li>'
       +'<li><b>Austausch mit anderen:</b> Freundschaften, Kommentare, Reaktionen, Empfehlungen, Korrekturen von Filmzuordnungen, Meldungen von Inhalten und Blockierungen. Wen du blockierst, sieht nur du.</li>'
       +'<li><b>Importe:</b> Dateien aus Letterboxd, Goodreads usw. werden nur auf deinem Gerät gelesen. Gespeichert werden nur die daraus erstellten Einträge, nicht die Datei.</li>'
       +'<li><b>Auf deinem Gerät:</b> Die App speichert einige Einstellungen lokal im Browser (z. B. Anmeldung, gewählte Streaming-Abos, zwischengespeicherte Kino- und Streaming-Daten). Es gibt keine Tracking-Cookies.</li>'
       +'<li><b>Technische Daten:</b> Beim Aufruf der App und bei Suchen fallen bei den unten genannten Diensten technische Daten wie IP-Adresse und Zeitpunkt an.</li></ul>'
       +'<h3>3. Wozu</h3><p>Die Daten werden nur bearbeitet, um dir die App bereitzustellen: dein Logbuch führen, Freunde-Funktionen anbieten, Missbrauch verhindern (Meldungen, Sperren) und dich bei Problemen mit deinem Konto zu kontaktieren.</p>'
       +'<h3>4. Wer was sieht</h3><ul><li>Dein Profil (Benutzername, Anzeigename, Bild, Kurzbeschreibung) ist für angemeldete PlotPals-Nutzer sichtbar, damit dich Freunde finden.</li>'
-      +'<li>Einträge, die du als <b>öffentlich</b> markierst, können angemeldete Nutzer sehen, vor allem deine Freunde. Private Einträge siehst nur du.</li>'
+      +'<li>Einträge, die du als <b>öffentlich</b> markierst, können angemeldete Nutzer sehen, vor allem deine Freunde. Private Einträge siehst nur du. Stellst du dein Profil auf <b>privat</b>, sehen nur deine Freunde deine Einträge, Reviews, Listen und Statistik. Einen Eintrag kannst du auch nur aus den Neuigkeiten entfernen; er bleibt dann in deiner Bibliothek.</li>'
       +'<li>Listen, die du „Für Freunde sichtbar“ machst, sehen nur deine Freunde.</li>'
       +'<li>Kommentare und Reaktionen sieht, wer den zugehörigen Eintrag sehen kann.</li></ul>'
       +'<h3>5. Dienstleister und Datenübermittlung ins Ausland</h3><ul>'
       +'<li><b>Supabase Inc.</b> (USA) betreibt Datenbank, Anmeldung und Dateispeicher. Die Daten liegen in einem Rechenzentrum in Zürich. Weil Supabase ein US-Unternehmen ist, ist ein Zugriff aus den USA nicht ausgeschlossen. Grundlage sind die Standardvertragsklauseln im Datenbearbeitungsvertrag von Supabase.</li>'
       +'<li><b>GitHub Inc.</b> (USA, Microsoft) liefert die App aus (Webhosting). Dabei fallen IP-Adressen in Server-Protokollen an. Microsoft ist unter dem Swiss-U.S. Data Privacy Framework zertifiziert.</li>'
-      +'<li><b>Datenquellen bei der Suche:</b> Wenn du suchst oder Cover angezeigt werden, ruft dein Gerät direkt TMDB (USA), Google Books (Google, USA), Open Library (Internet Archive, USA) bzw. RAWG ab. Diese erhalten deinen Suchbegriff und deine IP-Adresse, aber keine Angaben zu deinem Konto.</li>'
+      +'<li><b>Datenquellen bei der Suche:</b> Wenn du suchst, Cover angezeigt werden oder du „Entdecken“ öffnest (Kinostarts, neue Serien und Games, Originaltitel), ruft dein Gerät direkt TMDB (USA), Google Books (Google, USA), Open Library (Internet Archive, USA) bzw. RAWG ab. Diese erhalten deinen Suchbegriff und deine IP-Adresse, aber keine Angaben zu deinem Konto.</li>'
       +'<li><b>Barcode-Scanner:</b> Die Scanner-Software wird bei Bedarf von jsDelivr geladen. Das Kamerabild wird nur auf deinem Gerät ausgewertet und nicht übertragen.</li>'
       +'<li><b>Streaming-Links:</b> Tippst du auf das Logo eines Streamingdienstes, verlässt du PlotPals. Dort gelten dessen Datenschutzbestimmungen.</li></ul>'
       +'<h3>6. Wie lange</h3><p>Deine Daten bleiben gespeichert, solange du ein Konto hast. Löschst du dein Konto (Einstellungen → Konto löschen), werden Profil, Einträge, Listen, Kommentare, Reaktionen und Freundschaften sofort gelöscht. Sicherungskopien beim Anbieter werden nach dessen Fristen überschrieben.</p>'
