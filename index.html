@@ -556,7 +556,7 @@ mark.lph{background:color-mix(in srgb,var(--star) 30%,transparent);color:var(--f
 .onb{display:flex;flex-direction:column;gap:14px;padding:8px 2px 4px}.onb h2{margin:0;font-size:1.5rem}.onb .obrand{font-size:2.2rem;letter-spacing:-.03em;text-align:center;margin-top:6px}.olead{margin:0;color:var(--muted);font-size:1.05rem;line-height:1.45}.onb .obrand+.olead{text-align:center}
 .oph,.ohow{list-style:none;margin:4px 0;padding:0;display:flex;flex-direction:column;gap:14px}.oph li,.ohow li{display:flex;gap:12px;align-items:flex-start;line-height:1.45}.oph .ic,.ohow .ic{flex:none;width:22px;height:22px;margin-top:2px;color:var(--accent)}
 .onbdots{display:flex;justify-content:center;gap:6px;margin:4px 0}.onbdots span{width:7px;height:7px;border-radius:50%;background:var(--line)}.onbdots span.on{background:var(--accent);width:20px;border-radius:4px}.onbskip{align-self:center;margin-top:2px}
-.otitle{display:block;margin-top:-2px;font-style:italic}.pmore{margin-left:auto;align-self:flex-start;border:0;background:none;color:var(--muted);width:40px;height:40px;border-radius:50%;display:grid;place-items:center}.pmore .ic{width:22px;height:22px}.pmenu{display:flex;flex-direction:column;gap:4px}.mrow{display:flex;gap:14px;align-items:flex-start;text-align:left;border:0;background:none;color:var(--fg);font:inherit;padding:12px 4px;border-bottom:1px solid var(--line);min-height:52px}.mrow .ic{flex:none;width:22px;height:22px;margin-top:1px;color:var(--muted)}.mrow.danger,.mrow.danger .ic{color:var(--danger,#e5735f)}.fhid{display:flex;align-items:center;gap:6px;margin:2px 0}.fhid .ic{width:16px;height:16px}.gunit{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}.gunit button{border:0;background:none;color:var(--muted);font:inherit;font-size:.9rem;font-weight:600;padding:5px 10px;min-height:32px}.gunit button[aria-pressed=true]{background:var(--surface);color:var(--fg)}.prevw{margin-left:auto;display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--accent);font:inherit;font-weight:600;font-size:.95rem;min-height:44px;padding:0 4px}.prevw .ic{width:18px;height:18px}.ytog{display:flex;justify-content:flex-end;gap:4px;margin:2px 0 6px}.ytog button{border:1px solid transparent;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:600;padding:5px 11px;border-radius:999px;min-height:32px}.ytog button[aria-pressed=true]{background:var(--surface);border-color:var(--line);color:var(--fg)}.byseg button{padding-top:7px;padding-bottom:7px}
+.otitle{display:block;margin-top:-2px;font-style:italic}.pmore{margin-left:auto;align-self:flex-start;border:0;background:none;color:var(--muted);width:40px;height:40px;border-radius:50%;display:grid;place-items:center}.pmore .ic{width:22px;height:22px}.pmenu{display:flex;flex-direction:column;gap:4px}.mrow{display:flex;gap:14px;align-items:flex-start;text-align:left;border:0;background:none;color:var(--fg);font:inherit;padding:12px 4px;border-bottom:1px solid var(--line);min-height:52px}.mrow .ic{flex:none;width:22px;height:22px;margin-top:1px;color:var(--muted)}.mrow.danger,.mrow.danger .ic{color:var(--danger,#e5735f)}.fhid{display:flex;align-items:center;gap:6px;margin:2px 0}.fhid .ic{width:16px;height:16px}.gunit{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}.gunit button{border:0;background:none;color:var(--muted);font:inherit;font-size:.9rem;font-weight:600;padding:5px 10px;min-height:32px}.gunit button[aria-pressed=true]{background:var(--surface);color:var(--fg)}.prevw{margin-left:auto;display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--accent);font:inherit;font-weight:600;font-size:.95rem;min-height:44px;padding:0 4px}.prevw .ic{width:18px;height:18px}.lsel{display:flex;gap:8px}.lsel select{flex:1;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:16px}.ytog{display:flex;justify-content:flex-end;gap:4px;margin:2px 0 6px}.ytog button{border:1px solid transparent;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:600;padding:5px 11px;border-radius:999px;min-height:32px}.ytog button[aria-pressed=true]{background:var(--surface);border-color:var(--line);color:var(--fg)}.byseg button{padding-top:7px;padding-bottom:7px}
 .btiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0 0 10px}
 .btile{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:10px 2px 8px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;cursor:pointer;transition:transform .12s,border-color .15s,background .15s}
 .btile .ic{width:22px;height:22px;color:var(--c);margin-bottom:3px}.btile b{font-size:1.02rem;color:var(--fg);font-variant-numeric:tabular-nums}
@@ -1574,7 +1574,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.31.a<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.32<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -1999,7 +1999,7 @@ function renderImport(el){
       +(r.manual.length?'<p class="hint" style="margin-top:8px">'+r.manual.length+' Titel ohne Treffer in der Datenbank. Sie wurden trotzdem eingetragen, aber ohne Cover:</p><ul style="margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:.9rem">'+r.manual.slice(0,40).map(t=>'<li>'+esc(t)+'</li>').join('')+(r.manual.length>40?'<li>… und '+(r.manual.length-40)+' weitere</li>':'')+'</ul>':'')
       +'<div class="btnrow" style="margin-top:12px"><a class="btn" href="#bib" style="text-decoration:none">Zur Bibliothek</a><button class="btn ghost" data-act="impreset">Weitere Datei</button></div></div>';}
   else if(IMP.items){const it=IMP.items,c=s=>it.filter(x=>x.status===s).length;
-    h+='<div class="recbox" style="margin-top:14px"><h3>'+({lb:'Letterboxd',gr:'Goodreads',sg:'StoryGraph',csv:'CSV-Datei'}[IMP.src]||'Datei')+': '+it.length+' Titel gefunden</h3><p class="hint">'+[[c('done'),IMP.src==='lb'?'gesehen':'gelesen'],[c('doing'),'am Lesen'],[c('watchlist'),'auf der Watchlist'],[it.filter(x=>x.rating>0).length,'mit Bewertung'],[it.filter(x=>x.review).length,'mit Review']].filter(x=>x[0]).map(x=>x[0]+' '+x[1]).join(' · ')+'</p>'
+    h+='<div class="recbox" style="margin-top:14px"><h3>'+({lb:'Letterboxd',gr:'Goodreads',sg:'StoryGraph',csv:'CSV-Datei',list:'Deine Liste'}[IMP.src]||'Datei')+': '+it.length+' Titel gefunden</h3><p class="hint">'+[[c('done'),IMP.src==='lb'?'gesehen':IMP.src==='list'?({film:'gesehen',serie:'gesehen',buch:'gelesen',game:'gespielt'}[IMP.lt]||'beendet'):'gelesen'],[c('doing'),'am Lesen'],[c('watchlist'),'auf der Watchlist'],[it.filter(x=>x.rating>0).length,'mit Bewertung'],[it.filter(x=>x.review).length,'mit Review']].filter(x=>x[0]).map(x=>x[0]+' '+x[1]).join(' · ')+'</p>'
       +'<label class="check" style="margin-top:10px"><input type="checkbox" id="imp-pub"'+(IMP.pub?' checked':'')+'> Für Freunde im Profil sichtbar</label><p class="hint">Importierte Titel erscheinen nicht im Feed, damit er nicht überflutet wird.</p>'
       +'<div class="btnrow" style="margin-top:12px"><button class="btn" data-act="impgo">Import starten</button><button class="btn ghost" data-act="impreset">Abbrechen</button></div></div>';}
   else{
@@ -2009,6 +2009,11 @@ function renderImport(el){
       +'<label class="btn" style="display:inline-block;cursor:pointer">CSV-Datei wählen<input type="file" id="imp-gr" accept=".csv,text/csv" hidden></label></div>'
       +'<div class="recbox"><h3>'+icon('buch')+' StoryGraph</h3><ol class="hint" style="padding-left:18px;margin:0 0 10px"><li>Auf thestorygraph.com: Profil → <b>Manage Account</b> → <b>Export StoryGraph Library</b></li><li>CSV-Datei herunterladen und hier auswählen</li></ol>'
       +'<label class="btn" style="display:inline-block;cursor:pointer">CSV-Datei wählen<input type="file" id="imp-sg" accept=".csv,text/csv" hidden></label></div>'
+      +(()=>{const mm=myMedia(),lt=mm.includes(IMP.lt)?IMP.lt:(mm.includes('game')?'game':mm[0]),V={film:'Gesehen',serie:'Gesehen',buch:'Gelesen',game:'Gespielt'};
+        return '<div class="recbox"><h3>'+icon('edit')+' Liste einfügen</h3><p class="hint" style="margin:0 0 8px">Ideal für Games von PlayStation, Switch oder Steam: Füge deine Titel ein, <b>einer pro Zeile</b>. PlotPals sucht jeden automatisch. Das Jahr darfst du in Klammern dazuschreiben, z. B. „God of War (2018)“.</p>'
+        +'<div class="lsel"><select id="imp-lt" aria-label="Art">'+mm.map(t=>'<option value="'+t+'"'+(t===lt?' selected':'')+'>'+TYPES[t].label+'</option>').join('')+'</select><select id="imp-ls" aria-label="Status"><option value="done"'+(IMP.ls!=='watchlist'?' selected':'')+'>'+V[lt]+'</option><option value="watchlist"'+(IMP.ls==='watchlist'?' selected':'')+'>'+(lt==='game'?'Wunschliste':lt==='buch'?'Leseliste':'Watchlist')+'</option></select></div>'
+        +'<textarea id="imp-list" rows="6" placeholder="The Last of Us Part II\nGod of War (2018)\nElden Ring" style="width:100%;margin-top:8px">'+esc(IMP.ltxt||'')+'</textarea>'
+        +'<button class="btn" data-act="implist" style="margin-top:8px">Titel suchen</button></div>'})()
       +'<div class="recbox"><h3>'+icon('upload')+' Andere Apps &amp; Sicherung</h3><p class="hint" style="margin:0 0 8px">Von TV Time, Backloggd, Serializd, aus einer Excel-Liste oder deiner PlotPals-Sicherung.</p>'
       +'<label for="imp-deft" class="meta">Falls die Datei nicht sagt, was es ist:</label><select id="imp-deft" style="display:block;margin:6px 0 10px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:16px">'+ORDER.map(t=>'<option value="'+t+'"'+(IMP.deft===t?' selected':'')+'>'+TYPES[t].label+'</option>').join('')+'</select>'
       +'<label class="btn" style="display:inline-block;cursor:pointer">Datei wählen<input type="file" id="imp-csv" accept=".csv,text/csv,.txt,.json,application/json" hidden></label></div>'
@@ -2033,6 +2038,7 @@ document.addEventListener('change',async ev=>{
   if(t.id==='imp-pub'){IMP.pub=t.checked;return}
   if(t.id==='k-wl'){try{await q(sb.from('profiles').update({share_watchlist:t.checked}).eq('id',myId()));S.me.share_watchlist=t.checked;toast('Gespeichert.')}catch(e){fail(e)}return}
   if(t.id==='imp-deft'){IMP.deft=t.value;return}
+  if(t.id==='imp-lt'||t.id==='imp-ls'){IMP.lt=($('#imp-lt')||{}).value;IMP.ls=($('#imp-ls')||{}).value;IMP.ltxt=($('#imp-list')||{}).value||'';render();return}
   if(!['imp-lb','imp-gr','imp-sg','imp-csv'].includes(t.id))return;
   const err=$('#imp-err');if(err)err.textContent='Datei wird gelesen …';
   try{IMP.extra=null;const files=await readFiles([...t.files]);IMP.src={'imp-lb':'lb','imp-gr':'gr','imp-sg':'sg','imp-csv':'csv'}[t.id];
@@ -2067,7 +2073,7 @@ function renderKonto(el){
     +(delConfirm?'<form id="delf" class="form"><label for="del-word">Tippe LÖSCHEN zur Bestätigung</label><input id="del-word" autocomplete="off" autocapitalize="characters"><div class="err" id="del-err" role="alert"></div><div class="btnrow"><button class="btn danger" type="submit">Endgültig löschen</button><button class="btn ghost" type="button" data-act="delcancel">Abbrechen</button></div></form>'
       :'<button class="btn danger" data-act="delstart" style="margin-top:6px">Konto löschen …</button>')+'</div>';
   h+='<div class="menu" style="margin-top:18px"><button data-act="logout">Abmelden<span class="go">›</span></button></div>';
-  h+='<details class="diag"><summary>Technik-Info (für Fehlersuche) · Version 5.31.a</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>';
+  h+='<details class="diag"><summary>Technik-Info (für Fehlersuche) · Version 5.32</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>';
   h+='<div class="legallinks"><a href="#rechtliches" data-act="legal" data-k="ds">Datenschutz</a><a href="#rechtliches" data-act="legal" data-k="imp">Impressum</a></div>';
   el.innerHTML=h;
 }
@@ -2542,6 +2548,17 @@ function parseBackup(text){
     return {type:w.type,title:String(w.title),year:w.year||null,creator:w.creator||'',_src:w.source,_sid:w.source_id,_cover:w.cover_url||'',_seasons:w.seasons||null,
       status:['done','doing','watchlist'].includes(x.status)?x.status:'done',rating:+x.rating||0,review:x.review||'',spoiler:!!x.spoiler,finished_on:x.finished_on||'',rewatches:Array.isArray(x.rewatches)?x.rewatches.filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)):[],
       _pub:x.is_public!==false,_pt:x.playtime_min||null,_pg:x.progress_page||null,_ed:x.edition||null,_eps:Array.isArray(x.episodes)?x.episodes:null,_sr:x.seasons_rated&&typeof x.seasons_rated==='object'?x.seasons_rated:null}});
+}
+// Liste einfügen: ein Titel pro Zeile, optional „(2015)“ oder „; 2015“ fürs Jahr
+function parseList(txt,t,st){
+  const seen=new Set(),out=[];
+  for(let line of String(txt||'').split(/\r?\n/)){
+    line=line.replace(/^\s*(?:[-–•*·]|\d+[.)])\s+/,'').trim();if(!line||line.length>200)continue;
+    let year=null;const m=line.match(/^(.*?)[\s,;|]*\(?((?:19|20)\d{2})\)?\s*$/);if(m&&m[1].trim().length>1){line=m[1].trim();year=+m[2]}
+    line=line.replace(/[™®©]/g,'').replace(/\s{2,}/g,' ').trim();if(!line)continue;
+    const k=normT(line)+'|'+(year||'');if(seen.has(k))continue;seen.add(k);
+    out.push({type:t,title:line.slice(0,300),year,creator:'',status:st,rating:0,review:'',spoiler:false,finished_on:''})}
+  return out.slice(0,2000);
 }
 function parseGeneric(files,defType){
   const first=String(Object.values(files)[0]||'').replace(/^\uFEFF/,'').trimStart();if(first.startsWith('{'))return parseBackup(first);
@@ -3271,6 +3288,7 @@ document.addEventListener('click',async ev=>{
   else if(act==='delstart'){delConfirm=true;render()}
   else if(act==='delcancel'){delConfirm=false;render()}
   else if(act==='impgo'){if(isBanned())return toast('Dein Konto ist gesperrt.');const pr=runImport();render();await pr}
+  else if(act==='implist'){const ta=$('#imp-list'),t=($('#imp-lt')||{}).value||'game',st=($('#imp-ls')||{}).value||'done';IMP.lt=t;IMP.ls=st;IMP.ltxt=ta?ta.value:'';const it=parseList(IMP.ltxt,t,st);const err=$('#imp-err');if(!it.length){if(err)err.textContent='Bitte zuerst Titel einfügen, einen pro Zeile.';if(ta)ta.focus();return}IMP.extra=null;IMP.src='list';IMP.items=it;render();window.scrollTo(0,0)}
   else if(act==='impreset'){IMP.items=null;IMP.result=null;render()}
   else if(act==='mergedupes'){await mergeDupes()}
   else if(act==='fixcovers'){const pr=repairCovers();await pr}
