@@ -579,6 +579,7 @@ mark.lph{background:color-mix(in srgb,var(--star) 30%,transparent);color:var(--f
 @keyframes cbounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
 @keyframes cblink{0%{opacity:1}50%{opacity:.2}}
 .cele.still *{animation:none!important}
+.remind{margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}.rmh{display:flex;align-items:center;gap:10px;margin-bottom:6px}.rmh b{flex:1;font-size:1rem}.rmrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.rmrow:first-of-type{border-top:0}.rmt{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:none;color:var(--fg);font:inherit;text-align:left;padding:0}.rmt img,.rmi{width:36px;height:52px;border-radius:6px;object-fit:cover;flex:none;background:var(--bg);display:grid;place-items:center}.rmi .ic{width:20px;height:20px;color:var(--muted)}.rmt span{min-width:0;display:flex;flex-direction:column}.rmt b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rmin{display:flex;gap:6px;flex:none}.rmin input{width:70px;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:16px}.rmrow .btn.small{flex:none;white-space:nowrap}
 .ytog{display:flex;justify-content:flex-end;gap:4px;margin:2px 0 6px}.ytog button{border:1px solid transparent;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:600;padding:5px 11px;border-radius:999px;min-height:32px}.ytog button[aria-pressed=true]{background:var(--surface);border-color:var(--line);color:var(--fg)}.byseg button{padding-top:7px;padding-bottom:7px}
 .btiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0 0 10px}
 .btile{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:10px 2px 8px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;cursor:pointer;transition:transform .12s,border-color .15s,background .15s}
@@ -1204,6 +1205,7 @@ function renderStart(el){
   }
   h+=nowHTML();
   const fy=[S.incoming.length?(S.incoming.length===1?'1 Freundschaftsanfrage':S.incoming.length+' Freundschaftsanfragen'):'',S.recs.length?(S.recs.length===1?'1 Empfehlung':S.recs.length+' Empfehlungen'):''].filter(Boolean);
+  h+=remindHTML();
   if(fy.length)h+='<a class="note" href="#freunde">'+icon('freunde')+'<span>'+fy.join(' · ')+' für dich</span><span class="go">Ansehen ›</span></a>';
   if(!S.feed.length){
     h+='<article class="post welcome"><div class="poster"><div class="wicons">'+myMedia().map(t=>icon(t)).join('')+'</div><span class="ptitle">Willkommen, '+esc(S.me.display_name||S.me.username)+'!</span><span class="psub">Halte fest, was du schaust, liest und zockst. Hier erscheinen deine Einträge und die deiner Freunde.</span></div>'
@@ -1598,7 +1600,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.33<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.34<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2097,7 +2099,7 @@ function renderKonto(el){
     +(delConfirm?'<form id="delf" class="form"><label for="del-word">Tippe LÖSCHEN zur Bestätigung</label><input id="del-word" autocomplete="off" autocapitalize="characters"><div class="err" id="del-err" role="alert"></div><div class="btnrow"><button class="btn danger" type="submit">Endgültig löschen</button><button class="btn ghost" type="button" data-act="delcancel">Abbrechen</button></div></form>'
       :'<button class="btn danger" data-act="delstart" style="margin-top:6px">Konto löschen …</button>')+'</div>';
   h+='<div class="menu" style="margin-top:18px"><button data-act="logout">Abmelden<span class="go">›</span></button></div>';
-  h+='<details class="diag"><summary>Technik-Info (für Fehlersuche) · Version 5.33</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>';
+  h+='<details class="diag"><summary>Technik-Info (für Fehlersuche) · Version 5.34</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>';
   h+='<div class="legallinks"><a href="#rechtliches" data-act="legal" data-k="ds">Datenschutz</a><a href="#rechtliches" data-act="legal" data-k="imp">Impressum</a></div>';
   el.innerHTML=h;
 }
@@ -3145,6 +3147,28 @@ function celebrate(r,y){
   d.addEventListener('click',ev=>{if(ev.target===d)d.remove()});
 }
 
+/* ---------- Erinnerung: Fortschritt nachtragen ---------- */
+const yearEnd=()=>{const d=new Date();return d.getMonth()===11&&d.getDate()>=20};
+function nextEp(e,w){const eps=(EP.get(e.id)||[]).slice().sort((a,b)=>a.season-b.season||a.episode-b.episode),last=eps[eps.length-1],ss=w.seasons||[];
+  if(!last)return{season:1,episode:1};let s=last.season,k=last.episode+1;if(ss[s-1]&&k>ss[s-1]){s++;k=1}if(ss.length&&s>ss.length)return null;return{season:s,episode:k}}
+function remindHTML(){
+  let snooze=0;try{snooze=+localStorage.getItem('pp-remsnooze-'+myId())||0}catch(e){}if(Date.now()<snooze)return'';
+  const ye=yearEnd(),old=Date.now()-(ye?0:2*864e5);
+  const L=S.mine.filter(e=>e.status==='doing'&&new Date(e.updated_at||0).getTime()<old).map(e=>({e,w:S.works.get(e.work_id)})).filter(x=>x.w&&usesT(x.w.type)&&x.w.type!=='film')
+    .sort((a,b)=>String(a.e.updated_at).localeCompare(String(b.e.updated_at))).slice(0,4);
+  if(!L.length)return'';
+  return '<section class="remind"><div class="rmh"><b>'+(ye?'Das Jahr endet bald – trag noch nach, wo du stehst':'Weiter, wo du warst?')+'</b><button class="linkbtn" data-act="remsnooze">Später</button></div>'
+    +L.map(({e,w})=>{const ea='data-e="'+esc(e.id)+'"';let st='',act='';
+      if(w.type==='buch'){st=e.progress_page?'Seite '+e.progress_page+(w.pages?' von '+w.pages:''):'Noch keine Seite eingetragen';
+        act='<span class="rmin"><input type="text" inputmode="numeric" maxlength="5" placeholder="Seite" id="rm-'+esc(e.id)+'" aria-label="Aktuelle Seite '+esc(dTitle(w))+'"><button class="btn small" data-act="rmpage" '+ea+'>✓</button></span>'}
+      else if(w.type==='game'){const h=Math.round((e.playtime_min||0)/6)/10;st=h?h.toLocaleString('de-CH')+' Std. gespielt':'Noch keine Stunden';act='<button class="btn small ghost" data-act="rmhour" '+ea+'>+1 Std.</button>'}
+      else if(w.type==='serie'){const n=nextEp(e,w);st=(EP.get(e.id)||[]).length?'Zuletzt bis '+(()=>{const l=(EP.get(e.id)||[]).slice().sort((a,b)=>a.season-b.season||a.episode-b.episode).pop();return'S'+l.season+' · F'+l.episode})():'Noch keine Folge abgehakt';
+        act=n?'<button class="btn small ghost" data-act="rmep" '+ea+'>S'+n.season+' · F'+n.episode+' ✓</button>':''}
+      return '<div class="rmrow"><button class="rmt" data-act="rmopen" '+ea+'>'+(w.cover_url?'<img src="'+esc(w.cover_url)+'" alt="" loading="lazy">':'<span class="rmi">'+icon(w.type)+'</span>')+'<span><b>'+esc(dTitle(w))+'</b><span class="meta">'+esc(st)+'</span></span></button>'+act+'</div>'}).join('')
+    +'</section>';
+}
+async function remSave(e,vals,msg){try{const {error}=await sb.from('entries').update(vals).eq('id',e.id);if(error)throw error;Object.assign(e,vals,{updated_at:new Date().toISOString()});toast(msg);render();setTimeout(checkGoals,400)}catch(x){fail(x)}}
+
 /* ---------- Community-Korrekturen ---------- */
 S.fixes=new Map();S.fixSrc=new Map();
 const FIXOK=new Set((()=>{try{return JSON.parse(localStorage.getItem('pp-fixok')||'[]')}catch(e){return[]}})());
@@ -3415,6 +3439,17 @@ document.addEventListener('click',async ev=>{
   else if(act==='rwdel'){readDraft();draft.rewatches.splice(+a.dataset.i,1);paintEntryKeep()}
   else if(act==='gunit'){const k=a.dataset.k;if(S.goalUnit!==k){const i=$('#g-buch');const v=parseInt(((i||{}).value||'').replace(/\D/g,''),10)||0;S.goalUnit=k;openGoal(S.goalY);const j=$('#g-buch');if(j)j.value=v?(k==='p'?v*300:Math.max(1,Math.round(v/300))):0}}
   else if(act==='celeok'){const c=$('#cele');if(c)c.remove()}
+  else if(act==='remsnooze'){try{localStorage.setItem('pp-remsnooze-'+myId(),String(Date.now()+(yearEnd()?864e5:3*864e5)))}catch(e){}render()}
+  else if(act==='rmopen'){const e=S.mine.find(x=>x.id===a.dataset.e);if(e)openEntry(S.works.get(e.work_id),e)}
+  else if(act==='rmhour'){const e=S.mine.find(x=>x.id===a.dataset.e);if(e)await remSave(e,{playtime_min:Math.min(600000,(e.playtime_min||0)+60)},'+1 Stunde eingetragen.')}
+  else if(act==='rmpage'){const e=S.mine.find(x=>x.id===a.dataset.e);if(!e)return;const w=S.works.get(e.work_id)||{},i=document.getElementById('rm-'+e.id),v=parseInt(((i||{}).value||'').replace(/\D/g,''),10);
+    if(!(v>0)){if(i)i.focus();return toast('Bitte die Seite eintragen.')}if(w.pages&&v>w.pages&&!confirm('Das Buch hat nur '+w.pages+' Seiten. Trotzdem speichern?'))return;
+    await remSave(e,{progress_page:Math.min(20000,v)},w.pages&&v>=w.pages?'Gespeichert. Fertig? Dann im Eintrag auf „Gelesen“ stellen.':'Seite '+v+' gespeichert.')}
+  else if(act==='rmep'){const e=S.mine.find(x=>x.id===a.dataset.e);if(!e)return;const w=S.works.get(e.work_id)||{},n=nextEp(e,w);if(!n)return;a.disabled=true;
+    const r=await sb.from('episode_ratings').upsert({entry_id:e.id,season:n.season,episode:n.episode},{onConflict:'entry_id,season,episode',ignoreDuplicates:true});
+    if(r.error){a.disabled=false;return fail(r.error)}EP.set(e.id,(EP.get(e.id)||[]).concat({entry_id:e.id,season:n.season,episode:n.episode,rating:null}));
+    const tot=(w.seasons||[]).reduce((x,y)=>x+y,0);if(tot&&EP.get(e.id).length>=tot){await remSave(e,{status:'done',finished_on:e.finished_on||dloc()},'Letzte Folge! Als „Gesehen“ markiert.')}
+    else await remSave(e,{status:'doing'},'S'+n.season+' · F'+n.episode+' abgehakt.')}
   else if(act==='postmenu'){const e=S.feed.find(x=>x.id===a.dataset.e)||S.mine.find(x=>x.id===a.dataset.e);if(!e)return;const mine=e.user_id===myId(),ea='data-e="'+esc(e.id)+'"';
     openSheet('<div class="toolbar"><h2 class="grow">Beitrag</h2><button class="btn ghost small" data-act="close">Schließen</button></div><div class="sheet pmenu">'
       +(mine?'<button class="mrow" data-act="pmedit" '+ea+'>'+icon('edit')+'<span>Bearbeiten</span></button>'
