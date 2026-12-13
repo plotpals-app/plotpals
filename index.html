@@ -556,7 +556,7 @@ mark.lph{background:color-mix(in srgb,var(--star) 30%,transparent);color:var(--f
 .onb{display:flex;flex-direction:column;gap:14px;padding:8px 2px 4px}.onb h2{margin:0;font-size:1.5rem}.onb .obrand{font-size:2.2rem;letter-spacing:-.03em;text-align:center;margin-top:6px}.olead{margin:0;color:var(--muted);font-size:1.05rem;line-height:1.45}.onb .obrand+.olead{text-align:center}
 .oph,.ohow{list-style:none;margin:4px 0;padding:0;display:flex;flex-direction:column;gap:14px}.oph li,.ohow li{display:flex;gap:12px;align-items:flex-start;line-height:1.45}.oph .ic,.ohow .ic{flex:none;width:22px;height:22px;margin-top:2px;color:var(--accent)}
 .onbdots{display:flex;justify-content:center;gap:6px;margin:4px 0}.onbdots span{width:7px;height:7px;border-radius:50%;background:var(--line)}.onbdots span.on{background:var(--accent);width:20px;border-radius:4px}.onbskip{align-self:center;margin-top:2px}
-.otitle{display:block;margin-top:-2px;font-style:italic}.pmore{margin-left:auto;align-self:flex-start;border:0;background:none;color:var(--muted);width:40px;height:40px;border-radius:50%;display:grid;place-items:center}.pmore .ic{width:22px;height:22px}.pmenu{display:flex;flex-direction:column;gap:4px}.mrow{display:flex;gap:14px;align-items:flex-start;text-align:left;border:0;background:none;color:var(--fg);font:inherit;padding:12px 4px;border-bottom:1px solid var(--line);min-height:52px}.mrow .ic{flex:none;width:22px;height:22px;margin-top:1px;color:var(--muted)}.mrow.danger,.mrow.danger .ic{color:var(--danger,#e5735f)}.fhid{display:flex;align-items:center;gap:6px;margin:2px 0}.fhid .ic{width:16px;height:16px}.ytog{display:flex;justify-content:flex-end;gap:4px;margin:2px 0 6px}.ytog button{border:1px solid transparent;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:600;padding:5px 11px;border-radius:999px;min-height:32px}.ytog button[aria-pressed=true]{background:var(--surface);border-color:var(--line);color:var(--fg)}.byseg button{padding-top:7px;padding-bottom:7px}
+.otitle{display:block;margin-top:-2px;font-style:italic}.pmore{margin-left:auto;align-self:flex-start;border:0;background:none;color:var(--muted);width:40px;height:40px;border-radius:50%;display:grid;place-items:center}.pmore .ic{width:22px;height:22px}.pmenu{display:flex;flex-direction:column;gap:4px}.mrow{display:flex;gap:14px;align-items:flex-start;text-align:left;border:0;background:none;color:var(--fg);font:inherit;padding:12px 4px;border-bottom:1px solid var(--line);min-height:52px}.mrow .ic{flex:none;width:22px;height:22px;margin-top:1px;color:var(--muted)}.mrow.danger,.mrow.danger .ic{color:var(--danger,#e5735f)}.fhid{display:flex;align-items:center;gap:6px;margin:2px 0}.fhid .ic{width:16px;height:16px}.gunit{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}.gunit button{border:0;background:none;color:var(--muted);font:inherit;font-size:.9rem;font-weight:600;padding:5px 10px;min-height:32px}.gunit button[aria-pressed=true]{background:var(--surface);color:var(--fg)}.ytog{display:flex;justify-content:flex-end;gap:4px;margin:2px 0 6px}.ytog button{border:1px solid transparent;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:600;padding:5px 11px;border-radius:999px;min-height:32px}.ytog button[aria-pressed=true]{background:var(--surface);border-color:var(--line);color:var(--fg)}.byseg button{padding-top:7px;padding-bottom:7px}
 .btiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0 0 10px}
 .btile{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:10px 2px 8px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;cursor:pointer;transition:transform .12s,border-color .15s,background .15s}
 .btile .ic{width:22px;height:22px;color:var(--c);margin-bottom:3px}.btile b{font-size:1.02rem;color:var(--fg);font-variant-numeric:tabular-nums}
@@ -1573,7 +1573,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.30.b<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.31<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2066,7 +2066,7 @@ function renderKonto(el){
     +(delConfirm?'<form id="delf" class="form"><label for="del-word">Tippe LÖSCHEN zur Bestätigung</label><input id="del-word" autocomplete="off" autocapitalize="characters"><div class="err" id="del-err" role="alert"></div><div class="btnrow"><button class="btn danger" type="submit">Endgültig löschen</button><button class="btn ghost" type="button" data-act="delcancel">Abbrechen</button></div></form>'
       :'<button class="btn danger" data-act="delstart" style="margin-top:6px">Konto löschen …</button>')+'</div>';
   h+='<div class="menu" style="margin-top:18px"><button data-act="logout">Abmelden<span class="go">›</span></button></div>';
-  h+='<details class="diag"><summary>Technik-Info (für Fehlersuche) · Version 5.30.b</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>';
+  h+='<details class="diag"><summary>Technik-Info (für Fehlersuche) · Version 5.31</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>';
   h+='<div class="legallinks"><a href="#rechtliches" data-act="legal" data-k="ds">Datenschutz</a><a href="#rechtliches" data-act="legal" data-k="imp">Impressum</a></div>';
   el.innerHTML=h;
 }
@@ -2765,22 +2765,27 @@ function memoHTML(){
 
 /* ---------- Jahresziel ---------- */
 const goalsOf=y=>{const g=((S.me&&S.me.goals)||{})[String(y)];return g&&ORDER.some(t=>+g[t]>0)?g:null};
+const gnum=n=>(+n||0).toLocaleString('de-CH');
 function goalRows(y){
   const g=goalsOf(y);if(!g)return null;
   const done=S.mine.filter(e=>timesIn(e,String(y),true)>0),now=new Date(),st=new Date(y,0,1),en=new Date(y+1,0,1),frac=Math.max(0,Math.min(1,(now-st)/(en-st)));
-  return myMedia().filter(t=>+g[t]>0).map(t=>{const n=done.filter(e=>(S.works.get(e.work_id)||{}).type===t).reduce((a,e)=>a+timesIn(e,String(y),true),0),goal=+g[t],exp=goal*frac;return{t,n,goal,exp,diff:Math.round(n-exp)}});
+  const Y=String(y),pagesOf=e=>{const w=S.works.get(e.work_id)||{};let n=(+w.pages||0)*timesIn(e,Y,true);if(e.status==='doing'&&String(e.updated_at||'').slice(0,4)===Y)n+=Math.max(0,+e.progress_page||0);return n};
+  return myMedia().filter(t=>+g[t]>0).map(t=>{const pg=t==='buch'&&g.buchUnit==='p',of=S.mine.filter(e=>(S.works.get(e.work_id)||{}).type===t);
+    const n=pg?of.reduce((a,e)=>a+pagesOf(e),0):done.filter(e=>(S.works.get(e.work_id)||{}).type===t).reduce((a,e)=>a+timesIn(e,Y,true),0),goal=+g[t],exp=goal*frac;
+    const miss=pg?of.filter(e=>timesIn(e,Y,true)>0&&!(+(S.works.get(e.work_id)||{}).pages)).length:0;
+    return{t,n,goal,exp,diff:Math.round(n-exp),pg,miss}});
 }
 function goalHTML(y,mini,years){
   const rows=goalRows(y);if(!rows)return'';const cy=new Date().getFullYear(),fut=cy<y;
   const tabs=years&&years.length>1?'<span class="gyears">'+years.map(x=>'<button type="button" data-act="gyear" data-y="'+x+'" aria-pressed="'+(x===y)+'">'+x+'</button>').join('')+'</span>':'';
   return '<section class="ygoal'+(mini?' mini':'')+'"><div class="goalh">'+icon('target')+'<b>'+(tabs?'Jahresziel':'Jahresziel '+y)+'</b>'+tabs+'<button class="linkbtn" data-act="goaledit" data-y="'+y+'">Bearbeiten</button></div>'
     +'<div class="ggrid">'+rows.map(r=>{const T=TYPES[r.t],p=Math.min(100,Math.round(r.n/r.goal*100)),ep=Math.min(100,r.exp/r.goal*100),fin=r.n>=r.goal;
-      const st=fut?'ab 1. Januar':fin?'Geschafft!':r.diff>0?r.diff+' voraus':r.diff<0?(-r.diff)+' hinterher':'im Plan';
+      const st=fut?'ab 1. Januar':fin?'Geschafft!':r.diff>0?gnum(r.diff)+' voraus':r.diff<0?gnum(-r.diff)+' hinterher':'im Plan';
       const tag=fut||!r.n?'div':'button';
-      return '<'+tag+' class="gcell"'+(tag==='button'?' data-act="bibgo" data-t="'+r.t+'" data-y="'+y+'" data-done="1" aria-label="'+r.n+' von '+r.goal+' '+T.label+' '+y+' anzeigen"':'')+' style="--c:'+T.color+'">'
-        +'<span class="gtop">'+icon(r.t)+'<span class="gnum"><b>'+r.n+'</b>/'+r.goal+'</span></span>'
+      return '<'+tag+' class="gcell"'+(tag==='button'?' data-act="bibgo" data-t="'+r.t+'" data-y="'+y+'" data-done="1" aria-label="'+r.n+' von '+r.goal+' '+(r.pg?'Seiten':T.label)+' '+y+' anzeigen"':'')+' style="--c:'+T.color+'">'
+        +'<span class="gtop">'+icon(r.t)+'<span class="gnum"><b>'+gnum(r.n)+'</b>/'+gnum(r.goal)+'</span></span>'
         +'<span class="gbar"><i style="width:'+p+'%"></i>'+(fut||fin?'':'<s style="left:'+ep.toFixed(1)+'%" aria-hidden="true"></s>')+'</span>'
-        +'<span class="gfoot"><span>'+T.label+'</span><span class="'+(fin?'gok':r.diff<0&&!fut?'glate':'')+'">'+st+'</span></span></'+tag+'>'}).join('')+'</div></section>';
+        +'<span class="gfoot"><span>'+(r.pg?'Seiten':T.label)+'</span><span class="'+(fin?'gok':r.diff<0&&!fut?'glate':'')+'">'+st+'</span></span></'+tag+'>'}).join('')+'</div></section>';
 }
 function goalCTA(y){const cy=new Date().getFullYear();
   return '<button class="goalcta" data-act="goaledit" data-y="'+y+'"><span class="gct">'+icon('target')+'</span><span class="main"><b>'+(y>cy?'Dein Ziel für '+y:'Setz dir ein Jahresziel')+'</b><small>'+(y>cy?'Bücher, Filme, Serien und Games fürs neue Jahr':'Bücher, Filme, Serien und Games für dieses Jahr')+'</small></span><span class="go">›</span></button>'}
@@ -2792,20 +2797,20 @@ function goalBlock(where){
   return goalHTML(y,false,yrs)+(dec&&!goalsOf(cy+1)?goalCTA(cy+1):'');
 }
 function openGoal(y){
-  const cy=new Date().getFullYear(),yrs=new Date().getMonth()>=10?[cy,cy+1]:[cy],g=goalsOf(y)||{};S.goalY=y;
+  const cy=new Date().getFullYear(),yrs=new Date().getMonth()>=10?[cy,cy+1]:[cy],g=goalsOf(y)||{};S.goalY=y;if(S.goalUnit==null||S.goalUnitY!==y){S.goalUnit=g.buchUnit==='p'?'p':'b';S.goalUnitY=y}
   openSheet('<div class="toolbar"><h2 class="grow">Jahresziel</h2><button class="btn ghost small" data-act="close">Schließen</button></div><div class="sheet">'
     +(yrs.length>1?'<div class="seg">'+yrs.map(x=>'<button type="button" data-gy="'+x+'" aria-pressed="'+(x===y)+'">'+x+'</button>').join('')+'</div>':'')
-    +'<p class="hint" style="margin:2px 0 8px">Wie viele Titel willst du '+y+' beenden? Was dich nicht interessiert, lässt du auf 0.</p>'
-    +myMedia().map(t=>{const T=TYPES[t];return '<div class="gstep"><span class="ricon" style="--c:'+T.color+'">'+icon(t)+'</span><span class="main">'+T.label+'</span><button type="button" class="stp" data-gstep="'+t+'" data-d="-1" aria-label="'+T.label+': weniger">−</button><input id="g-'+t+'" type="text" inputmode="numeric" maxlength="4" value="'+(+g[t]||0)+'" aria-label="Ziel '+T.label+'"><button type="button" class="stp" data-gstep="'+t+'" data-d="1" aria-label="'+T.label+': mehr">+</button></div>'}).join('')
-    +'<div class="err" id="g-err" role="alert"></div><div class="actions"><span>'+(goalsOf(y)?'<button class="btn ghost" data-act="goaldel">Ziel entfernen</button>':'')+'</span><button class="btn" data-act="goalsave">Speichern</button></div></div>');
+    +'<p class="hint" style="margin:2px 0 8px">Was willst du '+y+' schaffen? Was dich nicht interessiert, lässt du auf 0.</p>'
+    +myMedia().map(t=>{const T=TYPES[t],pg=t==='buch'&&S.goalUnit==='p';return '<div class="gstep"><span class="ricon" style="--c:'+T.color+'">'+icon(t)+'</span><span class="main">'+(t==='buch'?'<span class="gunit" role="group" aria-label="Ziel in"><button type="button" data-act="gunit" data-k="b" aria-pressed="'+!pg+'">Bücher</button><button type="button" data-act="gunit" data-k="p" aria-pressed="'+pg+'">Seiten</button></span>':T.label)+'</span><button type="button" class="stp" data-gstep="'+t+'" data-d="-1" aria-label="'+T.label+': weniger">−</button><input id="g-'+t+'" type="text" inputmode="numeric" maxlength="'+(pg?6:4)+'" value="'+(t==='buch'&&(g.buchUnit==='p')!==pg?0:(+g[t]||0))+'" aria-label="Ziel '+(pg?'Seiten':T.label)+'"><button type="button" class="stp" data-gstep="'+t+'" data-d="1" aria-label="'+T.label+': mehr">+</button></div>'}).join('')
+    +(S.goalUnit==='p'&&myMedia().includes('buch')?'<p class="hint" style="margin-top:6px">Gezählt werden die Seiten deiner beendeten Bücher plus die Seite, bei der du gerade bist. Bücher ohne Seitenzahl zählen nicht – du kannst sie im Eintrag ergänzen.</p>':'')+'<div class="err" id="g-err" role="alert"></div><div class="actions"><span>'+(goalsOf(y)?'<button class="btn ghost" data-act="goaldel">Ziel entfernen</button>':'')+'</span><button class="btn" data-act="goalsave">Speichern</button></div></div>');
 }
 async function saveGoal(btn,clear){
-  const y=S.goalY,g={};if(!clear)ORDER.forEach(t=>{const v=parseInt((($('#g-'+t)||{}).value||'').replace(/\D/g,''),10);if(v>0)g[t]=Math.min(9999,v)});
+  const y=S.goalY,g={};if(!clear){ORDER.forEach(t=>{const v=parseInt((($('#g-'+t)||{}).value||'').replace(/\D/g,''),10);if(v>0)g[t]=Math.min(t==='buch'&&S.goalUnit==='p'?999999:9999,v)});if(g.buch&&S.goalUnit==='p')g.buchUnit='p'}
   const all=Object.assign({},(S.me&&S.me.goals)||{});if(Object.keys(g).length)all[y]=g;else delete all[y];
   Object.keys(all).filter(k=>+k<new Date().getFullYear()-4).forEach(k=>delete all[k]);
   btn.disabled=true;const {error}=await sb.from('profiles').update({goals:all}).eq('id',myId());
   if(error){btn.disabled=false;$('#g-err').textContent=/goals/.test(error.message||'')?'Die Datenbank kennt Jahresziele noch nicht. Bitte zuerst 13_social.sql in Supabase ausführen.':errText(error);return}
-  S.me.goals=all;closeSheet();toast(Object.keys(g).length?'Ziel gespeichert. Viel Erfolg!':'Ziel entfernt.');render();
+  S.me.goals=all;S.goalUnit=null;closeSheet();toast(Object.keys(g).length?'Ziel gespeichert. Viel Erfolg!':'Ziel entfernt.');render();
 }
 
 /* ---------- Eigene Listen ---------- */
@@ -3184,7 +3189,7 @@ function renderLegal(el){
 document.addEventListener('click',async ev=>{
   if(S.rpick&&!ev.target.closest('.rpick,[data-act=reactpick]')){S.rpick=null;render();return}
   const gy=ev.target.closest('[data-gy]');if(gy){openGoal(+gy.dataset.gy);return}
-  const gs=ev.target.closest('[data-gstep]');if(gs){const i=$('#g-'+gs.dataset.gstep),step=gs.dataset.gstep==='film'?5:1;if(i)i.value=Math.max(0,Math.min(9999,(parseInt(i.value,10)||0)+(+gs.dataset.d)*step));return}
+  const gs=ev.target.closest('[data-gstep]');if(gs){const i=$('#g-'+gs.dataset.gstep),step=gs.dataset.gstep==='film'?5:gs.dataset.gstep==='buch'&&S.goalUnit==='p'?500:1;if(i)i.value=Math.max(0,Math.min(gs.dataset.gstep==='buch'&&S.goalUnit==='p'?999999:9999,(parseInt(i.value,10)||0)+(+gs.dataset.d)*step));return}
   const er=ev.target.closest('[data-ep-rate] .st');if(er&&epState){const r=er.getBoundingClientRect(),half=ev.detail>0&&(ev.clientX-r.left)<r.width/2;rateEp(+er.closest('[data-ep-rate]').dataset.epRate,+er.dataset.v-(half?.5:0));return}
   const sn=ev.target.closest('[data-season]');if(sn&&epState){epState.season=+sn.dataset.season;epState.open=null;loadSeasonList();return}
   const sra=ev.target.closest('[data-sea-rate] .st');if(sra&&epState){const r=sra.getBoundingClientRect(),half=ev.detail>0&&(ev.clientX-r.left)<r.width/2;rateSeason(+sra.closest('[data-sea-rate]').dataset.seaRate,+sra.dataset.v-(half?.5:0));return}
@@ -3317,6 +3322,7 @@ document.addEventListener('click',async ev=>{
   else if(act==='edclear'){draft.edition=null;paintEntry()}
   else if(act==='rwadd'){readDraft();S.rwOpen=true;draft.rewatches=[...draft.rewatches,dloc()];paintEntryKeep();const l=[...document.querySelectorAll('[data-rwi]')].pop();if(l)l.scrollIntoView({block:'center'})}
   else if(act==='rwdel'){readDraft();draft.rewatches.splice(+a.dataset.i,1);paintEntryKeep()}
+  else if(act==='gunit'){const k=a.dataset.k;if(S.goalUnit!==k){const i=$('#g-buch');const v=parseInt(((i||{}).value||'').replace(/\D/g,''),10)||0;S.goalUnit=k;openGoal(S.goalY);const j=$('#g-buch');if(j)j.value=v?(k==='p'?v*300:Math.max(1,Math.round(v/300))):0}}
   else if(act==='postmenu'){const e=S.feed.find(x=>x.id===a.dataset.e)||S.mine.find(x=>x.id===a.dataset.e);if(!e)return;const mine=e.user_id===myId(),ea='data-e="'+esc(e.id)+'"';
     openSheet('<div class="toolbar"><h2 class="grow">Beitrag</h2><button class="btn ghost small" data-act="close">Schließen</button></div><div class="sheet pmenu">'
       +(mine?'<button class="mrow" data-act="pmedit" '+ea+'>'+icon('edit')+'<span>Bearbeiten</span></button>'
