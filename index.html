@@ -1624,7 +1624,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.35.a<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.36<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2123,7 +2123,7 @@ function renderKonto(el){
     +(delConfirm?'<form id="delf" class="form"><label for="del-word">Tippe LÖSCHEN zur Bestätigung</label><input id="del-word" autocomplete="off" autocapitalize="characters"><div class="err" id="del-err" role="alert"></div><div class="btnrow"><button class="btn danger" type="submit">Endgültig löschen</button><button class="btn ghost" type="button" data-act="delcancel">Abbrechen</button></div></form>'
       :'<button class="btn danger" data-act="delstart" style="margin-top:6px">Konto löschen …</button>')+'</div>';
   h+='<div class="menu" style="margin-top:18px"><button data-act="logout">Abmelden<span class="go">›</span></button></div>';
-  h+='<details class="diag"><summary>Technik-Info (für Fehlersuche) · Version 5.35.a</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>';
+  h+='<details class="diag"><summary>Technik-Info (für Fehlersuche) · Version 5.36</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>';
   h+='<div class="legallinks"><a href="#rechtliches" data-act="legal" data-k="ds">Datenschutz</a><a href="#rechtliches" data-act="legal" data-k="imp">Impressum</a></div>';
   el.innerHTML=h;
 }
@@ -2808,18 +2808,58 @@ function newsHTML(){
 // Täglich andere Reihenfolge, aber am selben Tag stabil (springt nicht bei jedem Neuzeichnen)
 function dayShuffle(a,salt){let h=2166136261;for(const c of dloc()+(salt||''))h=Math.imul(h^c.charCodeAt(0),16777619);const r=()=>{h=Math.imul(h^(h>>>15),2246822507);h=Math.imul(h^(h>>>13),3266489909);return((h^=h>>>16)>>>0)/4294967296};
   const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
+// „Heute Abend?“: Mix aus Watchlist, Neuem und zeitlos Gutem in deinen Abos – täglich neu
+async function loadAbend(force){
+  if(S.abBusy||!CFG.tmdb||!(usesT('film')||usesT('serie')))return;S.abTried=1;
+  const key=dloc()+'|'+[...SUBS].sort().join(',')+'|'+usesT('film')+usesT('serie');
+  if(!force&&DISC.abk===key&&DISC.abend)return;
+  S.abBusy=true;let changed=false;
+  try{
+    const prov=SUBS.size?'&with_watch_providers='+[...SUBS].join('|'):'';
+    const base=k=>'https://api.themoviedb.org/3/discover/'+k+'?language=de-DE&include_adult=false&watch_region=CH&with_watch_monetization_types=flatrate'+prov+'&api_key='+encodeURIComponent(CFG.tmdb);
+    let h=0;for(const c of dloc())h=(h*31+c.charCodeAt(0))>>>0;const pg=1+(h%5);
+    const get=async u=>{try{const r=await fetchT(u,{},10000);if(!r.ok)return[];return (await r.json()).results||[]}catch(e){return[]}};
+    const jobs=[];
+    for(const k of [usesT('film')&&'movie',usesT('serie')&&'tv'].filter(Boolean)){const dk=k==='movie'?'primary_release_date':'first_air_date';
+      jobs.push(get(base(k)+'&sort_by=popularity.desc&'+dk+'.gte='+dAdd(-180)+'&'+dk+'.lte='+dloc()).then(r=>r.map(x=>[k,x,'neu'])));
+      jobs.push(get(base(k)+'&sort_by=popularity.desc&vote_count.gte='+(k==='movie'?800:300)+'&vote_average.gte=7.2&'+dk+'.lte='+dAdd(-730)+'&page='+pg).then(r=>r.map(x=>[k,x,'alt'])));
+    }
+    const rows=(await Promise.all(jobs)).flat(),seen=new Set();
+    const list=rows.filter(([k,x])=>x.poster_path).map(([k,x,tag])=>({type:k==='movie'?'film':'serie',source:'tmdb',source_id:String(x.id),title:String(x.title||x.name||'').slice(0,300),year:+(String(x.release_date||x.first_air_date||'').slice(0,4))||null,creator:'',cover_url:'https://image.tmdb.org/t/p/w342'+x.poster_path,d:String(x.release_date||x.first_air_date||'').slice(0,10),tag}))
+      .filter(w=>{const id=w.type+w.source_id;if(seen.has(id))return false;seen.add(id);return true});
+    if(list.length){
+      await pool(list,4,async w=>{const c=await tmInfo(w);if(!c)return;let p=(c.fl||[]).concat(c.fr||[]);if(SUBS.size)p=p.filter(x=>SUBS.has(x.id));w.pv=p.slice(0,3).map(p=>({n:p.n,l:p.l,id:p.id}))});tmSave();
+      DISC.abend={now:list.filter(w=>(w.pv||[]).length),soon:[]};DISC.abk=key;changed=true;try{localStorage.setItem('pp-disc',JSON.stringify(DISC))}catch(e){}
+    }
+  }catch(e){}finally{S.abBusy=false}
+  if(changed)quietRender();
+}
 function streamHTML(){
-  const s=dayShuffle(forYou().stream,'abend');
-  if(!s.length)return SUBS.size&&Object.keys(TMC).length?'<section class="lane fy"><div class="lhead"><h2 class="rh">Heute Abend?</h2><button class="linkbtn" data-act="subs">Meine Abos</button></div><p class="muted pad">In deinen Abos ist gerade nichts von deiner Watchlist.</p></section>':'';
-  return '<section class="lane fy"><div class="lhead"><h2 class="rh">Heute Abend?</h2><button class="linkbtn" data-act="subs">'+(SUBS.size?'Meine Abos ('+SUBS.size+')':'Meine Abos wählen')+'</button></div><p class="hint lsub">Von deiner Watchlist, '+(SUBS.size?'in deinen Abos':'jetzt im Abo streambar')+'</p><div class="hs">'
-    +s.slice(0,14).map(x=>fyCard(x,'<span class="mptype">'+icon(x.w.type)+'</span>',esc(x.p[0].n+(x.p.length>1?' +'+(x.p.length-1):'')),'<span class="provs">'+x.p.slice(0,3).map(p=>logo(p)).join('')+'</span>')).join('')
-    +'</div><p class="attr">Streaming-Daten: JustWatch</p></section>';
+  if(!S.abTried&&!S.abBusy)setTimeout(()=>loadAbend().catch(()=>{}),0);
+  const wl=dayShuffle(forYou().stream,'abend'),ab=(DISC.abend&&DISC.abend.now)||[];
+  const have=new Set((S.mine||[]).map(e=>{const w=S.works.get(e.work_id);return w?w.type+w.source_id:''}));
+  const free=ab.filter(w=>!have.has(w.type+w.source_id)&&usesT(w.type));
+  const qs=[wl.slice(0,6).map(x=>({k:'wl',x})),dayShuffle(free.filter(w=>w.tag==='neu'),'n').slice(0,8).map(w=>({k:'neu',w})),dayShuffle(free.filter(w=>w.tag==='alt'),'a').slice(0,8).map(w=>({k:'alt',w}))],out=[];
+  while(qs.some(q=>q.length))qs.forEach(q=>{if(q.length)out.push(q.shift())});
+  const head='<div class="lhead"><h2 class="rh">Heute Abend?</h2><button class="linkbtn" data-act="subs">'+(SUBS.size?'Meine Abos ('+SUBS.size+')':'Meine Abos wählen')+'</button></div>';
+  if(!out.length)return SUBS.size&&(Object.keys(TMC).length||DISC.abend)?'<section class="lane fy">'+head+'<p class="muted pad">'+(S.abBusy?'Lädt …':'In deinen Abos ist gerade nichts gefunden worden.')+'</p></section>':'';
+  const pvTxt=p=>p.length?p[0].n+(p.length>1?' +'+(p.length-1):''):'';
+  return '<section class="lane fy">'+head+'<p class="hint lsub">'+(SUBS.size?'In deinen Abos':'Jetzt im Abo streambar')+': deine Watchlist, Neues und zeitlos Gutes. Täglich neu gemischt.</p><div class="hs">'
+    +out.map(o=>{if(o.k==='wl'){const x=o.x;return fyCard(x,'<span class="mptype">'+icon(x.w.type)+'</span>',esc('Watchlist · '+pvTxt(x.p)),'<span class="provs">'+x.p.slice(0,3).map(p=>logo(p)).join('')+'</span>')}
+      const w=o.w,pv=w.pv||[];
+      return '<div class="pcard fyc"><button class="kbtn" data-act="discopen" data-t="abend" data-k="'+esc(w.source_id)+'">'+mposter(w,' ')+'</button>'
+        +'<span class="provs">'+pv.map(p=>logo(p)).join('')+'</span>'
+        +'<button class="pmark left" data-act="discwl" data-t="abend" data-k="'+esc(w.source_id)+'" aria-label="'+esc(dTitle(w))+' auf meine Watchlist">'+icon('plus')+'</button>'
+        +'<span class="pmeta"><span class="meta">'+esc((o.k==='neu'?'Neu':'Zeitlos gut')+' · '+pvTxt(pv))+'</span></span></div>'}).join('')
+    +'</div><p class="attr">Streaming-Daten: JustWatch · Titel: TMDB</p></section>';
 }
 function openSubs(){
   const all=new Map();Object.values(TMC).forEach(c=>(c.fl||[]).concat(c.fr||[]).forEach(p=>{if(!all.has(p.id))all.set(p.id,Object.assign({k:0},p));all.get(p.id).k++}));
+  (S.provAll||[]).forEach(p=>{if(!all.has(p.id))all.set(p.id,Object.assign({k:0},p))});
+  if(!S.provAll&&CFG.tmdb){S.provAll=[];fetchT('https://api.themoviedb.org/3/watch/providers/movie?language=de-DE&watch_region=CH&api_key='+encodeURIComponent(CFG.tmdb),{},10000).then(r=>r.ok?r.json():null).then(j=>{if(!j)return;S.provAll=(j.results||[]).filter(p=>(p.display_priorities||{}).CH!=null).sort((a,b)=>a.display_priorities.CH-b.display_priorities.CH).slice(0,30).map(p=>({id:p.provider_id,n:p.provider_name,l:p.logo_path}));if($('#overlay').classList.contains('open')&&$('#panel').querySelector('[data-act="subsdone"]'))openSubs()}).catch(()=>{})}
   const list=[...all.values()].sort((a,b)=>b.k-a.k||a.n.localeCompare(b.n));
   openSheet('<div class="toolbar"><h2 class="grow">Meine Streaming-Abos</h2><button class="btn small" data-act="subsdone">Fertig</button></div><div class="sheet">'
-    +'<p class="hint" style="margin-bottom:10px">Wähle deine Abos. Dann zeigt „Heute Abend?“ nur, was du ohne Zusatzkosten schauen kannst. Ohne Auswahl siehst du alle Anbieter.</p>'
+    +'<p class="hint" style="margin-bottom:10px">Wähle deine Abos. Dann zeigt „Heute Abend?“ nur, was du ohne Zusatzkosten schauen kannst: aus deiner Watchlist, Neues und zeitlos Gutes. Ohne Auswahl siehst du alle Anbieter.</p>'
     +(list.length?'<div class="subs">'+list.map(p=>'<label class="sub"><input type="checkbox" data-sub="'+p.id+'"'+(SUBS.has(p.id)?' checked':'')+'>'+logo(p,'slogo')+'<span>'+esc(p.n)+'</span></label>').join('')+'</div>':'<p class="muted">Noch keine Anbieter bekannt. Setz ein paar Filme oder Serien auf deine Watchlist.</p>')
     +'<p class="attr">Streaming-Daten: JustWatch</p></div>');
 }
@@ -3506,7 +3546,7 @@ document.addEventListener('click',async ev=>{
   else if(act==='bell')openBell();
   else if(act==='gopost')goPost(a.dataset.e);
   else if(act==='subs')openSubs();
-  else if(act==='subsdone'){closeSheet();render()}
+  else if(act==='subsdone'){closeSheet();S.abTried=0;loadAbend(true).catch(()=>{});render()}
   else if(act==='bst'){S.bst=!S.bst;render()}
   else if(act==='goaledit')openGoal(+a.dataset.y);
   else if(act==='goalsave')saveGoal(a);
