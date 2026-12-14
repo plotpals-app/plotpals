@@ -135,7 +135,7 @@ input[type=search]{width:100%;background:var(--surface);border:1px solid var(--l
 .mpico .ic{width:100%;height:auto;stroke-width:1.1}
 .mptype{position:absolute;top:10px;left:10px;color:var(--c)}
 .mptype .ic{width:20px;height:20px}
-.mptitle{font-weight:700;font-size:1.02rem;line-height:1.15;letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.mptitle{font-weight:700;font-size:1.02rem;line-height:1.15;letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
 .perf{display:block;position:relative;margin:12px -12px 0;border-top:2px dashed var(--line)}
 .perf::before,.perf::after{content:"";position:absolute;top:-8px;width:14px;height:14px;border-radius:50%;background:var(--bg)}
 .perf::before{left:-7px}.perf::after{right:-7px}
@@ -1628,7 +1628,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.37<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.37.a<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2127,7 +2127,7 @@ function renderKonto(el){
     +(delConfirm?'<form id="delf" class="form"><label for="del-word">Tippe LÖSCHEN zur Bestätigung</label><input id="del-word" autocomplete="off" autocapitalize="characters"><div class="err" id="del-err" role="alert"></div><div class="btnrow"><button class="btn danger" type="submit">Endgültig löschen</button><button class="btn ghost" type="button" data-act="delcancel">Abbrechen</button></div></form>'
       :'<button class="btn danger" data-act="delstart" style="margin-top:6px">Konto löschen …</button>')+'</div>';
   h+='<div class="menu" style="margin-top:18px"><button data-act="logout">Abmelden<span class="go">›</span></button></div>';
-  h+='<details class="diag"><summary>Technik-Info (für Fehlersuche) · Version 5.37</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>';
+  h+='<details class="diag"><summary>Technik-Info (für Fehlersuche) · Version 5.37.a</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>';
   h+='<div class="legallinks"><a href="#rechtliches" data-act="legal" data-k="ds">Datenschutz</a><a href="#rechtliches" data-act="legal" data-k="imp">Impressum</a></div>';
   el.innerHTML=h;
 }
@@ -3144,7 +3144,7 @@ const kinoWork=id=>KINO.now.concat(KINO.soon).find(w=>w.source_id===id);
 
 /* ---------- Entdecken: neue Serien, Games, Bücher ---------- */
 const DISC=(()=>{try{const k=JSON.parse(localStorage.getItem('pp-disc')||'null');if(k&&k.v===3)return k}catch(e){}return{v:3,at:{},serie:{now:[],soon:[]},game:{now:[],soon:[]}}})();
-const DLANE={serie:{h:'Neue Serien',n:'Neu im Streaming',s:'Demnächst',src:'TMDB'},game:{h:'Games',n:'Neu erschienen',s:'Demnächst',src:'RAWG'}};
+const DLANE={serie:{h:'Neue Serien',n:'Neu im Streaming',s:'Demnächst',src:'TMDB'},game:{h:'Games',n:'Neu',s:'Demnächst',z:'Zeitlos',src:'RAWG'}};
 const dAdd=n=>{const d=new Date();d.setDate(d.getDate()+n);return dloc(d)};
 async function loadDisc(t,force){
   const k='dBusy'+t;if(S[k])return;S.dTried=S.dTried||{};S.dTried[t]=1;let changed=false;if(!force&&Date.now()-(DISC.at[t]||0)<12*36e5&&dloc(new Date(DISC.at[t]||0))===dloc()&&(DISC[t].now.length||DISC[t].soon.length))return;
@@ -3163,26 +3163,30 @@ async function loadDisc(t,force){
       now=now.filter(w=>(w.pv||[]).length&&!w.pv[0].net);
     }
     if(t==='game'&&CFG.rawg){
-      const q=async(from,to)=>{const r=await fetchT('https://api.rawg.io/api/games?page_size=30&ordering=-added&dates='+from+','+to+'&key='+encodeURIComponent(CFG.rawg),{},10000);if(!r.ok)return[];return (await r.json()).results||[]};
+      const q=async(from,to,pg)=>{const r=await fetchT('https://api.rawg.io/api/games?page_size=40&page='+(pg||1)+'&ordering=-added&dates='+from+','+to+'&key='+encodeURIComponent(CFG.rawg),{},10000);if(!r.ok)return[];return (await r.json()).results||[]};
       const W=x=>({type:'game',source:'rawg',source_id:String(x.id),title:String(x.name||'').slice(0,300),year:+(String(x.released||'').slice(0,4))||null,creator:'',cover_url:safeImg(x.background_image||''),d:String(x.released||'').slice(0,10)});
-      const [a,b]=await Promise.all([q(dAdd(-60),today),q(dAdd(1),dAdd(240))]);
-      now=a.filter(x=>x.background_image&&(x.added||0)>=5).map(W);soon=b.filter(x=>x.background_image&&(x.added||0)>=5).map(W);
+      let h=0;for(const c of today)h=(h*31+c.charCodeAt(0))>>>0;
+      const z=async()=>{try{const r=await fetchT('https://api.rawg.io/api/games?page_size=40&page='+(1+h%5)+'&ordering=-added&metacritic=84,100&dates=2005-01-01,'+dAdd(-730)+'&key='+encodeURIComponent(CFG.rawg),{},10000);if(!r.ok)return[];return (await r.json()).results||[]}catch(e){return[]}};
+      const [a,a2,b,c]=await Promise.all([q(dAdd(-120),today),q(dAdd(-120),today,2),q(dAdd(1),dAdd(240)),z()]);
+      const ok=x=>x.background_image&&(x.added||0)>=2,uniq=l=>{const m=new Set();return l.filter(x=>!m.has(x.id)&&m.add(x.id))};
+      now=uniq(a.concat(a2)).filter(ok).map(W);soon=b.filter(x=>x.background_image&&(x.added||0)>=3).map(W);
+      DISC.game.alt=c.filter(x=>x.background_image).map(W).slice(0,40);
     }
     if(now.length||soon.length){
-      DISC[t].now=now.sort((a,b)=>b.d.localeCompare(a.d)).slice(0,t==='serie'?40:24);DISC[t].soon=soon.sort((a,b)=>a.d.localeCompare(b.d)).slice(0,24);
+      DISC[t].now=now.sort((a,b)=>b.d.localeCompare(a.d)).slice(0,40);DISC[t].soon=soon.sort((a,b)=>a.d.localeCompare(b.d)).slice(0,24);
       DISC.at[t]=Date.now();changed=true;try{localStorage.setItem('pp-disc',JSON.stringify(DISC))}catch(e){}
     }
   }catch(e){}finally{S[k]=false}
   if(changed)quietRender();
 }
 const discMine=w=>S.mine.find(e=>{const x=S.works.get(e.work_id);return x&&x.type===w.type&&x.source===w.source&&x.source_id===w.source_id});
-const discWork=(t,id)=>DISC[t]?DISC[t].now.concat(DISC[t].soon).find(w=>w.source_id===id):null;
+const discWork=(t,id)=>DISC[t]?DISC[t].now.concat(DISC[t].soon,DISC[t].alt||[]).find(w=>w.source_id===id):null;
 function discHTML(t){
   const D=DISC[t],L=DLANE[t];if(!D||(!D.now.length&&!D.soon.length))return'';
-  S.dt=S.dt||{};const tab=S.dt[t]||(D.now.length?'now':'soon'),wk=dAdd(-7),list=tab==='now'?(t==='serie'?D.now.filter(w=>w.d>=wk).concat(dayShuffle(D.now.filter(w=>w.d<wk),'serie')).slice(0,20):D.now):D.soon;
-  return '<section class="lane fy disc disc-'+t+'"><div class="lhead"><h2 class="rh">'+L.h+'</h2><span class="gyears"><button type="button" data-act="disctab" data-t="'+t+'" data-k="now" aria-pressed="'+(tab==='now')+'">'+L.n+'</button><button type="button" data-act="disctab" data-t="'+t+'" data-k="soon" aria-pressed="'+(tab==='soon')+'">'+L.s+'</button></span></div>'
+  S.dt=S.dt||{};const tab=S.dt[t]||(D.now.length?'now':'soon'),wk=dAdd(-7),list=tab==='alt'?dayShuffle(D.alt||[],'z'+t).slice(0,20):tab==='now'?D.now.filter(w=>w.d>=wk).concat(dayShuffle(D.now.filter(w=>w.d<wk),t)).slice(0,20):D.soon;
+  return '<section class="lane fy disc disc-'+t+'"><div class="lhead"><h2 class="rh">'+L.h+'</h2><span class="gyears"><button type="button" data-act="disctab" data-t="'+t+'" data-k="now" aria-pressed="'+(tab==='now')+'">'+L.n+'</button><button type="button" data-act="disctab" data-t="'+t+'" data-k="soon" aria-pressed="'+(tab==='soon')+'">'+L.s+'</button>'+(L.z&&(D.alt||[]).length?'<button type="button" data-act="disctab" data-t="'+t+'" data-k="alt" aria-pressed="'+(tab==='alt')+'">'+L.z+'</button>':'')+'</span></div>'
     +(list.length?'<div class="hs">'+list.map(w=>{const e=discMine(w),wl=e&&e.status==='watchlist',done=e&&e.status!=='watchlist';
-      const lbl=tab==='now'?(w.d===dloc()?'Neu · ab heute':'Seit '+fmtDay(w.d)):'Ab '+new Date(w.d+'T12:00').toLocaleDateString('de-CH',{day:'numeric',month:'short',year:w.d.slice(0,4)===dloc().slice(0,4)?undefined:'numeric'});
+      const lbl=tab==='alt'?'Erschienen '+(w.year||''):tab==='now'?(w.d===dloc()?'Neu · ab heute':'Seit '+fmtDay(w.d)):'Ab '+new Date(w.d+'T12:00').toLocaleDateString('de-CH',{day:'numeric',month:'short',year:w.d.slice(0,4)===dloc().slice(0,4)?undefined:'numeric'});
       const pv=w.pv||[];
       // Wie bei „Heute Abend?“: Logos oben rechts aufs Cover, Anbieter unter dem Datum; das + rückt nach links
       return '<div class="pcard fyc"><button class="kbtn" data-act="discopen" data-t="'+t+'" data-k="'+esc(w.source_id)+'">'+mposter(w,e?'<span class="mptag'+(wl?' new':'')+'">'+stLabel(t,e.status)+'</span>':(pv.length?' ':''))+'</button>'
