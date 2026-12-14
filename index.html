@@ -401,6 +401,9 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .ulist li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .ulist .main{flex:1;min-width:0}
 .btnrow{display:flex;gap:6px;flex-wrap:wrap}
+.cthread{display:flex;flex-direction:column;gap:8px}.creplies{display:flex;flex-direction:column;gap:8px;margin-left:34px;padding-left:10px;border-left:2px solid var(--line)}.pcm.csub .cb{padding:6px 10px}
+.cform{position:relative;flex-wrap:wrap}.rchip{flex-basis:100%;display:flex;align-items:center;justify-content:space-between;font-size:.82rem;color:var(--muted);padding:0 4px}.rchip button{background:none;border:0;color:var(--muted);font-size:1rem;min-width:44px;min-height:36px;cursor:pointer}
+.mbox{position:absolute;left:10px;right:10px;bottom:100%;margin-bottom:4px;background:var(--surface2,#1b2537);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.4);overflow:hidden;z-index:30}.mopt{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:8px 12px;color:inherit;text-align:left;cursor:pointer;min-height:48px}.mopt:last-child{border-bottom:0}.mopt small{display:block;color:var(--muted)}
 .crep{background:none;border:0;color:var(--muted);font:inherit;font-size:.78rem;font-weight:600;padding:6px 0 0;min-height:32px;cursor:pointer}.ment{color:var(--accent);font-weight:600}
 .pcm .del{background:none;border:0;color:var(--muted);font-size:.75rem;padding:4px 0 4px 8px;cursor:pointer}
 .loading{color:var(--muted);text-align:center;padding:30px 0}
@@ -855,7 +858,29 @@ const myId=()=>S.session&&S.session.user.id;
 const isBanned=()=>S.me&&S.me.banned_until&&new Date(S.me.banned_until)>new Date();
 const isAdmin=()=>S.me&&S.me.role==='admin';
 const handle=id=>{const p=S.profiles.get(id);return((p&&(p.username||p.display_name))||'').replace(/\s+/g,'')};
-const cmBody=b=>esc(b).replace(/^@([\p{L}\p{N}_.\-]+)/u,'<span class="ment">@$1</span>');
+const cmBody=b=>esc(b).replace(/(^|[^a-z0-9_.])@([a-z0-9_]+(?:\.[a-z0-9_]+)*)/gi,'$1<span class="ment">@$2</span>');
+function cmOne(c,e,mine,ea,sub){const own=c.user_id===myId();
+  return '<div class="pcm'+(own?' own':'')+(sub?' csub':'')+'">'+av(c.user_id,true)+'<div class="cb"><div class="ch"><b>'+(own?'Du':esc(nm(c.user_id)))+'</b><span class="meta">'+(c.created_at?ago(c.created_at):'')+'</span>'
+    +((own||mine)?'<button class="del" data-act="cdel" data-c="'+esc(c.id)+'" aria-label="Kommentar löschen">Löschen</button>':'<button class="del" data-act="report" data-kind="comment" data-c="'+esc(c.id)+'" aria-label="Kommentar melden">Melden</button>')
+    +'</div><p>'+cmBody(c.body)+'</p>'+(own?'':'<button class="crep" data-act="creply" '+ea+' data-c="'+esc(c.parent_id||c.id)+'" data-u="'+esc(c.user_id)+'">Antworten</button>')+'</div></div>'}
+function cmThreads(e,cms,mine,ea){
+  const ids=new Set(cms.map(c=>c.id)),top=cms.filter(c=>!c.parent_id||!ids.has(c.parent_id)),kids=new Map();
+  cms.forEach(c=>{if(c.parent_id&&ids.has(c.parent_id)){if(!kids.has(c.parent_id))kids.set(c.parent_id,[]);kids.get(c.parent_id).push(c)}});
+  const open=S.cOpen&&S.cOpen.has(e.id),many=top.length>3&&!open,shown=many?top.slice(-3):top;
+  return (many?'<button class="cmore" data-act="cmore" '+ea+'>Alle '+cms.length+' Kommentare anzeigen</button>':'')
+    +shown.map(c=>{const k=kids.get(c.id)||[],hide=k.length>2&&!(S.rOpen&&S.rOpen.has(c.id)),ks=hide?k.slice(-1):k;
+      return '<div class="cthread">'+cmOne(c,e,mine,ea,false)+(k.length?'<div class="creplies">'+(hide?'<button class="cmore" data-act="rmore" data-c="'+esc(c.id)+'">'+(k.length-1)+' weitere Antworten</button>':'')+ks.map(x=>cmOne(x,e,mine,ea,true)).join('')+'</div>':'')+'</div>'}).join('')}
+function mentionPool(eid){const e=(S.feed||[]).concat(S.mine||[]).find(x=>x.id===eid),ids=new Set(S.friends||[]);if(e)ids.add(e.user_id);(S.comments.get(eid)||[]).forEach(c=>ids.add(c.user_id));ids.delete(myId());
+  return [...ids].filter(id=>!isBlocked(id)).map(id=>({id,h:handle(id),n:nm(id)})).filter(x=>x.h)}
+function paintMention(i){const f=i.closest('.cform');let box=f.querySelector('.mbox');const pre=i.value.slice(0,i.selectionStart||i.value.length),m=pre.match(/(^|\s)@([a-z0-9_.]*)$/i);
+  if(!m){if(box)box.remove();return}
+  const t=m[2].toLowerCase(),hits=mentionPool(f.dataset.e).filter(x=>x.h.toLowerCase().startsWith(t)||x.n.toLowerCase().includes(t)).slice(0,5);
+  if(!hits.length){if(box)box.remove();return}
+  if(!box){box=document.createElement('div');box.className='mbox';box.setAttribute('role','listbox');f.prepend(box)}
+  box.innerHTML=hits.map(x=>'<button type="button" class="mopt" data-act="mpick" data-h="'+esc(x.h)+'">'+av(x.id,true)+'<span><b>'+esc(x.n)+'</b><small>@'+esc(x.h)+'</small></span></button>').join('')}
+function setReplyChip(f){const r=S.replyTo;let c=f.querySelector('.rchip');if(!r||r.e!==f.dataset.e){if(c)c.remove();return}
+  if(!c){c=document.createElement('div');c.className='rchip';f.prepend(c)}
+  c.innerHTML='<span>Antwort an <b>'+esc(nm(r.u))+'</b></span><button type="button" data-act="rcancel" aria-label="Antwort abbrechen">✕</button>'}
 const nm=id=>{if(id===myId())return'Du';const p=S.profiles.get(id);return p?(p.display_name||p.username||'Unbekannt'):'…'};
 const AVC=['#3d5a80','#6a4c93','#2a7f62','#9c4f2e','#356a8a','#7a4069','#4a6b2e','#8a5a1e'];
 function avc(id){let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return AVC[h%AVC.length]}
@@ -1166,11 +1191,7 @@ function postHTML(e){
     +'</div>'
     +(S.rpick===e.id?reactPicker(e.id):'')
     +'<div class="pcms">'+reactSummary(e.id)
-    +(cms.length>3&&!(S.cOpen&&S.cOpen.has(e.id))?'<button class="cmore" data-act="cmore" '+ea+'>Alle '+cms.length+' Kommentare anzeigen</button>':'')
-    +(cms.length>3&&!(S.cOpen&&S.cOpen.has(e.id))?cms.slice(-3):cms).map(c=>{const own=c.user_id===myId();
-      return '<div class="pcm'+(own?' own':'')+'">'+av(c.user_id,true)+'<div class="cb"><div class="ch"><b>'+(own?'Du':esc(nm(c.user_id)))+'</b><span class="meta">'+(c.created_at?ago(c.created_at):'')+'</span>'
-        +((own||mine)?'<button class="del" data-act="cdel" data-c="'+esc(c.id)+'" aria-label="Kommentar löschen">Löschen</button>':'<button class="del" data-act="report" data-kind="comment" data-c="'+esc(c.id)+'" aria-label="Kommentar melden">Melden</button>')
-        +'</div><p>'+cmBody(c.body)+'</p>'+(own?'':'<button class="crep" data-act="creply" '+ea+' data-u="'+esc(c.user_id)+'">Antworten</button>')+'</div></div>'}).join('')+'</div>'
+    +cmThreads(e,cms,mine,ea)+'</div>'
     +'<form class="cform" '+ea+'><input data-ci="'+esc(e.id)+'" maxlength="2000" placeholder="Kommentieren …" aria-label="Kommentar schreiben" autocomplete="off"><button type="submit">Senden</button></form></article>';
 }
 function recsHTML(){
@@ -1603,7 +1624,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.34.c<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.35<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2102,7 +2123,7 @@ function renderKonto(el){
     +(delConfirm?'<form id="delf" class="form"><label for="del-word">Tippe LÖSCHEN zur Bestätigung</label><input id="del-word" autocomplete="off" autocapitalize="characters"><div class="err" id="del-err" role="alert"></div><div class="btnrow"><button class="btn danger" type="submit">Endgültig löschen</button><button class="btn ghost" type="button" data-act="delcancel">Abbrechen</button></div></form>'
       :'<button class="btn danger" data-act="delstart" style="margin-top:6px">Konto löschen …</button>')+'</div>';
   h+='<div class="menu" style="margin-top:18px"><button data-act="logout">Abmelden<span class="go">›</span></button></div>';
-  h+='<details class="diag"><summary>Technik-Info (für Fehlersuche) · Version 5.34.c</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>';
+  h+='<details class="diag"><summary>Technik-Info (für Fehlersuche) · Version 5.35</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>';
   h+='<div class="legallinks"><a href="#rechtliches" data-act="legal" data-k="ds">Datenschutz</a><a href="#rechtliches" data-act="legal" data-k="imp">Impressum</a></div>';
   el.innerHTML=h;
 }
@@ -2679,7 +2700,7 @@ function seenAt(){let l=0;try{l=+localStorage.getItem('pp-nseen-'+myId())||0}cat
 function notifItems(){
   const it=[];
   (S.act||[]).forEach(a=>{const w=S.works.get(a.work_id);if(!w||isBlocked(a.actor))return;
-    const txt=a.kind==='like'?'reagiert mit '+(a.emoji||'👍')+' auf deinen Eintrag zu „'+w.title+'“':a.kind==='comment'?'kommentiert deinen Eintrag zu „'+w.title+'“':'hat auch bei „'+w.title+'“ kommentiert';
+    const txt=a.kind==='like'?'reagiert mit '+(a.emoji||'👍')+' auf deinen Eintrag zu „'+w.title+'“':a.kind==='comment'?'kommentiert deinen Eintrag zu „'+w.title+'“':a.kind==='answer'?'hat auf deinen Kommentar zu „'+w.title+'“ geantwortet':a.kind==='mention'?'hat dich bei „'+w.title+'“ erwähnt':'hat auch bei „'+w.title+'“ kommentiert';
     it.push({t:new Date(a.created_at).getTime(),who:a.actor,txt,sub:a.body||'',act:'data-act="gopost" data-e="'+esc(a.entry_id)+'"',w})});
   (S.recs||[]).forEach(r=>{const w=S.works.get(r.work_id);if(w)it.push({t:new Date(r.created_at).getTime(),who:r.from_user,txt:'empfiehlt dir „'+w.title+'“',sub:r.note||'',act:'data-act="go" data-h="freunde"',w})});
   (S.incoming||[]).forEach(id=>it.push({t:Date.now(),pin:true,who:id,txt:'möchte mit dir befreundet sein',act:'data-act="go" data-h="freunde"'}));
@@ -3430,6 +3451,7 @@ document.addEventListener('click',async ev=>{
       const d=await sb.rpc('blocked_pair',{a:myId(),b:myId()});L.push('Blockieren (Funktion): '+(d.error?'FEHLER '+d.error.message:'ok'));
       const m=await sb.from('profiles').select('media').eq('id',myId()).maybeSingle();L.push('Medien-Auswahl: '+(m.error?'FEHLER '+m.error.message:'ok ('+JSON.stringify(m.data&&m.data.media)+')'));
       const pv=await sb.from('profiles').select('is_private').eq('id',myId()).maybeSingle(),fh=await sb.from('entries').select('feed_hidden').eq('user_id',myId()).limit(1);L.push('Privatsphäre (19): '+(pv.error||fh.error?'FEHLER '+((pv.error||fh.error).message):'ok'));
+      const rp=await sb.from('comments').select('parent_id').limit(1);L.push('Antworten (20): '+(rp.error?'FEHLER '+rp.error.message:'ok'));
       L.push('News: '+S.feed.length+' · oben: '+S.feed.slice(0,3).map(e=>(S.works.get(e.work_id)||{}).title).join(' / '));
       L.push('Flags: noRwCol='+!!S.noRwCol+' noImportCol='+!!S.noImportCol);
     }catch(x){L.push('Fehler: '+x.message)}out.textContent=L.join('\n')}
@@ -3501,7 +3523,10 @@ document.addEventListener('click',async ev=>{
   else if(act==='lvopen'){const w=S.works.get(+a.dataset.w),e=S.mine.find(x=>x.work_id===+a.dataset.w);if(w)openEntry(w,e||undefined)}
   else if(act==='listpick')openListPick();
   else if(act==='lptog'){a.disabled=true;try{const l=(S.lists||[]).find(x=>x.id===a.dataset.l),on=await listToggle(a.dataset.l,draft.work.id);paintListPick();toast(on?'Zu „'+l.title+'“ hinzugefügt.':'Aus „'+l.title+'“ entfernt.')}catch(e){a.disabled=false;fail(e)}}
-  else if(act==='creply'){const i=document.querySelector('[data-ci="'+CSS.escape(a.dataset.e)+'"]'),h=handle(a.dataset.u);if(i){const rest=i.value.replace(/^@\S+\s*/,'');i.value=(h?'@'+h+' ':'')+rest;i.focus();const n=i.value.length;try{i.setSelectionRange(n,n)}catch(_){}i.scrollIntoView({block:'center',behavior:'smooth'})}}
+  else if(act==='creply'){const i=document.querySelector('[data-ci="'+CSS.escape(a.dataset.e)+'"]'),h=handle(a.dataset.u);if(i){S.replyTo={e:a.dataset.e,c:a.dataset.c,u:a.dataset.u};setReplyChip(i.closest('.cform'));const rest=i.value.replace(/^@\S+\s*/,'');i.value=(h?'@'+h+' ':'')+rest;i.focus();const n=i.value.length;try{i.setSelectionRange(n,n)}catch(_){}i.scrollIntoView({block:'center',behavior:'smooth'})}}
+  else if(act==='rcancel'){const f=a.closest('.cform');S.replyTo=null;if(f){setReplyChip(f);const i=f.querySelector('input');i.value=i.value.replace(/^@\S+\s*/,'');i.focus()}}
+  else if(act==='rmore'){(S.rOpen=S.rOpen||new Set()).add(a.dataset.c);render()}
+  else if(act==='mpick'){const f=a.closest('.cform'),i=f.querySelector('input'),pos=i.selectionStart||i.value.length,pre=i.value.slice(0,pos).replace(/@([a-z0-9_.]*)$/i,'@'+a.dataset.h+' ');i.value=pre+i.value.slice(pos);const b=f.querySelector('.mbox');if(b)b.remove();i.focus();try{i.setSelectionRange(pre.length,pre.length)}catch(_){}}
   else if(act==='cfocus'){const i=document.querySelector('[data-ci="'+CSS.escape(a.dataset.e)+'"]');if(i)i.focus()}
   else if(act==='cdel'){try{await q(sb.from('comments').delete().eq('id',a.dataset.c));await loadSocial(S.feed);render()}catch(e){fail(e)}}
   else if(act==='report')openReport(a.dataset.kind,a.dataset.kind==='comment'?a.dataset.c:a.dataset.kind==='profile'?a.dataset.u:a.dataset.e);
@@ -3544,13 +3569,15 @@ document.addEventListener('submit',async ev=>{
     const i=f.querySelector('input'),body=i.value.trim(),eid=f.dataset.e;if(!body)return;
     if(isBanned())return toast('Dein Konto ist gesperrt.');
     i.disabled=true;
-    try{await q(sb.from('comments').insert({entry_id:eid,body:body.slice(0,2000)}));i.value='';await loadSocial(S.feed);render()}catch(e){fail(e)}finally{i.disabled=false}
+    const row={entry_id:eid,body:body.slice(0,2000)},rp=S.replyTo&&S.replyTo.e===eid?S.replyTo.c:null;if(rp&&!S.noParent)row.parent_id=rp;
+    try{let r=await sb.from('comments').insert(row);if(r.error&&row.parent_id&&/parent_id/.test(r.error.message||'')){S.noParent=true;delete row.parent_id;r=await sb.from('comments').insert(row)}if(r.error)throw r.error;i.value='';S.replyTo=null;await loadSocial(S.feed);render()}catch(e){fail(e)}finally{i.disabled=false}
   }
   else if(f.id==='qform'){try{await q(sb.from('quotes').insert({body:$('#qq').value.trim(),source:$('#qs').value.trim()}));ADM.quotes=null;toast('Zitat hinzugefügt.');render()}catch(e){fail(e)}}
   else if(f.id==='nform'){try{const body=$('#nt').value.trim();if(!body)return;await q(sb.from('notices').update({active:false}).eq('active',true));await q(sb.from('notices').insert({body}));ADM.notices=null;await loadNotice();toast('Hinweis veröffentlicht.');render()}catch(e){fail(e)}}
 });
 document.addEventListener('input',ev=>{
   if(ev.target.id==='f-review'){const r=$('#spoilrow');if(r)r.hidden=!ev.target.value.trim()}
+  if(ev.target.dataset&&ev.target.dataset.ci){paintMention(ev.target);return}
   if(ev.target.id==='laq'){S.laq=ev.target.value;paintListAdd();return}
   if(ev.target.id==='q'){S.q=ev.target.value;paintRows()}
   else if(ev.target.id==='bsort'){S.bs=ev.target.value;try{localStorage.setItem('pp-sort',S.bs)}catch(e){}paintRows()}
