@@ -1250,6 +1250,18 @@ const rw=e=>Array.isArray(e.rewatches)?e.rewatches.filter(Boolean).map(String).s
 const firstSeen=e=>e.finished_on||(e.imported?'':String(e.created_at||'').slice(0,10));
 const lastSeen=e=>{const r=rw(e).pop()||'',f=firstSeen(e);return r>f?r:f};
 const seenYears=e=>{const y=seenYear(e);return (y?[y]:[]).concat(rw(e).map(d=>d.slice(0,4)))};
+// Staffeln, die im Jahr Y fertig wurden: alle Folgen abgehakt (Datum der letzten Folge),
+// sonst bei «Gesehen» alle übrigen Staffeln zum Enddatum; «Nochmal gesehen» zählt alle Staffeln.
+// Fehlende Staffel-Angaben (ältere oder importierte Serien) einmalig von TMDB holen und lokal merken
+function fillSeasons(){if(S.seasTried||!CFG.tmdb)return;S.seasTried=1;let C={};try{C=JSON.parse(localStorage.getItem('pp-seas')||'{}')}catch(_){}
+  const miss=[];S.mine.forEach(e=>{const w=S.works.get(e.work_id);if(!w||w.type!=='serie'||(w.seasons&&w.seasons.length)||w.source!=='tmdb')return;if(C[w.source_id])w.seasons=C[w.source_id];else miss.push(w)});
+  if(!miss.length)return;pool(miss.slice(0,400),3,async w=>{const x=await detailTMDB(Object.assign({},w));if(x.seasons&&x.seasons.length){w.seasons=x.seasons;C[w.source_id]=x.seasons}}).then(()=>{try{localStorage.setItem('pp-seas',JSON.stringify(C))}catch(_){}quietRender()}).catch(()=>{})}
+function seasonsIn(e,Y){if(e.status==='watchlist')return 0;setTimeout(fillSeasons,0);
+  const w=S.works.get(e.work_id)||{},se=w.seasons||[],eps=EP.get(e.id)||[],today=dloc(),by=new Map();let n=0,full=0;
+  eps.forEach(x=>{if(!by.has(x.season))by.set(x.season,[]);by.get(x.season).push(x)});
+  se.forEach((cnt,i)=>{const l=by.get(i+1)||[];if(cnt&&l.length>=cnt){full++;const d=l.map(x=>String(x.watched_on||today)).sort().pop();if(d.slice(0,4)===Y)n++}});
+  if(e.status==='done'&&seenYear(e)===Y)n+=Math.max(0,(se.length||1)-full);
+  return n+rw(e).filter(d=>d.slice(0,4)===Y).length*(se.length||1)}
 const timesIn=(e,Y,doneOnly)=>e.status==='watchlist'?0:((!doneOnly||e.status==='done')&&seenYear(e)===Y?1:0)+rw(e).filter(d=>d.slice(0,4)===Y).length;
 const AGAIN={film:'gesehen',serie:'gesehen',buch:'gelesen',game:'gespielt'};
 function bibTabs(t){
@@ -1627,7 +1639,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.37.e<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.38<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2126,7 +2138,7 @@ function renderKonto(el){
     +(delConfirm?'<form id="delf" class="form"><label for="del-word">Tippe LÖSCHEN zur Bestätigung</label><input id="del-word" autocomplete="off" autocapitalize="characters"><div class="err" id="del-err" role="alert"></div><div class="btnrow"><button class="btn danger" type="submit">Endgültig löschen</button><button class="btn ghost" type="button" data-act="delcancel">Abbrechen</button></div></form>'
       :'<button class="btn danger" data-act="delstart" style="margin-top:6px">Konto löschen …</button>')+'</div>';
   h+='<div class="menu" style="margin-top:18px"><button data-act="logout">Abmelden<span class="go">›</span></button></div>';
-  h+='<details class="diag"><summary>Technik-Info (für Fehlersuche) · Version 5.37.e</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>';
+  h+='<details class="diag"><summary>Technik-Info (für Fehlersuche) · Version 5.38</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>';
   h+='<div class="legallinks"><a href="#rechtliches" data-act="legal" data-k="ds">Datenschutz</a><a href="#rechtliches" data-act="legal" data-k="imp">Impressum</a></div>';
   el.innerHTML=h;
 }
@@ -2382,7 +2394,7 @@ function renderReview(el){
     else if(e.status==='done'&&seenYear(e)===Y)k=(w.seasons||[]).reduce((a,b)=>a+b,0)||1;
     k+=rw(e).filter(d=>d.slice(0,4)===Y).length*((w.seasons||[]).reduce((a,b)=>a+b,0)||1);
     eps+=k;if(w.runtime)epMin+=k*w.runtime;else if(k)epNoRt++});
-  const films=of('film'),books=of('buch'),games=of('game'),series=of('serie');
+  const films=of('film'),books=of('buch'),games=of('game'),series=of('serie'),sS=logged.filter(e=>W(e).type==='serie').reduce((a,e)=>a+seasonsIn(e,Y),0);
   const fMin=films.reduce((a,e)=>a+(W(e).runtime||0)*vc(e),0),fNo=films.filter(e=>!W(e).runtime).length;
   const pages=books.reduce((a,e)=>a+(W(e).pages||0)*vc(e),0),bNo=books.filter(e=>!W(e).pages).length;
   const gOwn=games.filter(e=>e.playtime_min),gMin=games.reduce((a,e)=>a+(e.playtime_min||W(e).runtime||0),0),gEst=games.filter(e=>!e.playtime_min&&W(e).runtime).length;
@@ -2398,7 +2410,7 @@ function renderReview(el){
     +'<div class="rvbig">'
     +'<div class="rvc wide" style="--c:var(--accent)"><b>'+num(watch)+' Min.</b><span>geschaut, also rund '+hrs(watch)+' Stunden'+(watch>=1440?' oder '+(watch/1440).toLocaleString('de-CH',{maximumFractionDigits:1})+' Tage':'')+'</span></div>'
     +card('film',num(sum(films,vc)),'Filme',films.length?num(fMin)+' Min.'+(fNo?' · '+fNo+' ohne Laufzeit':''):'')
-    +card('serie',num(eps),'Folgen',(series.length?series.length+' Serien · ':'')+(eps?num(epMin)+' Min.':'')+(epNoRt?' · '+epNoRt+' ohne Laufzeit':''))
+    +card('serie',num(eps),'Folgen',(series.length||sS?(sS?num(sS)+' Staffeln · ':'')+series.length+' Serien · ':'')+(eps?num(epMin)+' Min.':'')+(epNoRt?' · '+epNoRt+' ohne Laufzeit':''))
     +card('buch',num(sum(books,vc)),'Bücher',books.length?num(pages)+' Seiten'+(bNo?' · '+bNo+' ohne Seitenzahl':''):'')
     +card('game',num(sum(games,vc)),'Games',gMin?(gEst?'ca. ':'')+hrs(gMin)+' Std. gespielt'+(gEst?' · '+gEst+' geschätzt (Ø RAWG)':''):'')
     +'</div>';
@@ -2447,10 +2459,11 @@ async function matchGame(it){
 }
 /* ---------- Serien: Staffeln und Episoden ---------- */
 const EP=new Map(); // entry_id -> [{season,episode,rating}]
-async function loadEpisodes(){
+async function loadEpisodes(){try{return await loadEpisodes0()}catch(e){if(!S.noWO&&/watched_on/.test(e&&e.message||'')){S.noWO=true;return loadEpisodes0()}throw e}}
+async function loadEpisodes0(){
   const ids=S.mine.filter(e=>(S.works.get(e.work_id)||{}).type==='serie').map(e=>e.id);EP.clear();
   for(let i=0;i<ids.length;i+=150){
-    const part=ids.slice(i,i+150),rows=await qAll(()=>sb.from('episode_ratings').select('entry_id,season,episode,rating').in('entry_id',part).order('entry_id',{ascending:true}).order('season',{ascending:true}).order('episode',{ascending:true}));
+    const part=ids.slice(i,i+150),rows=await qAll(()=>sb.from('episode_ratings').select(S.noWO?'entry_id,season,episode,rating':'entry_id,season,episode,rating,watched_on').in('entry_id',part).order('entry_id',{ascending:true}).order('season',{ascending:true}).order('episode',{ascending:true}));
     rows.forEach(r=>{if(!EP.has(r.entry_id))EP.set(r.entry_id,[]);EP.get(r.entry_id).push(r)});
   }
 }
@@ -2904,10 +2917,10 @@ function goalRows(y){
   const g=goalsOf(y);if(!g)return null;
   const done=S.mine.filter(e=>timesIn(e,String(y),true)>0),now=new Date(),st=new Date(y,0,1),en=new Date(y+1,0,1),frac=Math.max(0,Math.min(1,(now-st)/(en-st)));
   const Y=String(y),pagesOf=e=>{const w=S.works.get(e.work_id)||{};let n=(+w.pages||0)*timesIn(e,Y,true);if(e.status==='doing'&&String(e.updated_at||'').slice(0,4)===Y)n+=Math.max(0,+e.progress_page||0);return n};
-  return myMedia().filter(t=>+g[t]>0).map(t=>{const pg=t==='buch'&&g.buchUnit==='p',of=S.mine.filter(e=>(S.works.get(e.work_id)||{}).type===t);
-    const n=pg?of.reduce((a,e)=>a+pagesOf(e),0):done.filter(e=>(S.works.get(e.work_id)||{}).type===t).reduce((a,e)=>a+timesIn(e,Y,true),0),goal=+g[t],exp=goal*frac;
+  return myMedia().filter(t=>+g[t]>0).map(t=>{const pg=t==='buch'&&g.buchUnit==='p',ss=t==='serie'&&g.serieUnit==='s',of=S.mine.filter(e=>(S.works.get(e.work_id)||{}).type===t);
+    const n=pg?of.reduce((a,e)=>a+pagesOf(e),0):ss?of.reduce((a,e)=>a+seasonsIn(e,Y),0):done.filter(e=>(S.works.get(e.work_id)||{}).type===t).reduce((a,e)=>a+timesIn(e,Y,true),0),goal=+g[t],exp=goal*frac;
     const miss=pg?of.filter(e=>timesIn(e,Y,true)>0&&!(+(S.works.get(e.work_id)||{}).pages)).length:0;
-    return{t,n,goal,exp,diff:Math.round(n-exp),pg,miss}});
+    return{t,n,goal,exp,diff:Math.round(n-exp),pg,ss,miss}});
 }
 function goalHTML(y,mini,years){
   const rows=goalRows(y);if(!rows)return'';const cy=new Date().getFullYear(),fut=cy<y;
@@ -2916,10 +2929,10 @@ function goalHTML(y,mini,years){
     +'<div class="ggrid">'+rows.map(r=>{const T=TYPES[r.t],p=Math.min(100,Math.round(r.n/r.goal*100)),ep=Math.min(100,r.exp/r.goal*100),fin=r.n>=r.goal;
       const st=fut?'ab 1. Januar':fin?'Geschafft!':r.diff>0?gnum(r.diff)+' voraus':r.diff<0?gnum(-r.diff)+' hinterher':'im Plan';
       const tag=fut||!r.n?'div':'button';
-      return '<'+tag+' class="gcell"'+(tag==='button'?' data-act="bibgo" data-t="'+r.t+'" data-y="'+y+'" data-done="1" aria-label="'+r.n+' von '+r.goal+' '+(r.pg?'Seiten':T.label)+' '+y+' anzeigen"':'')+' style="--c:'+T.color+'">'
+      return '<'+tag+' class="gcell"'+(tag==='button'?' data-act="bibgo" data-t="'+r.t+'" data-y="'+y+'" data-done="1" aria-label="'+r.n+' von '+r.goal+' '+(r.pg?'Seiten':r.ss?'Staffeln':T.label)+' '+y+' anzeigen"':'')+' style="--c:'+T.color+'">'
         +'<span class="gtop">'+icon(r.t)+'<span class="gnum"><b>'+gnum(r.n)+'</b>/'+gnum(r.goal)+'</span></span>'
         +'<span class="gbar"><i style="width:'+p+'%"></i>'+(fut||fin?'':'<s style="left:'+ep.toFixed(1)+'%" aria-hidden="true"></s>')+'</span>'
-        +'<span class="gfoot"><span>'+(r.pg?'Seiten':T.label)+'</span><span class="'+(fin?'gok':r.diff<0&&!fut?'glate':'')+'">'+st+'</span></span></'+tag+'>'}).join('')+'</div></section>';
+        +'<span class="gfoot"><span>'+(r.pg?'Seiten':r.ss?'Staffeln':T.label)+'</span><span class="'+(fin?'gok':r.diff<0&&!fut?'glate':'')+'">'+st+'</span></span></'+tag+'>'}).join('')+'</div></section>';
 }
 function goalCTA(y){const cy=new Date().getFullYear();
   return '<button class="goalcta" data-act="goaledit" data-y="'+y+'"><span class="gct">'+icon('target')+'</span><span class="main"><b>'+(y>cy?'Dein Ziel für '+y:'Setz dir ein Jahresziel')+'</b><small>'+(y>cy?'Bücher, Filme, Serien und Games fürs neue Jahr':'Bücher, Filme, Serien und Games für dieses Jahr')+'</small></span><span class="go">›</span></button>'}
@@ -2931,20 +2944,20 @@ function goalBlock(where){
   return goalHTML(y,false,yrs)+(dec&&!goalsOf(cy+1)?goalCTA(cy+1):'');
 }
 function openGoal(y){
-  const cy=new Date().getFullYear(),yrs=new Date().getMonth()>=10?[cy,cy+1]:[cy],g=goalsOf(y)||{};S.goalY=y;if(S.goalUnit==null||S.goalUnitY!==y){S.goalUnit=g.buchUnit==='p'?'p':'b';S.goalUnitY=y}
+  const cy=new Date().getFullYear(),yrs=new Date().getMonth()>=10?[cy,cy+1]:[cy],g=goalsOf(y)||{};S.goalY=y;if(S.goalUnit==null||S.goalUnitY!==y){S.goalUnit=g.buchUnit==='p'?'p':'b';S.goalUnitS=g.serieUnit==='s'?'s':'n';S.goalUnitY=y}
   openSheet('<div class="toolbar"><h2 class="grow">Jahresziel</h2><button class="btn ghost small" data-act="close">Schließen</button></div><div class="sheet">'
     +(yrs.length>1?'<div class="seg">'+yrs.map(x=>'<button type="button" data-gy="'+x+'" aria-pressed="'+(x===y)+'">'+x+'</button>').join('')+'</div>':'')
     +'<p class="hint" style="margin:2px 0 8px">Was willst du '+y+' schaffen? Was dich nicht interessiert, lässt du auf 0.</p>'
-    +myMedia().map(t=>{const T=TYPES[t],pg=t==='buch'&&S.goalUnit==='p';return '<div class="gstep"><span class="ricon" style="--c:'+T.color+'">'+icon(t)+'</span><span class="main">'+(t==='buch'?'<span class="gunit" role="group" aria-label="Ziel in"><button type="button" data-act="gunit" data-k="b" aria-pressed="'+!pg+'">Bücher</button><button type="button" data-act="gunit" data-k="p" aria-pressed="'+pg+'">Seiten</button></span>':T.label)+'</span><button type="button" class="stp" data-gstep="'+t+'" data-d="-1" aria-label="'+T.label+': weniger">−</button><input id="g-'+t+'" type="text" inputmode="numeric" maxlength="'+(pg?6:4)+'" value="'+(t==='buch'&&(g.buchUnit==='p')!==pg?0:(+g[t]||0))+'" aria-label="Ziel '+(pg?'Seiten':T.label)+'"><button type="button" class="stp" data-gstep="'+t+'" data-d="1" aria-label="'+T.label+': mehr">+</button></div>'}).join('')
-    +(S.goalUnit==='p'&&myMedia().includes('buch')?'<p class="hint" style="margin-top:6px">Gezählt werden die Seiten deiner beendeten Bücher plus die Seite, bei der du gerade bist. Bücher ohne Seitenzahl zählen nicht – du kannst sie im Eintrag ergänzen.</p>':'')+'<div class="err" id="g-err" role="alert"></div><div class="actions"><span>'+(goalsOf(y)?'<button class="btn ghost" data-act="goaldel">Ziel entfernen</button>':'')+'</span><button class="btn" data-act="goalsave">Speichern</button></div></div>');
+    +myMedia().map(t=>{const T=TYPES[t],pg=t==='buch'&&S.goalUnit==='p';return '<div class="gstep"><span class="ricon" style="--c:'+T.color+'">'+icon(t)+'</span><span class="main">'+(t==='buch'?'<span class="gunit" role="group" aria-label="Ziel in"><button type="button" data-act="gunit" data-k="b" aria-pressed="'+!pg+'">Bücher</button><button type="button" data-act="gunit" data-k="p" aria-pressed="'+pg+'">Seiten</button></span>':t==='serie'?'<span class="gunit" role="group" aria-label="Ziel in"><button type="button" data-act="gunit" data-k="n" aria-pressed="'+(S.goalUnitS!=='s')+'">Serien</button><button type="button" data-act="gunit" data-k="s" aria-pressed="'+(S.goalUnitS==='s')+'">Staffeln</button></span>':T.label)+'</span><button type="button" class="stp" data-gstep="'+t+'" data-d="-1" aria-label="'+T.label+': weniger">−</button><input id="g-'+t+'" type="text" inputmode="numeric" maxlength="'+(pg?6:4)+'" value="'+((t==='buch'&&(g.buchUnit==='p')!==pg)||(t==='serie'&&(g.serieUnit==='s')!==(S.goalUnitS==='s'))?0:(+g[t]||0))+'" aria-label="Ziel '+(pg?'Seiten':T.label)+'"><button type="button" class="stp" data-gstep="'+t+'" data-d="1" aria-label="'+T.label+': mehr">+</button></div>'}).join('')
+    +(S.goalUnit==='p'&&myMedia().includes('buch')?'<p class="hint" style="margin-top:6px">Gezählt werden die Seiten deiner beendeten Bücher plus die Seite, bei der du gerade bist. Bücher ohne Seitenzahl zählen nicht – du kannst sie im Eintrag ergänzen.</p>':'')+(S.goalUnitS==='s'&&myMedia().includes('serie')?'<p class="hint" style="margin-top:6px">Eine Staffel zählt, sobald alle Folgen abgehakt sind – im Jahr der letzten Folge. Markierst du eine Serie als „Gesehen“, zählen ihre übrigen Staffeln zum Enddatum.</p>':'')+'<div class="err" id="g-err" role="alert"></div><div class="actions"><span>'+(goalsOf(y)?'<button class="btn ghost" data-act="goaldel">Ziel entfernen</button>':'')+'</span><button class="btn" data-act="goalsave">Speichern</button></div></div>');
 }
 async function saveGoal(btn,clear){
-  const y=S.goalY,g={};if(!clear){ORDER.forEach(t=>{const v=parseInt((($('#g-'+t)||{}).value||'').replace(/\D/g,''),10);if(v>0)g[t]=Math.min(t==='buch'&&S.goalUnit==='p'?999999:9999,v)});if(g.buch&&S.goalUnit==='p')g.buchUnit='p'}
+  const y=S.goalY,g={};if(!clear){ORDER.forEach(t=>{const v=parseInt((($('#g-'+t)||{}).value||'').replace(/\D/g,''),10);if(v>0)g[t]=Math.min(t==='buch'&&S.goalUnit==='p'?999999:9999,v)});if(g.buch&&S.goalUnit==='p')g.buchUnit='p';if(g.serie&&S.goalUnitS==='s')g.serieUnit='s'}
   const all=Object.assign({},(S.me&&S.me.goals)||{});if(Object.keys(g).length)all[y]=g;else delete all[y];
   Object.keys(all).filter(k=>+k<new Date().getFullYear()-4).forEach(k=>delete all[k]);
   btn.disabled=true;const {error}=await sb.from('profiles').update({goals:all}).eq('id',myId());
   if(error){btn.disabled=false;$('#g-err').textContent=/goals/.test(error.message||'')?'Die Datenbank kennt Jahresziele noch nicht. Bitte zuerst 13_social.sql in Supabase ausführen.':errText(error);return}
-  S.me.goals=all;S.goalUnit=null;closeSheet();setTimeout(checkGoals,500);toast(Object.keys(g).length?'Ziel gespeichert. Viel Erfolg!':'Ziel entfernt.');render();
+  S.me.goals=all;S.goalUnit=null;S.goalUnitS=null;closeSheet();setTimeout(checkGoals,500);toast(Object.keys(g).length?'Ziel gespeichert. Viel Erfolg!':'Ziel entfernt.');render();
 }
 
 /* ---------- Eigene Listen ---------- */
@@ -3513,7 +3526,7 @@ document.addEventListener('click',async ev=>{
   else if(act==='edclear'){draft.edition=null;paintEntry()}
   else if(act==='rwadd'){readDraft();S.rwOpen=true;draft.rewatches=[...draft.rewatches,dloc()];paintEntryKeep();const l=[...document.querySelectorAll('[data-rwi]')].pop();if(l)l.scrollIntoView({block:'center'})}
   else if(act==='rwdel'){readDraft();draft.rewatches.splice(+a.dataset.i,1);paintEntryKeep()}
-  else if(act==='gunit'){const k=a.dataset.k;if(S.goalUnit!==k){const i=$('#g-buch');const v=parseInt(((i||{}).value||'').replace(/\D/g,''),10)||0;S.goalUnit=k;openGoal(S.goalY);const j=$('#g-buch');if(j)j.value=v?(k==='p'?v*300:Math.max(1,Math.round(v/300))):0}}
+  else if(act==='gunit'){const k=a.dataset.k,ser=k==='n'||k==='s';if(ser?S.goalUnitS!==k:S.goalUnit!==k){const keep={};ORDER.forEach(t=>{const x=$('#g-'+t);if(x)keep[t]=parseInt((x.value||'').replace(/\D/g,''),10)||0});if(ser)S.goalUnitS=k;else{S.goalUnit=k;const v=keep.buch||0;keep.buch=v?(k==='p'?v*300:Math.max(1,Math.round(v/300))):0}openGoal(S.goalY);ORDER.forEach(t=>{const x=$('#g-'+t);if(x&&t in keep)x.value=keep[t]})}}
   else if(act==='celeok'){const c=$('#cele');if(c)c.remove()}
   else if(act==='remsnooze'){try{localStorage.setItem('pp-remsnooze-'+myId(),String(Date.now()+(yearEnd()?864e5:3*864e5)))}catch(e){}render()}
   else if(act==='rmopen'){const e=S.mine.find(x=>x.id===a.dataset.e);if(e)openEntry(S.works.get(e.work_id),e)}
