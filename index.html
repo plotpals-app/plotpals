@@ -1275,7 +1275,7 @@ function renderBib(el){
     +(nd?'<div class="banner dupbar"><span>'+nd+(nd===1?' Titel ist':' Titel sind')+' doppelt in deinem Logbuch.</span><button class="btn small" data-act="mergedupes"'+(IMP.running?' disabled':'')+'>'+(IMP.running?'Läuft …':'Zusammenführen')+'</button></div>':'')
     +(S.bw==='watchlist'&&['all','film','serie'].includes(S.bt)&&Object.keys(TMC).length?'<div class="chips yrchips"><button class="chipb" data-act="bst" aria-pressed="'+(!!S.bst)+'">'+icon('play')+'<span>'+(S.bst?'Jetzt streambar ✕':'Jetzt streambar')+'</span></button></div>':'')+(S.bw!=='watchlist'&&(S.bdone||S.br||S.brv)?'<div class="chips yrchips">'+(S.bdone?'<button class="chipb" data-act="bdx" aria-pressed="true">Nur beendete ✕</button>':'')+(S.br?'<button class="chipb" data-act="brx" aria-pressed="true">'+S.br.toLocaleString('de-CH')+' ★ ✕</button>':'')+(S.brv?'<button class="chipb" data-act="brvx" aria-pressed="true">Mit Review ✕</button>':'')+'</div>':'')
     +'<input type="search" id="q" placeholder="In deiner Bibliothek suchen" value="'+esc(S.q)+'" aria-label="In deiner Bibliothek suchen">'
-    +'<div class="sortbar"><span class="meta" id="cnt"></span><span class="sbr"><button class="btn ghost small" data-act="selmode" aria-pressed="'+(!!S.sel)+'">'+(S.sel?'Fertig':'Auswählen')+'</button><label class="sortsel">'+icon('sort')+'<select id="bsort" aria-label="Sortieren">'+SORTS.map(o=>'<option value="'+o[0]+'"'+((S.bs||'seen')===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label></span></div><div id="rows"></div><div id="selbar"></div>';
+    +'<div class="sortbar"><span class="meta" id="cnt"></span><span class="sbr"><button class="btn ghost small" data-act="selmode" aria-pressed="'+(!!S.sel)+'">'+(S.sel?'Fertig':'Auswählen')+'</button><label class="sortsel">'+icon('sort')+'<select id="bsort" aria-label="Sortieren">'+SORTS.map(o=>'<option value="'+o[0]+'"'+((S.bs||'seen')===o[0]?' selected':'')+'>'+(o[0]==='seen'?({all:'Zuletzt beendet',film:'Zuletzt gesehen',serie:'Zuletzt gesehen',buch:'Zuletzt gelesen',game:'Zuletzt gespielt'}[S.bt]||'Zuletzt beendet'):o[1])+'</option>').join('')+'</select></label></span></div><div id="rows"></div><div id="selbar"></div>';
   paintRows();
 }
 function rowProv(w){if(w.source!=='tmdb'||(w.type!=='film'&&w.type!=='serie'))return'';const c=TMC[tmKey(w)];if(!c)return'';let p=(c.fl||[]).concat(c.fr||[]);if(SUBS.size&&p.some(x=>SUBS.has(x.id)))p=p.filter(x=>SUBS.has(x.id));return p.length?'<br><span class="meta">Im Abo:</span><span class="rowprov">'+p.slice(0,4).map(x=>logo(x)).join('')+'</span>':''}
@@ -1628,7 +1628,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.37.c<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.37.d<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2127,7 +2127,7 @@ function renderKonto(el){
     +(delConfirm?'<form id="delf" class="form"><label for="del-word">Tippe LÖSCHEN zur Bestätigung</label><input id="del-word" autocomplete="off" autocapitalize="characters"><div class="err" id="del-err" role="alert"></div><div class="btnrow"><button class="btn danger" type="submit">Endgültig löschen</button><button class="btn ghost" type="button" data-act="delcancel">Abbrechen</button></div></form>'
       :'<button class="btn danger" data-act="delstart" style="margin-top:6px">Konto löschen …</button>')+'</div>';
   h+='<div class="menu" style="margin-top:18px"><button data-act="logout">Abmelden<span class="go">›</span></button></div>';
-  h+='<details class="diag"><summary>Technik-Info (für Fehlersuche) · Version 5.37.c</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>';
+  h+='<details class="diag"><summary>Technik-Info (für Fehlersuche) · Version 5.37.d</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>';
   h+='<div class="legallinks"><a href="#rechtliches" data-act="legal" data-k="ds">Datenschutz</a><a href="#rechtliches" data-act="legal" data-k="imp">Impressum</a></div>';
   el.innerHTML=h;
 }
