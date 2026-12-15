@@ -460,6 +460,7 @@ header.top{position:sticky}
 .selrow{display:flex;align-items:center;gap:10px}.selrow input{width:22px;height:22px;flex:none;accent-color:var(--danger)}.selrow .row{flex:1;min-width:0}
 .selbar{position:fixed;left:0;right:0;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:30;margin:0 auto;max-width:600px;display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--surface2);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 .selbar span{flex:1}.list.selecting{padding-bottom:80px}
+.doinghd{font-weight:700;margin:12px 0 2px;font-size:.95rem}.doinghd .meta{font-weight:500}.doingl{margin-bottom:6px}
 .sortbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 2px}
 .sortsel{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:0 4px 0 10px;color:var(--muted)}
 .sortsel .ic{width:18px;height:18px}.sortbar .meta{white-space:nowrap}.sbr{display:flex;align-items:center;gap:8px;min-width:0}.sortsel{min-width:0}.sortsel select{min-width:0;max-width:100%;text-overflow:ellipsis}@media(max-width:430px){.sortsel .ic{display:none}.sortsel{padding:0 2px 0 6px}}.sortsel select{background:transparent;border:0;color:var(--fg);font:inherit;font-size:16px;padding:9px 6px;min-height:42px}
@@ -1278,7 +1279,7 @@ function renderBib(el){
   const wl=S.mine.filter(e=>e.status==='watchlist').length;
   const tabs=bibTabs(S.bt);if(!tabs.some(t=>t[0]===S.bw))S.bw=S.bw==='watchlist'?'watchlist':tabs[0][0];
   const cy=new Date().getFullYear(),of=t=>S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&(t==='all'?usesT(w.type):w.type===t)&&inYear(e)});
-  const isWl=S.bw==='watchlist',tc=t=>of(t).filter(e=>isWl?e.status==='watchlist':e.status!=='watchlist').length;
+  const isWl=S.bw==='watchlist',tc=t=>of(t).filter(e=>isWl?e.status==='watchlist':e.status!=='watchlist'&&!(S.by&&e.status==='doing')).length;
   el.innerHTML='<div class="seg bseg n'+tabs.length+'">'+tabs.map(b=>'<button data-bw="'+b[0]+'" aria-pressed="'+(S.bw===b[0])+'">'+b[1]+'</button>').join('')+'</div>'
     +(isWl?'':'<div class="ytog" role="group" aria-label="Zeitraum"><button data-act="byset" data-y="" aria-pressed="'+!S.by+'">Insgesamt</button><button data-act="byset" data-y="'+(S.by||cy)+'" aria-pressed="'+!!S.by+'">'+(S.by||cy)+'</button></div>')
     +'<div class="btiles">'+[['all','Alle']].concat(myMedia().map(t=>[t,TYPES[t].label])).map(c=>'<button class="btile'+(c[0]==='all'?' ball':'')+'" data-bt="'+c[0]+'" aria-pressed="'+(S.bt===c[0])+'" style="--c:'+(c[0]==='all'?'var(--accent)':TYPES[c[0]].color)+'">'+(c[0]==='all'?icon('bib'):icon(c[0]))+'<b>'+tc(c[0])+'</b><span>'+c[1]+'</span></button>').join('')+'</div>'
@@ -1315,8 +1316,12 @@ function paintRows(){
   const term=S.q.trim().toLowerCase(),wl=S.bw==='watchlist';
   let l=S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&bwMatch(S.bw,e)&&(wl||!S.bdone||e.status==='done')&&inYear(e)&&(wl||!S.br||+e.rating===S.br)&&(wl||!S.brv||!!(e.review||'').trim())&&(S.bt==='all'?usesT(w.type):w.type===S.bt)&&(!wl||!S.bst||streamable(w))&&(!term||(w.title+' '+(origOf(w)||'')+' '+(w.creator||'')).toLowerCase().includes(term))});
   setTimeout(paintSelBar,0);l=sortList(l);S.visible=l.map(e=>e.id);const c=$('#cnt');if(c)c.textContent=!(S.q||S.bdone||S.br||S.brv||S.bst)?'':l.length+' Titel'+(S.bdone&&!wl?' · beendet':'')+(S.by&&!wl?' · '+S.by:'')+(S.br&&!wl?' · '+S.br.toLocaleString('de-CH')+' ★':'')+(S.brv&&!wl?' · mit Review':'');
-  box.innerHTML=l.length?(S.sel?'<button class="linkbtn" data-act="selall" style="margin:4px 0">'+(l.every(e=>S.sel.has(e.id))?'Keine auswählen':'Alle '+l.length+' auswählen')+'</button>':'')+'<ul class="list'+(S.sel?' selecting':'')+'" id="rowsul" style="border-top:0">'+l.slice(0,120).map(liRow).join('')+'</ul>'
-    :'<div class="empty">'+(term?'Nicht in deiner Bibliothek.<br><button class="btn" style="margin-top:12px" data-act="addsearch">+ Neu hinzufügen: „'+esc(S.q.trim())+'“</button>':wl?'Deine Watchlist ist leer. Tippe auf das Plus, um etwas vorzumerken.':'Hier ist noch nichts. Tippe unten auf das Plus.')+'</div>';
+  // Unter «Gelesen/Gesehen/Gespielt»: was du gerade dran bist, mit Fortschritt – zählt erst, wenn fertig
+  const dl=S.bw==='done'&&!S.sel&&!S.br&&!S.brv&&(!S.by||+S.by===new Date().getFullYear())?S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&e.status==='doing'&&w.type===S.bt&&(!term||(w.title+' '+(origOf(w)||'')+' '+(w.creator||'')).toLowerCase().includes(term))}):[];
+  const dh=dl.length?'<div class="doinghd">'+({buch:'Am Lesen',serie:'Am Schauen',game:'Am Spielen'}[S.bt]||'Gerade dran')+' <span class="meta">· zählt erst, wenn fertig</span></div><ul class="list doingl" style="border-top:0">'+sortList(dl).map(liRow).join('')+'</ul>'+(l.length?'<div class="doinghd">'+({buch:'Gelesen',serie:'Gesehen',game:'Gespielt'}[S.bt]||'')+'</div>':''):'';
+  box.innerHTML=dh+(l.length?(S.sel?'<button class="linkbtn" data-act="selall" style="margin:4px 0">'+(l.every(e=>S.sel.has(e.id))?'Keine auswählen':'Alle '+l.length+' auswählen')+'</button>':'')+'<ul class="list'+(S.sel?' selecting':'')+'" id="rowsul" style="border-top:0">'+l.slice(0,120).map(liRow).join('')+'</ul>'
+    :'<div class="empty">'+(term?'Nicht in deiner Bibliothek.<br><button class="btn" style="margin-top:12px" data-act="addsearch">+ Neu hinzufügen: „'+esc(S.q.trim())+'“</button>':wl?'Deine Watchlist ist leer. Tippe auf das Plus, um etwas vorzumerken.':'Hier ist noch nichts. Tippe unten auf das Plus.')+'</div>');
+  if(dl.length&&!l.length)box.innerHTML=dh;
   // Rest in Schüben anhängen, damit die Seite sofort bedienbar ist
   const tok=S.rowTok=(S.rowTok||0)+1;let k=120;
   const more=()=>{if(S.rowTok!==tok)return;const ul=$('#rowsul');if(!ul||k>=l.length)return;ul.insertAdjacentHTML('beforeend',l.slice(k,k+250).map(liRow).join(''));k+=250;setTimeout(more,30)};
@@ -1639,7 +1644,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.38<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.38.a<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
