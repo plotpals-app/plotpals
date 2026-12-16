@@ -753,7 +753,7 @@ const TYPES={
   film:{label:'Filme',one:'Film',by:'Regie',color:'var(--film)',verb:'geschaut',st:[['watchlist','Watchlist'],['done','Gesehen']]},
   serie:{label:'Serien',one:'Serie',by:'Von',color:'var(--serie)',verb:'geschaut',st:[['watchlist','Watchlist'],['doing','Schaue ich'],['done','Gesehen']]},
   buch:{label:'Bücher',one:'Buch',by:'Autor:in',color:'var(--buch)',verb:'gelesen',st:[['watchlist','Leseliste'],['doing','Lese ich'],['done','Gelesen']]},
-  game:{label:'Games',one:'Game',by:'Studio',color:'var(--game)',verb:'gezockt',st:[['watchlist','Wunschliste'],['doing','Zocke ich'],['done','Durchgespielt']]}
+  game:{label:'Games',one:'Game',by:'Studio',color:'var(--game)',verb:'gezockt',st:[['watchlist','Questlog'],['doing','Zocke ich'],['done','Durchgespielt']]}
 };
 const ORDER=['film','serie','buch','game'];
 // Titel: Deutsch (Standard) oder Originaltitel – nur Filme und Serien (TMDB). Fremde Schrift → englischer Titel.
@@ -1268,7 +1268,7 @@ const AGAIN={film:'gesehen',serie:'gesehen',buch:'gelesen',game:'gespielt'};
 function bibTabs(t){
   if(t==='all')return [['log','Logbuch'],['watchlist','Watchlist']];
   if(t==='film')return [['log','Gesehen'],['watchlist','Watchlist']];
-  return {serie:[['done','Gesehen'],['doing','Am Schauen'],['watchlist','Watchlist']],buch:[['done','Gelesen'],['doing','Am Lesen'],['watchlist','Leseliste']],game:[['done','Gespielt'],['doing','Am Spielen'],['watchlist','Wunschliste']]}[t];
+  return {serie:[['done','Gesehen'],['doing','Am Schauen'],['watchlist','Watchlist']],buch:[['done','Gelesen'],['doing','Am Lesen'],['watchlist','Leseliste']],game:[['done','Gespielt'],['doing','Am Spielen'],['watchlist','Questlog']]}[t];
 }
 const inYear=e=>!S.by||e.status==='watchlist'||seenYears(e).includes(String(S.by)); // Watchlist ignoriert den Jahresfilter
 const bwMatch=(bw,e)=>bw==='watchlist'?e.status==='watchlist':bw==='log'?e.status!=='watchlist':e.status===bw;
@@ -1644,7 +1644,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.38.b<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.38.c<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2081,7 +2081,7 @@ function renderImport(el){
       +'<label class="btn" style="display:inline-block;cursor:pointer">CSV-Datei wählen<input type="file" id="imp-sg" accept=".csv,text/csv" hidden></label></div>'
       +(()=>{const mm=myMedia(),lt=mm.includes(IMP.lt)?IMP.lt:(mm.includes('game')?'game':mm[0]),V={film:'Gesehen',serie:'Gesehen',buch:'Gelesen',game:'Gespielt'};
         return '<div class="recbox"><h3>'+icon('edit')+' Liste einfügen</h3><p class="hint" style="margin:0 0 8px">Ideal für Games von PlayStation, Switch oder Steam: Füge deine Titel ein, <b>einer pro Zeile</b>. PlotPals sucht jeden automatisch. Das Jahr darfst du in Klammern dazuschreiben, z. B. „God of War (2018)“.</p>'
-        +'<div class="lsel"><select id="imp-lt" aria-label="Art">'+mm.map(t=>'<option value="'+t+'"'+(t===lt?' selected':'')+'>'+TYPES[t].label+'</option>').join('')+'</select><select id="imp-ls" aria-label="Status"><option value="done"'+(IMP.ls!=='watchlist'?' selected':'')+'>'+V[lt]+'</option><option value="watchlist"'+(IMP.ls==='watchlist'?' selected':'')+'>'+(lt==='game'?'Wunschliste':lt==='buch'?'Leseliste':'Watchlist')+'</option></select></div>'
+        +'<div class="lsel"><select id="imp-lt" aria-label="Art">'+mm.map(t=>'<option value="'+t+'"'+(t===lt?' selected':'')+'>'+TYPES[t].label+'</option>').join('')+'</select><select id="imp-ls" aria-label="Status"><option value="done"'+(IMP.ls!=='watchlist'?' selected':'')+'>'+V[lt]+'</option><option value="watchlist"'+(IMP.ls==='watchlist'?' selected':'')+'>'+(lt==='game'?'Questlog':lt==='buch'?'Leseliste':'Watchlist')+'</option></select></div>'
         +'<textarea id="imp-list" rows="6" placeholder="The Last of Us Part II\nGod of War (2018)\nElden Ring" style="width:100%;margin-top:8px">'+esc(IMP.ltxt||'')+'</textarea>'
         +'<button class="btn" data-act="implist" style="margin-top:8px">Titel suchen</button></div>'})()
       +'<div class="recbox"><h3>'+icon('upload')+' Andere Apps &amp; Sicherung</h3><p class="hint" style="margin:0 0 8px">Von TV Time, Backloggd, Serializd, aus einer Excel-Liste oder deiner PlotPals-Sicherung.</p>'
@@ -3469,7 +3469,7 @@ document.addEventListener('click',async ev=>{
   else if(act==='kinotab'){S.kt=a.dataset.k;render()}
   else if(act==='disctab'){S.dt=S.dt||{};S.dt[a.dataset.t]=a.dataset.k;render()}
   else if(act==='discopen'){const w=discWork(a.dataset.t,a.dataset.k);if(!w)return;const e=discMine(w);if(e)openEntry(S.works.get(e.work_id),e);else{const {d,...x}=w;openEntry(x)}}
-  else if(act==='discwl'){const w=discWork(a.dataset.t,a.dataset.k);if(!w)return;a.disabled=true;try{const {d,...x}=w;const dbw=await ensureWork(x);await saveEntry(dbw,{status:'watchlist',is_public:true});toast('„'+w.title+'“ ist auf deiner '+(w.type==='buch'?'Leseliste':w.type==='game'?'Wunschliste':'Watchlist')+'.');render()}catch(e){a.disabled=false;fail(e)}}
+  else if(act==='discwl'){const w=discWork(a.dataset.t,a.dataset.k);if(!w)return;a.disabled=true;try{const {d,...x}=w;const dbw=await ensureWork(x);await saveEntry(dbw,{status:'watchlist',is_public:true});toast('„'+w.title+'“ ist '+(w.type==='buch'?'auf deiner Leseliste':w.type==='game'?'in deinem Questlog':'auf deiner Watchlist')+'.');render()}catch(e){a.disabled=false;fail(e)}}
   else if(act==='kinoopen'){const w=kinoWork(a.dataset.k);if(!w)return;const e=kinoMine(w);if(e)openEntry(S.works.get(e.work_id),e);else{const {d,...x}=w;openEntry(x)}}
   else if(act==='kinowl'){const w=kinoWork(a.dataset.k);if(!w)return;a.disabled=true;try{const {d,...x}=w;const dbw=await ensureWork(x);await saveEntry(dbw,{status:'watchlist',is_public:true});toast('„'+w.title+'“ ist auf deiner Watchlist.');render()}catch(e){a.disabled=false;fail(e)}}
   else if(act==='bibgo'){S.bt=a.dataset.t||'all';S.bw=a.dataset.w||'log';S.q='';S.by=a.dataset.y?+a.dataset.y:null;S.br=a.dataset.r?+a.dataset.r:null;S.brv=!!a.dataset.rv;S.bdone=!!a.dataset.done;if(S.bdone&&S.bt!=='all'&&S.bt!=='film')S.bw='done';location.hash='#bib'}
@@ -3601,7 +3601,7 @@ document.addEventListener('click',async ev=>{
   else if(act==='report')openReport(a.dataset.kind,a.dataset.kind==='comment'?a.dataset.c:a.dataset.kind==='profile'?a.dataset.u:a.dataset.e);
   else if(act==='person')openPerson(a.dataset.u);
   else if(act==='fadd'||act==='faccept'||act==='fremove'){a.disabled=true;friendAct(act,a.dataset.u)}
-  else if(act==='wladd'){a.disabled=true;try{const w=S.works.get(+a.dataset.w);await saveEntry(w,{status:'watchlist',is_public:true});toast('Auf deiner '+({buch:'Leseliste',game:'Wunschliste'}[w&&w.type]||'Watchlist')+'.');render()}catch(e){fail(e)}}
+  else if(act==='wladd'){a.disabled=true;try{const w=S.works.get(+a.dataset.w);await saveEntry(w,{status:'watchlist',is_public:true});toast(({buch:'Auf deiner Leseliste',game:'In deinem Questlog'}[w&&w.type]||'Auf deiner Watchlist')+'.');render()}catch(e){fail(e)}}
   else if(act==='recadd'||act==='rechide'){const r=S.recs.find(x=>x.id===a.dataset.r);if(!r)return;a.disabled=true;
     try{if(act==='recadd')await saveEntry(S.works.get(r.work_id),{status:'watchlist',is_public:true});await q(sb.from('recommendations').update({dismissed:true}).eq('id',r.id));await loadRecs();toast(act==='recadd'?'Auf deiner Watchlist.':'Ausgeblendet.');render()}catch(e){fail(e)}}
   else if(act==='reload'){closeSheet();S.loaded=false;render();try{await loadAll()}catch(e){fail(e)}S.loaded=true;render();toast('Aktualisiert.')}
