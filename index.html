@@ -1419,11 +1419,13 @@ async function handleIsbn(isbn){
 /* ---------- Eintrag bearbeiten ---------- */
 let draft=null;
 // Gleicher Titel schon in der Bibliothek (z. B. auf der Watchlist aus einem Import, andere Quelle)?
+// Gleiches Werk, andere Ausgabe: Titel ohne Zusätze wie «: Roman» / «(Thriller)» + gleicher Autor
+const coreT=t=>{let x=String(t||'');for(let k=0;k<3;k++)x=x.replace(/\s*[:\-–(,]\s*(roman|a novel|novel|thriller|psychothriller|kriminalroman|krimi|erzählung|erzaehlung|novelle|fantasy[- ]?roman|science[- ]fiction[- ]?roman|taschenbuch|ungekürzte ausgabe|ungekuerzte ausgabe|sonderausgabe|neuausgabe)\)?\s*$/i,'');return normT(x)};
 function twinEntry(work){
   const last=c=>normT(String(c||'').split(',')[0]).split(' ').filter(Boolean).pop()||'';
-  const t=normT(work.title);if(!t)return null;
+  const t=coreT(work.title);if(!t)return null;
   return S.mine.find(x=>{const w=S.works.get(x.work_id);if(!w||w.type!==work.type)return false;
-    if(normT(w.title)!==t&&!(x.edition&&normT(x.edition.t||'')===t))return false;
+    if(coreT(w.title)!==t&&!(x.edition&&coreT(x.edition.t||'')===t))return false;
     if(w.year&&work.year&&Math.abs(w.year-work.year)>1&&work.type!=='buch')return false;
     const a=last(w.creator),b=last(work.creator);return !a||!b||a===b||a.includes(b)||b.includes(a)})||null;
 }
@@ -1600,7 +1602,7 @@ function renderPerson(el){
   }
   el.innerHTML=h;
 }
-function personRowEntry(e){const w=ew(e,S.works.get(e.work_id));if(!w)return'';const have=S.mine.some(m=>m.work_id===w.id);
+function personRowEntry(e){const w=ew(e,S.works.get(e.work_id));if(!w)return'';const have=!!myTwin(w);
   return '<div class="row" style="cursor:default">'+cover(w)+'<span class="main"><span class="ttl">'+esc(dTitle(w))+'</span><br><span class="meta">'+esc([TYPES[w.type].one,w.year].filter(Boolean).join(' · '))+'</span>'+(e.review?'<div class="snip">'+(e.spoiler?'Enthält Spoiler':esc(e.review))+'</div>':'')+'</span><span class="side">'+(e.rating>0?'<span class="sr">★ '+fmt(e.rating)+'</span>':'')
     +(have?'<span class="chip">Hast du</span>':'<button class="btn ghost small" data-act="wladd" data-w="'+esc(w.id)+'">+ Watchlist</button>')+'</span></div>'}
 /* ---------- Ich ---------- */
@@ -1647,7 +1649,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.38.h<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.38.i<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2698,7 +2700,9 @@ const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
 const WDAY=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
 function fmtDay(d){return new Date(d+'T12:00').toLocaleDateString('de-CH',{day:'numeric',month:'short'})}
 function relDay(d){const n=dayDiff(d,dloc());if(n===0)return'heute';if(n===1)return'morgen';if(n===-1)return'gestern';if(n<0&&n>-7)return'vor '+(-n)+' Tagen';if(n>1&&n<7)return WDAY[new Date(d+'T12:00').getDay()];return(n>0?'am ':'')+fmtDay(d)}
-const tkey=w=>w?w.type+'|'+normT(w.title):'';
+const tkey=w=>w?w.type+'|'+(w.type==='buch'?coreT(w.title):normT(w.title)):'';
+// Mein Eintrag zu einem Werk – auch wenn ich eine andere Ausgabe geloggt habe
+const myTwin=w=>w?(S.mine.find(e=>e.work_id===w.id)||twinEntry(w)):null;
 
 /* ---------- Reaktionen ---------- */
 function reactSummary(eid){
@@ -3020,7 +3024,7 @@ function renderList(el){
   let h='<div class="lvtop"><button class="linkbtn" data-act="back">‹ Zurück</button>'+(own?'<button class="btn ghost small" data-act="listedit">Bearbeiten</button>':'')+'</div>';
   h+='<header class="lvh"><span class="meta">'+(own?'Deine Liste':'Liste von <button class="who" data-act="person" data-u="'+esc(l.user_id)+'">'+esc(nm(l.user_id))+'</button>')+' · '+it.length+' Titel'+(l.is_public?'':' · privat')+'</span><h2>'+esc(l.title)+'</h2>'+(l.description?'<p>'+esc(l.description)+'</p>':'')+'</header>';
   if(own)h+='<div class="btnrow lvbtns"><button class="btn small" data-act="listadd">'+icon('plus')+'Titel hinzufügen</button>'+(it.length?'<button class="btn ghost small" data-act="listsort" aria-pressed="'+!!lv.edit+'">'+(lv.edit?'Fertig':it.length>1?'Ordnen & entfernen':'Entfernen')+'</button>':'')+'</div>';
-  h+=it.length?'<ol class="list lvl" style="border-top:0">'+it.map((x,i)=>{const w=ew(S.mine.find(e=>e.work_id===x.work_id)||{},S.works.get(x.work_id));if(!w)return'';const me=S.mine.find(e=>e.work_id===x.work_id),T=TYPES[w.type];
+  h+=it.length?'<ol class="list lvl" style="border-top:0">'+it.map((x,i)=>{const w=ew(S.mine.find(e=>e.work_id===x.work_id)||{},S.works.get(x.work_id));if(!w)return'';const me=myTwin(S.works.get(x.work_id))||S.mine.find(e=>e.work_id===x.work_id),T=TYPES[w.type];
       return '<li class="lvi">'+(l.ranked?'<span class="rk">'+(i+1)+'</span>':'')+'<button class="lvb" data-act="lvopen" data-w="'+x.work_id+'">'+cover(w)+'<span class="main"><span class="ttl">'+esc(dTitle(w))+'</span><br><span class="meta">'+esc([T.one,w.year,w.creator].filter(Boolean).join(' · '))+'</span></span></button><span class="side">'
         +(own&&lv.edit?'<button class="ibtn" data-act="lmove" data-w="'+x.work_id+'" data-d="-1" aria-label="Nach oben"'+(i===0?' disabled':'')+'>'+icon('up')+'</button><button class="ibtn" data-act="lmove" data-w="'+x.work_id+'" data-d="1" aria-label="Nach unten"'+(i===it.length-1?' disabled':'')+'>'+icon('down')+'</button><button class="ibtn" data-act="lrem" data-w="'+x.work_id+'" aria-label="Aus Liste entfernen">'+icon('x')+'</button>'
           :me&&me.rating>0?'<span class="sr">★ '+fmt(me.rating)+'</span>':me?'<span class="chip">'+(me.status==='watchlist'?'Watchlist':'Hast du')+'</span>':'<button class="btn ghost small" data-act="wladd" data-w="'+x.work_id+'">+ Watchlist</button>')+'</span></li>'}).join('')+'</ol>'
@@ -3091,7 +3095,7 @@ function tasteCalc(rated){
   const mine=new Map(),mineK=new Map();
   S.mine.forEach(e=>{if(e.rating>0){mine.set(e.work_id,+e.rating);const w=S.works.get(e.work_id);if(w)mineK.set(tkey(w),+e.rating)}});
   const pairs=[],seen=new Set();
-  (rated||[]).forEach(r=>{if(!(r.rating>0))return;const w=S.works.get(r.work_id);let a=mine.get(r.work_id);if(a==null&&w)a=mineK.get(tkey(w));if(a==null)return;
+  (rated||[]).forEach(r=>{if(!(r.rating>0))return;const w=S.works.get(r.work_id);let a=mine.get(r.work_id);if(a==null&&w)a=mineK.get(tkey(w));if(a==null&&w){const tw=twinEntry(w);if(tw&&tw.rating>0)a=+tw.rating}if(a==null)return;
     const k=w?tkey(w):'#'+r.work_id;if(seen.has(k))return;seen.add(k);pairs.push({w,a,b:+r.rating,d:Math.abs(a-r.rating)})});
   const n=pairs.length;if(n<3)return{n,pct:null,pairs};
   const md=pairs.reduce((s,p)=>s+p.d,0)/n,raw=Math.max(0,Math.min(100,100-md*40));
@@ -3109,7 +3113,7 @@ function tasteHTML(id,rated){
 }
 function tipsHTML(id,rated){
   const mineIds=new Set(S.mine.map(e=>e.work_id)),mk=new Set(S.mine.map(e=>tkey(S.works.get(e.work_id))));
-  const l=(rated||[]).filter(r=>r.rating>=4).map(r=>({r,w:S.works.get(r.work_id)})).filter(x=>x.w&&!mineIds.has(x.w.id)&&!mk.has(tkey(x.w))).sort((a,b)=>b.r.rating-a.r.rating).slice(0,14);
+  const l=(rated||[]).filter(r=>r.rating>=4).map(r=>({r,w:S.works.get(r.work_id)})).filter(x=>x.w&&!mineIds.has(x.w.id)&&!mk.has(tkey(x.w))&&!twinEntry(x.w)).sort((a,b)=>b.r.rating-a.r.rating).slice(0,14);
   if(!l.length)return'';
   return '<section class="lane"><div class="lhead"><h2 class="rh">Tipps von '+esc(nm(id))+'</h2></div><p class="hint lsub">Hoch bewertet, und du kennst sie noch nicht</p><div class="hs">'
     +l.map(x=>'<div class="pcard">'+mposter(x.w,'<span class="mptag">★ '+fmt(x.r.rating)+'</span>')+'<button class="pmark" data-act="wladd" data-w="'+esc(x.w.id)+'" aria-label="'+esc(dTitle(x.w))+' auf meine Watchlist">'+icon('plus')+'</button></div>').join('')+'</div></section>';
