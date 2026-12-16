@@ -752,8 +752,8 @@ const CFG={
 const TYPES={
   film:{label:'Filme',one:'Film',by:'Regie',color:'var(--film)',verb:'geschaut',st:[['watchlist','Watchlist'],['done','Gesehen']]},
   serie:{label:'Serien',one:'Serie',by:'Von',color:'var(--serie)',verb:'geschaut',st:[['watchlist','Watchlist'],['doing','Schaue ich'],['done','Gesehen']]},
-  buch:{label:'Bücher',one:'Buch',by:'Autor:in',color:'var(--buch)',verb:'gelesen',st:[['watchlist','Watchlist'],['doing','Lese ich'],['done','Gelesen']]},
-  game:{label:'Games',one:'Game',by:'Studio',color:'var(--game)',verb:'gezockt',st:[['watchlist','Watchlist'],['doing','Zocke ich'],['done','Durchgespielt']]}
+  buch:{label:'Bücher',one:'Buch',by:'Autor:in',color:'var(--buch)',verb:'gelesen',st:[['watchlist','Leseliste'],['doing','Lese ich'],['done','Gelesen']]},
+  game:{label:'Games',one:'Game',by:'Studio',color:'var(--game)',verb:'gezockt',st:[['watchlist','Wunschliste'],['doing','Zocke ich'],['done','Durchgespielt']]}
 };
 const ORDER=['film','serie','buch','game'];
 // Titel: Deutsch (Standard) oder Originaltitel – nur Filme und Serien (TMDB). Fremde Schrift → englischer Titel.
@@ -1644,7 +1644,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.38.a<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.38.b<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -3601,7 +3601,7 @@ document.addEventListener('click',async ev=>{
   else if(act==='report')openReport(a.dataset.kind,a.dataset.kind==='comment'?a.dataset.c:a.dataset.kind==='profile'?a.dataset.u:a.dataset.e);
   else if(act==='person')openPerson(a.dataset.u);
   else if(act==='fadd'||act==='faccept'||act==='fremove'){a.disabled=true;friendAct(act,a.dataset.u)}
-  else if(act==='wladd'){a.disabled=true;try{const w=S.works.get(+a.dataset.w);await saveEntry(w,{status:'watchlist',is_public:true});toast('Auf deiner Watchlist.');render()}catch(e){fail(e)}}
+  else if(act==='wladd'){a.disabled=true;try{const w=S.works.get(+a.dataset.w);await saveEntry(w,{status:'watchlist',is_public:true});toast('Auf deiner '+({buch:'Leseliste',game:'Wunschliste'}[w&&w.type]||'Watchlist')+'.');render()}catch(e){fail(e)}}
   else if(act==='recadd'||act==='rechide'){const r=S.recs.find(x=>x.id===a.dataset.r);if(!r)return;a.disabled=true;
     try{if(act==='recadd')await saveEntry(S.works.get(r.work_id),{status:'watchlist',is_public:true});await q(sb.from('recommendations').update({dismissed:true}).eq('id',r.id));await loadRecs();toast(act==='recadd'?'Auf deiner Watchlist.':'Ausgeblendet.');render()}catch(e){fail(e)}}
   else if(act==='reload'){closeSheet();S.loaded=false;render();try{await loadAll()}catch(e){fail(e)}S.loaded=true;render();toast('Aktualisiert.')}
