@@ -1647,7 +1647,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.38.g<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.38.h<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -3409,7 +3409,7 @@ function renderLegal(el){
 document.addEventListener('click',async ev=>{
   if(S.rpick&&!ev.target.closest('.rpick,[data-act=reactpick]')){S.rpick=null;render();return}
   const gy=ev.target.closest('[data-gy]');if(gy){openGoal(+gy.dataset.gy);return}
-  const gs=ev.target.closest('[data-gstep]');if(gs){const i=$('#g-'+gs.dataset.gstep),step=gs.dataset.gstep==='film'?5:gs.dataset.gstep==='buch'&&S.goalUnit==='p'?500:1;if(i)i.value=Math.max(0,Math.min(gs.dataset.gstep==='buch'&&S.goalUnit==='p'?999999:9999,(parseInt(i.value,10)||0)+(+gs.dataset.d)*step));return}
+  const gs=ev.target.closest('[data-gstep]');if(gs){const i=$('#g-'+gs.dataset.gstep),step=gs.dataset.gstep==='buch'&&S.goalUnit==='p'?500:1;if(i)i.value=Math.max(0,Math.min(gs.dataset.gstep==='buch'&&S.goalUnit==='p'?999999:9999,(parseInt(i.value,10)||0)+(+gs.dataset.d)*step));return}
   const er=ev.target.closest('[data-ep-rate] .st');if(er&&epState){const r=er.getBoundingClientRect(),half=ev.detail>0&&(ev.clientX-r.left)<r.width/2;rateEp(+er.closest('[data-ep-rate]').dataset.epRate,+er.dataset.v-(half?.5:0));return}
   const sn=ev.target.closest('[data-season]');if(sn&&epState){epState.season=+sn.dataset.season;epState.open=null;loadSeasonList();return}
   const sra=ev.target.closest('[data-sea-rate] .st');if(sra&&epState){const r=sra.getBoundingClientRect(),half=ev.detail>0&&(ev.clientX-r.left)<r.width/2;rateSeason(+sra.closest('[data-sea-rate]').dataset.seaRate,+sra.dataset.v-(half?.5:0));return}
@@ -3659,9 +3659,13 @@ document.addEventListener('submit',async ev=>{
   else if(f.id==='qform'){try{await q(sb.from('quotes').insert({body:$('#qq').value.trim(),source:$('#qs').value.trim()}));ADM.quotes=null;toast('Zitat hinzugefügt.');render()}catch(e){fail(e)}}
   else if(f.id==='nform'){try{const body=$('#nt').value.trim();if(!body)return;await q(sb.from('notices').update({active:false}).eq('active',true));await q(sb.from('notices').insert({body}));ADM.notices=null;await loadNotice();toast('Hinweis veröffentlicht.');render()}catch(e){fail(e)}}
 });
+// Zielfelder: beim Antippen alles markieren, damit eine Eingabe die 0 ersetzt
+document.addEventListener('focusin',ev=>{const t=ev.target;if(!/^g-/.test(t.id||'')||t.tagName!=='INPUT')return;if(t.value==='0'){t.value='';t.placeholder='0'}else setTimeout(()=>{try{t.setSelectionRange(0,t.value.length)}catch(_){t.select()}},0)});
+document.addEventListener('focusout',ev=>{const t=ev.target;if(/^g-/.test(t.id||'')&&t.tagName==='INPUT'&&t.value==='')t.value='0'});
 document.addEventListener('input',ev=>{
   if(ev.target.id==='f-review'){const r=$('#spoilrow');if(r)r.hidden=!ev.target.value.trim()}
   if(ev.target.dataset&&ev.target.dataset.ci){paintMention(ev.target);return}
+  if(/^g-/.test(ev.target.id||'')){const v=ev.target.value.replace(/\D/g,'').replace(/^0+(?=\d)/,'');if(v!==ev.target.value)ev.target.value=v;return}
   if(ev.target.id==='laq'){S.laq=ev.target.value;paintListAdd();return}
   if(ev.target.id==='q'){S.q=ev.target.value;paintRows()}
   else if(ev.target.id==='bsort'){S.bs=ev.target.value;try{localStorage.setItem('pp-sort',S.bs)}catch(e){}paintRows()}
