@@ -1649,7 +1649,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.38.i<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.38.j<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2009,7 +2009,9 @@ async function bookCovers(list,onProg){
     const w=S.works.get(e.work_id)||{},ed=Object.assign({},e.edition||{});let hit=null,q=ed.q||'title';
     const isbn=ed.i||((String(w.source_id).match(/^isbn:([\dX]+)$/i)||[])[1])||'';
     if(isbn){hit=await editionCover(isbn);q=hit?'isbn':'none'}
-    if(!hit){const m=await matchBookFast({type:'buch',title:w.title,year:w.year,creator:w.creator||''}).catch(()=>null);if(m&&m.cover_url){hit={c:m.cover_url};q='guess'}else if(!isbn)q='none'}
+    if(!hit){const et=ed.t||w.title,m=await matchBookFast({type:'buch',title:et,year:w.year,creator:w.creator||''}).catch(()=>null);
+      // Mit ISBN nur übernehmen, wenn der Treffer denselben Titel hat – sonst lieber kein Cover als das einer anderen (z. B. englischen) Ausgabe
+      if(m&&m.cover_url&&(!isbn||coreT(m.title)===coreT(et))){hit={c:m.cover_url};q='guess'}else q='none'}
     if(hit&&hit.c)ed.c=safeImg(hit.c)||'';if(!ed.n&&hit&&hit.n)ed.n=hit.n;ed.q=q;
     const {error}=await sb.from('entries').update({edition:ed}).eq('id',e.id);if(!error){e.edition=ed;if(ed.c)found++}
     n++;onProg&&onProg(n,list.length,found);
@@ -2022,7 +2024,7 @@ async function repairCovers(){
   const eds=S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&w.type==='buch'&&e.edition&&e.edition.q&&!e.edition.c&&!e.edition.o&&!S.noEdCol});
   if(eds.length){await bookCovers(eds,(n,t,f)=>{const b=$('#imp-bar'),x=$('#imp-txt');if(b)b.style.width=Math.round(n/t*100)+'%';if(x)x.textContent='Cover deiner Ausgaben: '+n+' von '+t+' · '+f+' gefunden'})}
   const cand=S.mine.map(e=>({e,w:S.works.get(e.work_id)})).filter(x=>x.w&&x.w.source==='manual'&&!(x.e.edition&&x.e.edition.q)&&(x.w.type!=='game'||CFG.rawg));
-  const todo=cand.filter(x=>!x.w.cover_url||/\/b\/isbn\//.test(x.w.cover_url));
+  const todo=cand.filter(x=>(!x.w.cover_url||/\/b\/isbn\//.test(x.w.cover_url))&&!(x.e&&x.e.edition&&x.e.edition.c));
   const res={fixed:0,series:0,left:0,total:todo.length},have=new Set(S.mine.map(e=>e.work_id));
   let n=0;const prog=()=>{const b=$('#imp-bar'),t=$('#imp-txt');if(b)b.style.width=Math.round(n/Math.max(1,todo.length)*100)+'%';if(t)t.textContent='Geprüft: '+n+' von '+todo.length+' · '+res.fixed+' Cover gefunden'};
   prog();
@@ -2036,23 +2038,18 @@ async function repairCovers(){
     if(e.imported)row.imported=true;if(e.spoiler)row.spoiler=true;if(e.edition)row.edition=e.edition;
     if(await insertEntries([row])){have.add(nw.id);await sb.from('entries').delete().eq('id',e.id);res.fixed++;if(nw.type!==x.w.type)res.series++}else res.left++;
   };
-  // 1) Schnell: Bücher mit ISBN gesammelt bei Open Library abfragen (40 auf einmal)
+  // 1) Bücher mit ISBN: Cover genau dieser Ausgabe holen und an deinen Eintrag hängen. Titel und Ausgabe bleiben deine.
   const withIsbn=todo.filter(x=>x.w.type==='buch'&&isbnOf(x.w)),rest=todo.filter(x=>!(x.w.type==='buch'&&isbnOf(x.w)));
   const late=[];
-  for(let c=0;c<withIsbn.length;c+=40){
-    const part=withIsbn.slice(c,c+40),map=new Map();
-    try{
-      const r=await fetchT('https://openlibrary.org/search.json?limit=200&fields=key,title,author_name,first_publish_year,cover_i,isbn&q='+encodeURIComponent('isbn:('+part.map(x=>isbnOf(x.w)).join(' OR ')+')'),{},20000);
-      if(r.ok)((await r.json()).docs||[]).forEach(d=>(d.isbn||[]).forEach(i=>map.set(i,d)));
-    }catch(e){}
-    await pool(part,6,async x=>{
-      const d=map.get(isbnOf(x.w));
-      try{if(d&&d.cover_i&&d.key)await moveTo(x,{type:'buch',source:'openlibrary',source_id:String(d.key).replace('/works/',''),title:d.title||x.w.title,year:d.first_publish_year||x.w.year,creator:(d.author_name||[]).slice(0,2).join(', ')||x.w.creator,cover_url:'https://covers.openlibrary.org/b/id/'+d.cover_i+'-M.jpg'});else{late.push(x);return}}catch(e){res.left++}
-      n++;prog();
-    });
-  }
+  await pool(withIsbn,6,async x=>{
+    try{const isbn=isbnOf(x.w),hit=await editionCover(isbn);
+      if(hit&&hit.c&&!S.noEdCol){const ed=Object.assign({},x.e.edition||{},{t:(x.e.edition&&x.e.edition.t)||x.w.title,i:isbn,c:safeImg(hit.c)||'',q:'isbn'});if(!ed.n&&hit.n)ed.n=hit.n;
+        const {error}=await sb.from('entries').update({edition:ed}).eq('id',x.e.id);if(!error){x.e.edition=ed;res.fixed++}else res.left++}
+      else res.left++}catch(e){res.left++}
+    n++;prog();
+  });
   // 2) Der Rest einzeln: zuerst ISBN bei Google, sonst Titel und Autor
-  await pool(late.concat(rest),8,async x=>{
+  await pool(rest,8,async x=>{
     try{
       const it={type:x.w.type,title:x.w.title,year:x.w.year,creator:x.w.creator||''},isbn=isbnOf(x.w);
       let m=null;
