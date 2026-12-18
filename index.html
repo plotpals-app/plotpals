@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-up0P+P3Ds24H8GNQqEKuW8y9t2+MNchHMKTSVUDUr/Q='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-XW4RPhd67mmCPMFswRebAMW7fQ/Tasrwo+E3xhBv/rg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>PlotPals</title>
 <meta name="theme-color" content="#0b1220">
 <meta name="description" content="Dein Logbuch für Filme, Serien, Bücher und Games, zusammen mit deinen Freunden.">
@@ -1498,6 +1498,19 @@ function readDraft(){
   draft.status=$('#f-status').value;draft.review=$('#f-review').value.trim();draft.finished_on=$('#f-date').value;
   const rwi=[...document.querySelectorAll('[data-rwi]')];if(rwi.length)draft.rewatches=rwi.map(x=>x.value).filter(Boolean);draft.is_public=$('#f-pub').checked;
   if(draft.manual){draft.work.title=$('#m-title').value.trim();draft.work.year=+$('#m-year').value||null;draft.work.creator=$('#m-creator').value.trim()}
+}
+// Status antippen speichert sofort; das Fenster bleibt offen für Sterne und Review
+async function autoSaveStatus(){
+  if(!draft||S.autoSaving||(draft.manual&&!draft.work.title))return;
+  S.autoSaving=true;const d=draft;
+  try{
+    if(!d.entryId&&!d.work.id&&d.work.source==='tmdb')await detailTMDB(d.work);
+    if(!d.entryId&&!d.work.id&&d.work.source==='rawg')await detailGame(d.work);
+    if(d.manual&&!d.work.source_id)d.work.source_id=(d.work.title.toLowerCase().replace(/\s+/g,' ').slice(0,80)+'|'+(d.work.year||'')).slice(0,100);
+    await saveEntry(d.work,d,d.entryId);
+    if(!d.entryId){const w=[...S.works.values()].find(x=>x.type===d.work.type&&x.source===d.work.source&&String(x.source_id)===String(d.work.source_id)),e=w&&S.mine.find(x=>x.work_id===w.id);if(e){d.entryId=e.id;d.work=Object.assign({},d.work,{id:w.id})}}
+    toast('Gespeichert ✓');if(draft===d){readDraft();paintEntryKeep()}
+  }catch(e){toast(errText(e))}finally{S.autoSaving=false}
 }
 async function saveDraft(btn,then){
   readDraft();
@@ -3441,7 +3454,7 @@ document.addEventListener('click',async ev=>{
   const bl=ev.target.closest('[data-bl]');if(bl){S.bl=bl.dataset.bl;paintBLang();runSearch();return}
   const stv=ev.target.closest('[data-stv]');if(stv&&draft){readDraft();const old=draft.status;draft.status=stv.dataset.stv;
     if(draft.status==='done'&&old!=='done'&&!draft.finished_on)draft.finished_on=dloc();
-    if(draft.status==='watchlist')draft.finished_on='';paintEntryKeep();return}
+    if(draft.status==='watchlist')draft.finished_on='';paintEntryKeep();if(old!==draft.status)autoSaveStatus();return}
   const hb=ev.target.closest('[data-hist]');if(hb){const r=+hb.dataset.hist;S.hsel=S.hsel===r?null:r;render();return}
   const rvy=ev.target.closest('[data-rvy]');if(rvy){S.rvYear=rvy.dataset.rvy;render();return}
   const edl=ev.target.closest('[data-edl]');if(edl){S.edLang=edl.dataset.edl;if(S.edPaint)S.edPaint();return}
