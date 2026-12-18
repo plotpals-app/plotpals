@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-UGiwUWfHmZuScHHGEAoHUtEFilkWKZbYYMCdDoXLAgQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>PlotPals</title>
 <meta name="theme-color" content="#0b1220">
 <meta name="description" content="Dein Logbuch für Filme, Serien, Bücher und Games, zusammen mit deinen Freunden.">
@@ -742,6 +743,8 @@ body{padding-top:env(safe-area-inset-top,0px)}
 <div id="overlay" aria-hidden="true"><div id="panel" role="dialog" aria-modal="true" aria-label="Dialog"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
+// Nicht in fremde Seiten einbetten lassen (Schutz vor Clickjacking)
+if(window.top!==window.self){try{window.top.location.replace(window.location.href)}catch(e){document.documentElement.style.display='none'}}
 /* ===== PlotPals – echte App (Supabase) ===== */
 const CFG={
   url:'https://rfqjxilhpbvgjozsolba.supabase.co',
@@ -898,7 +901,7 @@ const starLine=r=>r>0?'<div class="sr" style="font-size:1.15rem">'+'★'.repeat(
 async function q(p){const {data,error}=await p;if(error)throw error;return data}
 async function ensureProfiles(ids){
   const need=uniq(ids).filter(id=>!S.profiles.has(id));if(!need.length)return;
-  const PC='id,username,display_name,bio,share_watchlist,role,banned_until,created_at';let pr=S.noPrivCol?{error:{message:'is_private'}}:await sb.from('profiles').select(PC+',is_private').in('id',need);
+  const PC='id,username,display_name,bio,avatar_url,share_watchlist,created_at';let pr=S.noPrivCol?{error:{message:'is_private'}}:await sb.from('profiles').select(PC+',is_private').in('id',need);
   if(pr.error&&/is_private/.test(pr.error.message||'')){S.noPrivCol=true;pr=await sb.from('profiles').select(PC).in('id',need)}if(pr.error)throw pr.error;const rows=pr.data||[];
   rows.forEach(p=>S.profiles.set(p.id,p));
 }
@@ -908,7 +911,9 @@ async function ensureWorks(ids){
   await pool(parts,3,async ch=>{const rows=await q(sb.from('works').select('*').in('id',ch));rows.forEach(w=>S.works.set(w.id,w))});
 }
 async function loadMe(){
-  const p=await q(sb.from('profiles').select('*').eq('id',myId()).maybeSingle());
+  // Eigenes Profil über die geschützte Funktion (andere sehen Rolle, Sperre, Ziele usw. nicht); Rückfall für alte Datenbank
+  let p=null;const r=await sb.rpc('my_profile');
+  if(!r.error)p=(Array.isArray(r.data)?r.data[0]:r.data)||null;else p=await q(sb.from('profiles').select('*').eq('id',myId()).maybeSingle());
   S.me=p;if(p)S.profiles.set(p.id,p);
 }
 async function loadFriends(){
@@ -1209,8 +1214,9 @@ function recsHTML(){
 }
 // Ersatz-Cover: farbige Kachel mit Titel und Autor, wenn kein Bild da ist oder es nicht lädt
 function phCover(w,lg){const T=TYPES[w.type]||TYPES.buch;return '<span class="cov ph'+(lg?' lg':'')+'" style="--c:'+T.color+'" aria-hidden="true"><b>'+esc(String(w.title||'').slice(0,60))+'</b>'+(w.creator?'<i>'+esc(String(w.creator).split(',')[0].slice(0,30))+'</i>':'')+'</span>'}
+document.addEventListener('error',ev=>{const t=ev.target;if(t&&t.tagName==='IMG'&&t.classList.contains('cov')&&t.dataset.t!=null)covFail(t)},true);
 function covFail(img){try{const w={type:img.dataset.t||'buch',title:img.dataset.ti||'',creator:img.dataset.cr||''};img.outerHTML=phCover(w,img.classList.contains('lg'))}catch(e){}}
-function cover(w,lg){const img=/\/b\/isbn\//.test(w.cover_url||'')?'':safeImg(w.cover_url);return img?'<img class="cov'+(lg?' lg':'')+'" src="'+esc(img)+'" alt="" loading="lazy" data-t="'+esc(w.type||'')+'" data-ti="'+esc(String(w.title||'').slice(0,60))+'" data-cr="'+esc(String(w.creator||'').slice(0,60))+'" onerror="covFail(this)">':phCover(w,lg)}
+function cover(w,lg){const img=/\/b\/isbn\//.test(w.cover_url||'')?'':safeImg(w.cover_url);return img?'<img class="cov'+(lg?' lg':'')+'" src="'+esc(img)+'" alt="" loading="lazy" data-t="'+esc(w.type||'')+'" data-ti="'+esc(String(w.title||'').slice(0,60))+'" data-cr="'+esc(String(w.creator||'').slice(0,60))+'" >':phCover(w,lg)}
 function nowHTML(){
   // Pro Freund der neueste Titel, an dem er gerade dran ist
   const seen=new Set(),items=[];
@@ -1554,7 +1560,7 @@ async function searchUsers(){
   if(term.length<2){box.innerHTML='';return}
   if(!/^[a-z0-9_.]+$/.test(term)){box.innerHTML='<p class="hint">Benutzernamen bestehen nur aus a–z, 0–9, Punkt und Unterstrich.</p>';return}
   try{
-    const rows=await q(sb.from('profiles').select('id,username,display_name,bio,share_watchlist,role,banned_until,created_at').ilike('username',term+'%').neq('id',myId()).limit(10));
+    const rows=await q(sb.from('profiles').select('id,username,display_name,bio,avatar_url,share_watchlist,created_at').ilike('username',term+'%').neq('id',myId()).limit(10));
     rows.forEach(p=>S.profiles.set(p.id,p));userHits=rows.filter(p=>!isBlocked(p.id));
     box.innerHTML=userHits.length?'<ul class="ulist">'+userHits.map(p=>personRow(p.id,relBtn(p.id))).join('')+'</ul>':'<p class="hint">Niemand gefunden.</p>';
   }catch(e){box.innerHTML='<p class="err">'+esc(errText(e))+'</p>'}
@@ -1649,7 +1655,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.38.j<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.39<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -3533,9 +3539,9 @@ document.addEventListener('click',async ev=>{
       const b=await sb.from('entries').select('id').eq('user_id',myId()).neq('rewatches','{}');L.push('Server: Einträge mit Rewatch: '+(b.error?'FEHLER '+b.error.message:b.data.length));
       const c=await sb.from('blocks').select('blocked').limit(1);L.push('Blockieren (Tabelle): '+(c.error?'FEHLER '+c.error.message:'ok'));
       const d=await sb.rpc('blocked_pair',{a:myId(),b:myId()});L.push('Blockieren (Funktion): '+(d.error?'FEHLER '+d.error.message:'ok'));
-      const m=await sb.from('profiles').select('media').eq('id',myId()).maybeSingle();L.push('Medien-Auswahl: '+(m.error?'FEHLER '+m.error.message:'ok ('+JSON.stringify(m.data&&m.data.media)+')'));
-      const pv=await sb.from('profiles').select('is_private').eq('id',myId()).maybeSingle(),fh=await sb.from('entries').select('feed_hidden').eq('user_id',myId()).limit(1);L.push('Privatsphäre (19): '+(pv.error||fh.error?'FEHLER '+((pv.error||fh.error).message):'ok'));
-      const rp=await sb.from('comments').select('parent_id').limit(1);L.push('Antworten (20): '+(rp.error?'FEHLER '+rp.error.message:'ok'));
+      const m=await sb.rpc('my_profile').then(r=>r.error?sb.from('profiles').select('media').eq('id',myId()).maybeSingle():{data:(r.data||[])[0]||{}});L.push('Medien-Auswahl: '+(m.error?'FEHLER '+m.error.message:'ok ('+JSON.stringify(m.data&&m.data.media)+')'));
+      const pv=await sb.from('profiles').select('is_private').eq('id',myId()).maybeSingle(),mp=await sb.rpc('my_profile'),fh=await sb.from('entries').select('feed_hidden').eq('user_id',myId()).limit(1);L.push('Privatsphäre (19): '+(pv.error||fh.error?'FEHLER '+((pv.error||fh.error).message):'ok'));
+      const rp=await sb.from('comments').select('parent_id').limit(1);L.push('Antworten (20): '+(rp.error?'FEHLER '+rp.error.message:'ok'));L.push('Sicherheit (21): '+(mp.error?'FEHLER '+mp.error.message:'ok'));
       L.push('News: '+S.feed.length+' · oben: '+S.feed.slice(0,3).map(e=>(S.works.get(e.work_id)||{}).title).join(' / '));
       L.push('Flags: noRwCol='+!!S.noRwCol+' noImportCol='+!!S.noImportCol);
     }catch(x){L.push('Fehler: '+x.message)}out.textContent=L.join('\n')}
