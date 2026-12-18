@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-JpsQOAsLmujxMWKxWWezZJ6cRVAZIl8ArzshT+NBanY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-up0P+P3Ds24H8GNQqEKuW8y9t2+MNchHMKTSVUDUr/Q='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>PlotPals</title>
 <meta name="theme-color" content="#0b1220">
 <meta name="description" content="Dein Logbuch für Filme, Serien, Bücher und Games, zusammen mit deinen Freunden.">
@@ -1478,7 +1478,7 @@ function paintEntry(){
     +(S.me&&S.me.role==='admin'&&w.cover_by?'<button type="button" class="linkbtn" data-act="admcov">Admin: geteiltes Cover entfernen</button>':'')
     +'</details>'
     +'<div class="err" id="f-err" role="alert"></div>'
-    +'<div class="actions sticky"><span>'+(isNew?'':'<button class="btn danger" data-act="del">'+(draft.confirmDel?'Wirklich löschen?':'Aus Logbuch löschen')+'</button>')+'</span><span><button class="btn" data-act="save">Speichern</button></span></div></div>');
+    +'<div class="actions sticky"><span>'+(isNew?'':'<button class="btn danger" data-act="del">'+(draft.confirmDel?'Wirklich löschen?':draft.status==='watchlist'?'Aus '+(TYPES[w.type]||TYPES.film).st[0][1]+' entfernen':'Aus Logbuch löschen')+'</button>')+'</span><span><button class="btn" data-act="save">Speichern</button></span></div></div>');
   if(!draft.manual&&(w.type==='film'||w.type==='serie')&&w.source==='tmdb')fillProv();
 }
 function progDone(){if(draft&&draft.work.type==='buch'&&draft.status==='doing'&&draft.progress_page){const tot=(draft.edition&&draft.edition.n)||draft.work.pages||draft.pages;if(tot&&draft.progress_page>=tot){draft.status='done';if(!draft.finished_on)draft.finished_on=dloc();return true}}return false}
