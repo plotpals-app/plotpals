@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-JpsQOAsLmujxMWKxWWezZJ6cRVAZIl8ArzshT+NBanY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-I+BLHbsvx5xNzFRrLMjHXmZodP/BufRCxgdJt9IzpJw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>PlotPals</title>
 <meta name="theme-color" content="#0b1220">
 <meta name="description" content="Dein Logbuch für Filme, Serien, Bücher und Games, zusammen mit deinen Freunden.">
@@ -1457,6 +1457,7 @@ function paintEntry(){
     +((w.type==='film'||w.type==='serie')&&draft.entryId&&!draft.edition&&!w.cover_url&&!fixFor(S.mine.find(x=>x.id===draft.entryId))?'<button class="epbtn rmwarn" data-act="rematch">'+icon(w.type)+'<span><b>Kein Cover? '+(w.type==='film'?'Falscher Film':'Falsche Serie')+'?</b><br><span class="meta">Richtigen Titel wählen, Bewertung bleibt</span></span><span class="go">›</span></button>':'')
     +(!draft.manual&&(w.type==='film'||w.type==='serie')&&w.source==='tmdb'?'<div class="wprov" id="wprov" hidden></div>':'')
     +(!draft.manual?'<div class="wacts"><button type="button" class="pill" data-act="listpick">'+icon('list')+'Zu Liste</button>'+(S.friends.length?'<button type="button" class="pill" data-act="recopen">'+icon('send')+'Empfehlen</button>':'')+'</div>':'')
+    +(w.type==='game'&&w.source==='rawg'?'<button class="epbtn" data-act="gversions">'+icon('game')+'<span><b>Version wählen</b><br><span class="meta">Original, Remaster, Remake oder Edition: die, die du gespielt hast</span></span><span class="go">›</span></button>':'')
     +(w.type==='buch'&&!draft.manual?'<button class="epbtn" data-act="editions">'+icon('buch')+'<span><b>Ausgabe wählen</b><br><span class="meta">'+(draft.edition&&draft.edition.o&&!draft.edition.p?'Eigenes Cover':draft.edition?esc([draft.edition.l?langName(draft.edition.l):'',draft.edition.p,draft.edition.y,draft.edition.n?draft.edition.n+' Seiten':''].filter(Boolean).join(' · ')||'Gewählt'):'Sprache, Verlag, Cover wie bei Goodreads')+'</span></span><span class="go">›</span></button>':'')
     +(w.type==='serie'&&!draft.manual?(p=>'<button class="epbtn" data-act="eps">'+icon('serie')+'<span><b>Staffeln & Episoden</b><br><span class="meta">'+(p&&p.done?esc(p.label):isNew?'Folgen abhaken, Staffeln bewerten':'Folgen abhaken, Staffeln bewerten')+'</span></span><span class="go">›</span></button>')(epProgress(S.mine.find(x=>x.id===draft.entryId)||{})):'')
     +'<label>Status</label><div class="stseg" role="group" aria-label="Status">'+T.st.slice().reverse().map(s=>'<button type="button" data-stv="'+s[0]+'" aria-pressed="'+(draft.status===s[0])+'">'+s[1]+'</button>').join('')+'</div><input type="hidden" id="f-status" value="'+esc(draft.status)+'">'
@@ -1655,7 +1656,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>'
-    +'<p class="mabout">PlotPals · Testphase · Version 5.39.a<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.39.b<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -3315,6 +3316,38 @@ async function moveEntry(old,target){
 }
 async function applyFix(eid,quiet){const e=S.mine.find(x=>x.id===eid),f=fixFor(e);if(!f)return;await moveEntry(e,f.w);if(!quiet){await Promise.all([loadMine(),loadFeed()])}}
 
+/* ---------- Game: gespielte Version wählen (Original, Remaster, Remake, Edition) ---------- */
+const G_VER=/\b(remastered|remaster|remake|resynced|redux|reloaded|definitive|goty|game of the year|complete|deluxe|ultimate|legendary|anniversary|enhanced|special|royal|director'?s cut|hd|edition|collection|trilogy|reforged|reimagined|part i)\b/gi;
+const gBase=t=>String(t||'').replace(/[’‘`´]/g,"'").replace(/[:\-–()]/g,' ').replace(G_VER,' ').replace(/\s+/g,' ').trim();
+function openVersions(){readDraft();const w=draft.work;
+  openSheet('<div class="toolbar"><button class="btn ghost small" data-act="edback">‹ Zurück</button><h2 class="grow" style="text-align:center">Version wählen</h2><span style="width:74px"></span></div><div class="sheet">'
+    +'<p class="hint" style="margin:0 0 10px">Welche Version hast du gespielt? Bewertung, Status, Datum, Spielzeit und Review bleiben erhalten.</p>'
+    +'<form class="lpnew" data-gvf style="margin:0 0 6px"><input id="gvq" type="search" value="'+esc(gBase(w.title))+'" aria-label="Spiel suchen" autocomplete="off"><button class="btn small" type="submit">Suchen</button></form><div id="gvres"><p class="loading">Sucht Versionen …</p></div></div>');
+  runVersions();
+}
+async function runVersions(){
+  const box=$('#gvres'),term=(($('#gvq')||{}).value||'').trim();if(!box||!term)return;box.innerHTML='<p class="loading">Sucht Versionen …</p>';
+  try{
+    // Mit und ohne Nummer suchen (z. B. «AC IV Black Flag» und «AC Black Flag Resynced»)
+    const noNum=term.replace(/\b([ivx]+|\d+)\b/gi,' ').replace(/\s+/g,' ').trim(),terms=[...new Set([term,noNum].filter(t=>t.length>1))];
+    const lists=await Promise.all(terms.map(t=>searchGames(t).catch(()=>[]))),seen=new Set(),core=gNorm(noNum||term).split(' ').filter(x=>x&&!/^\d+$/.test(x)&&x.length>1);
+    let res=lists.flat().filter(w=>!seen.has(w.source_id)&&seen.add(w.source_id));
+    // Nur Spiele, die wirklich dazugehören (die meisten Kernwörter im Namen)
+    res=res.filter(w=>{const n=' '+gNorm(w.title)+' ',hit=core.filter(x=>n.includes(' '+x+' ')).length;return !core.length||hit>=Math.max(1,Math.ceil(core.length*0.6))}).sort((a,b)=>(a.year||9999)-(b.year||9999));
+    S.gvres=res;const cur=String(draft.work.source_id);if(!$('#gvres'))return;
+    $('#gvres').innerHTML=res.length?'<ul class="lalist">'+res.map((w,i)=>'<li><button class="larow" data-act="gvpick" data-i="'+i+'"'+(w.source_id===cur?' disabled aria-disabled="true"':'')+'>'+cover(w)+'<span class="main"><span class="ttl">'+esc(w.title)+'</span><span class="meta">'+esc([w.year||'Jahr unbekannt',w.source_id===cur?'deine Version':''].filter(Boolean).join(' · '))+'</span></span><span class="go">'+(w.source_id===cur?'✓':'›')+'</span></button></li>').join('')+'</ul>'
+      :'<p class="muted pad">Keine weiteren Versionen gefunden. Versuch es mit einem kürzeren Namen.</p>';
+  }catch(e){if($('#gvres'))$('#gvres').innerHTML='<p class="err">'+esc(errText(e))+'</p>'}
+}
+async function versionTo(w,btn){
+  const old=draft.entryId&&S.mine.find(e=>e.id===draft.entryId);
+  if(!old){draft.work=Object.assign({},w);paintEntry();return} // neuer Eintrag: nur die Auswahl ersetzen, Eingaben bleiben
+  btn.disabled=true;btn.querySelector('.go').textContent='…';
+  try{const dbw=await ensureWork(w);await moveEntry(old,dbw);await Promise.all([loadMine(),loadFeed()]);
+    const ne=S.mine.find(e=>e.work_id===dbw.id);toast('Version gespeichert: „'+dbw.title+'“.');
+    if(ne)openEntry(S.works.get(dbw.id),ne);else{closeSheet();render()}
+  }catch(e){btn.disabled=false;btn.querySelector('.go').textContent='›';fail(e)}
+}
 /* ---------- Falschen Film/Serie korrigieren ---------- */
 function openRematch(){
   readDraft();const w=draft.work;
@@ -3486,6 +3519,8 @@ document.addEventListener('click',async ev=>{
   else if(act==='legal'){S.lt=a.dataset.k||'ds'}
   else if(act==='stab'){S.st=a.dataset.k;render();window.scrollTo(0,0)}
   else if(act==='rematch')openRematch();
+  else if(act==='gversions')openVersions();
+  else if(act==='gvpick'){const w=(S.gvres||[])[+a.dataset.i];if(w)versionTo(w,a)}
   else if(act==='fixlist')openFixes();
   else if(act==='fixno'){const e=S.mine.find(x=>x.id===a.dataset.e);if(e){FIXOK.add(e.work_id);try{localStorage.setItem('pp-fixok',JSON.stringify([...FIXOK]))}catch(x){}}if($('.fixlist')&&S.mine.some(x=>fixFor(x)))openFixes();else if(draft&&draft.entryId===a.dataset.e)paintEntry();else{closeSheet();render()}}
   else if(act==='fixone'){a.disabled=true;const inList=!!$('.fixlist');try{const e=S.mine.find(x=>x.id===a.dataset.e),f=fixFor(e);await applyFix(a.dataset.e);toast('Korrigiert.');
@@ -3646,6 +3681,7 @@ async function toggleLike(eid){
 document.addEventListener('submit',async ev=>{
   if(ev.target.matches('[data-isbnf]')){ev.preventDefault();const v=(($('#isbnin')||{}).value||'').replace(/[^\dX]/gi,'');if(/^(97[89]\d{10}|\d{9}[\dX])$/i.test(v)){await stopScan();handleIsbn(v)}else toast('Bitte eine gültige ISBN eingeben (10 oder 13 Stellen).');return}
   if(ev.target.matches('[data-rmf]')){ev.preventDefault();runRematch();return}
+  if(ev.target.matches('[data-gvf]')){ev.preventDefault();runVersions();return}
   if(ev.target.matches('[data-lpnew]')){ev.preventDefault();const i=$('#lpn'),t=(i&&i.value||'').trim();if(!t)return i&&i.focus();
     if(isBanned())return toast('Dein Konto ist gesperrt.');
     try{const l=await q(sb.from('lists').insert({title:t.slice(0,80)}).select('*').single());S.litems.set(l.id,[]);(S.lists=S.lists||[]).unshift(l);await listToggle(l.id,draft.work.id);paintListPick();toast('Liste „'+l.title+'“ erstellt.')}catch(e){fail(e)}return}
