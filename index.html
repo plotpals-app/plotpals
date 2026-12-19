@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-hY7I17y1xZzG0lr0Wc/Q+kbBBU1ScnCMNDdFDjupzFk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-1++RrLrESA2Ty1/DcRTr1ANA9D0n4gvaisSrD5q1Cf8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>PlotPals</title>
 <meta name="theme-color" content="#0b1220">
 <meta name="description" content="Dein Logbuch für Filme, Serien, Bücher und Games, zusammen mit deinen Freunden.">
@@ -992,6 +992,7 @@ async function loadAll(){
   await loadFriends();
   await Promise.all([loadMine(),loadRecs(),loadNotice(),loadFriendAct(),loadLists().catch(()=>{}),loadActivity().catch(()=>{}),loadFixes().catch(()=>{}),loadBlocks().catch(()=>{})]);
   loadSeasonRatings().catch(()=>{});
+  snapshotYears().catch(()=>{});
   await loadEpisodes().catch(()=>{});
   await loadFeed();
   S.loaded=true;startFeedTimer();
@@ -1270,6 +1271,19 @@ function seasonsIn(e,Y){if(e.status==='watchlist')return 0;setTimeout(fillSeason
   se.forEach((cnt,i)=>{const l=by.get(i+1)||[];if(cnt&&l.length>=cnt){full++;const d=l.map(x=>String(x.watched_on||today)).sort().pop();if(d.slice(0,4)===Y)n++}});
   if(e.status==='done'&&seenYear(e)===Y)n+=Math.max(0,(se.length||1)-full);
   return n+rw(e).filter(d=>d.slice(0,4)===Y).length*(se.length||1)}
+// Jahreswechsel: Stand bis Ende Jahr Y (Seiten bzw. Spielminuten) – Grundlage für die faire Aufteilung
+const yOf=d=>+String(d||'').slice(0,4)||0;
+function cumAt(e,Y,k){Y=+Y;const c=e.year_carry||{},tot=k==='p'?(+(S.works.get(e.work_id)||{}).pages||0):(+e.playtime_min||0),cur=k==='p'?(+e.progress_page||0):(+e.playtime_min||0);
+  if(e.status==='done'&&firstSeen(e)&&yOf(firstSeen(e))<=Y)return tot;
+  if(c[Y]&&c[Y][k]!=null)return +c[Y][k];
+  if(e.status==='doing'&&yOf(e.updated_at)&&yOf(e.updated_at)<=Y)return cur;
+  const ks=Object.keys(c).map(Number).filter(y=>y<Y&&c[y]&&c[y][k]!=null).sort((a,b)=>b-a);return ks.length?+c[ks[0]][k]:0}
+const amountIn=(e,Y,k)=>Math.max(0,cumAt(e,Y,k)-cumAt(e,+Y-1,k));
+// Beim ersten Öffnen im neuen Jahr: Stand vom Jahresende bei allem merken, was gerade läuft
+async function snapshotYears(){if(S.noCarryCol||S.snapDone)return;S.snapDone=true;const Y=new Date().getFullYear();
+  for(const e of S.mine||[]){const w=S.works.get(e.work_id)||{};if(e.status!=='doing'||!(w.type==='buch'||w.type==='game'))continue;
+    const uy=yOf(e.updated_at),p=+e.progress_page||0,m=+e.playtime_min||0;if(!uy||uy>=Y||!(p||m))continue;const c=Object.assign({},e.year_carry||{});if(c[uy])continue;
+    c[uy]={p,m};const {error}=await sb.from('entries').update({year_carry:c}).eq('id',e.id);if(error){if(/year_carry/.test(error.message||''))S.noCarryCol=true;return}e.year_carry=c}}
 const timesIn=(e,Y,doneOnly)=>e.status==='watchlist'?0:((!doneOnly||e.status==='done')&&seenYear(e)===Y?1:0)+rw(e).filter(d=>d.slice(0,4)===Y).length;
 const AGAIN={film:'gesehen',serie:'gesehen',buch:'gelesen',game:'gespielt'};
 function bibTabs(t){
@@ -2439,7 +2453,7 @@ function renderReview(el){
   const films=of('film'),books=of('buch'),games=of('game'),series=of('serie'),sS=logged.filter(e=>W(e).type==='serie').reduce((a,e)=>a+seasonsIn(e,Y),0);
   const fMin=films.reduce((a,e)=>a+(W(e).runtime||0)*vc(e),0),fNo=films.filter(e=>!W(e).runtime).length;
   const pages=books.reduce((a,e)=>a+(W(e).pages||0)*vc(e),0),bNo=books.filter(e=>!W(e).pages).length;
-  const gOwn=games.filter(e=>e.playtime_min),gMin=games.reduce((a,e)=>a+(e.playtime_min||W(e).runtime||0),0),gEst=games.filter(e=>!e.playtime_min&&W(e).runtime).length;
+  const gOwn=games.filter(e=>e.playtime_min),gMin=games.filter(e=>!e.playtime_min).reduce((a,e)=>a+(W(e).runtime||0),0)+S.mine.filter(e=>e.playtime_min&&W(e).type==='game').reduce((a,e)=>a+amountIn(e,Y,'m'),0),gEst=games.filter(e=>!e.playtime_min&&W(e).runtime).length;
   const watch=fMin+epMin,hrs=m=>Math.round(m/60).toLocaleString('de-CH'),num=n=>n.toLocaleString('de-CH');
   const rated=inY.filter(e=>e.rating>0),avg=rated.length?rated.reduce((s,e)=>s+ +e.rating,0)/rated.length:0;
   const mon=Array.from({length:12},(_,i)=>sum(inY,e=>{const d=firstSeen(e),ds=(String(d).slice(0,4)===Y?[d]:[]).concat(rw(e).filter(x=>x.slice(0,4)===Y));return ds.filter(x=>+String(x).slice(5,7)===i+1).length})),mx=Math.max(1,...mon);
@@ -2653,7 +2667,7 @@ function exportCSV(){
 }
 function exportJSON(){
   const data={app:'PlotPals',version:1,exported_at:new Date().toISOString(),profile:{username:S.me.username,display_name:S.me.display_name,bio:S.me.bio},
-    entries:S.mine.map(e=>({work:S.works.get(e.work_id),playtime_min:e.playtime_min||null,progress_page:e.progress_page||null,edition:e.edition||null,status:e.status,rating:e.rating,review:e.review,spoiler:!!e.spoiler,finished_on:e.finished_on,rewatches:rw(e),is_public:e.is_public,created_at:e.created_at,episodes:(EP.get(e.id)||[]).map(x=>({season:x.season,episode:x.episode,rating:x.rating})),seasons_rated:SR.get(e.id)||null})),
+    entries:S.mine.map(e=>({work:S.works.get(e.work_id),year_carry:e.year_carry||null,playtime_min:e.playtime_min||null,progress_page:e.progress_page||null,edition:e.edition||null,status:e.status,rating:e.rating,review:e.review,spoiler:!!e.spoiler,finished_on:e.finished_on,rewatches:rw(e),is_public:e.is_public,created_at:e.created_at,episodes:(EP.get(e.id)||[]).map(x=>({season:x.season,episode:x.episode,rating:x.rating})),seasons_rated:SR.get(e.id)||null})),
     goals:(S.me&&S.me.goals)||{},lists:(S.lists||[]).map(l=>({title:l.title,description:l.description||'',is_public:l.is_public,ranked:l.ranked,items:(S.litems.get(l.id)||[]).map(x=>({work:S.works.get(x.work_id)||null,position:x.position,note:x.note||null})).filter(x=>x.work)}))};
   download('plotpals-backup-'+dloc()+'.json',JSON.stringify(data,null,1),'application/json');toast('Sicherung erstellt.');
 }
@@ -2960,7 +2974,7 @@ const gnum=n=>(+n||0).toLocaleString('de-CH');
 function goalRows(y){
   const g=goalsOf(y);if(!g)return null;
   const done=S.mine.filter(e=>timesIn(e,String(y),true)>0),now=new Date(),st=new Date(y,0,1),en=new Date(y+1,0,1),frac=Math.max(0,Math.min(1,(now-st)/(en-st)));
-  const Y=String(y),pagesOf=e=>{const w=S.works.get(e.work_id)||{};let n=(+w.pages||0)*timesIn(e,Y,true);if(e.status==='doing'&&String(e.updated_at||'').slice(0,4)===Y)n+=Math.max(0,+e.progress_page||0);return n};
+  const Y=String(y),pagesOf=e=>{const w=S.works.get(e.work_id)||{};return amountIn(e,Y,'p')+(+w.pages||0)*rw(e).filter(d=>d.slice(0,4)===Y).length};
   return myMedia().filter(t=>+g[t]>0).map(t=>{const pg=t==='buch'&&g.buchUnit==='p',ss=t==='serie'&&g.serieUnit==='s',of=S.mine.filter(e=>(S.works.get(e.work_id)||{}).type===t);
     const n=pg?of.reduce((a,e)=>a+pagesOf(e),0):ss?of.reduce((a,e)=>a+seasonsIn(e,Y),0):done.filter(e=>(S.works.get(e.work_id)||{}).type===t).reduce((a,e)=>a+timesIn(e,Y,true),0),goal=+g[t],exp=goal*frac;
     const miss=pg?of.filter(e=>timesIn(e,Y,true)>0&&!(+(S.works.get(e.work_id)||{}).pages)).length:0;
