@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-4Op2ecg6ZGxU0p15cb4frpI21Ifr/4mNue5Vp46mX6I='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-0/xcJu5UWrpb9k3IZlTjsGTn+gxbJoTomrLiFaherl0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>PlotPals</title>
 <meta name="theme-color" content="#0b1220">
 <meta name="description" content="Dein Logbuch für Filme, Serien, Bücher und Games, zusammen mit deinen Freunden.">
@@ -471,6 +471,8 @@ input[type=checkbox]:checked{background:var(--accent) url("data:image/svg+xml,%3
 input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 input[type=checkbox]:disabled{opacity:.45;cursor:default}
 .selrow input[type=checkbox]:checked{background-color:var(--danger);border-color:var(--danger)}
+.scanrow{display:flex;gap:8px}.scanrow .scanbtn{flex:1}
+.stbtns{display:flex;gap:10px}.stbtns .btn{flex:1;min-height:48px}.shrow{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.shrow .main{flex:1;display:flex;flex-direction:column;min-width:0}.shrow .cov{width:40px;height:60px;border-radius:6px}
 .doinghd{font-weight:700;margin:12px 0 2px;font-size:.95rem}.doinghd .meta{font-weight:500}.doingl{margin-bottom:6px}
 .sortbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 2px}
 .sortsel{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:0 4px 0 10px;color:var(--muted)}
@@ -1389,7 +1391,7 @@ function liRow(e){return '<li>'+(S.sel?'<label class="selrow"><input type="check
 /* ---------- Hinzufügen: Suche ---------- */
 let addType='film',lastHits=[],searchT=0;
 function paintBLang(){const b=$('#blang');if(!b)return;S.bl=S.bl||'all';
-  b.innerHTML=addType==='buch'?'<button type="button" class="btn ghost scanbtn" data-act="scan">'+icon('scan')+' Strichcode scannen</button><div class="chips" style="margin:8px 0 0">'+[['all','Alle Sprachen'],['de','Deutsch'],['en','Englisch']].map(c=>'<button class="chipb" data-bl="'+c[0]+'" aria-pressed="'+(S.bl===c[0])+'">'+c[1]+'</button>').join('')+'</div>':''}
+  b.innerHTML=addType==='buch'?'<div class="scanrow"><button type="button" class="btn ghost scanbtn" data-act="scan">'+icon('scan')+' Strichcode scannen</button><button type="button" class="btn ghost scanbtn" data-act="shelf">'+icon('buch')+' Ganzes Regal</button></div><div class="chips" style="margin:8px 0 0">'+[['all','Alle Sprachen'],['de','Deutsch'],['en','Englisch']].map(c=>'<button class="chipb" data-bl="'+c[0]+'" aria-pressed="'+(S.bl===c[0])+'">'+c[1]+'</button>').join('')+'</div>':''}
 function openAdd(){
   if(!usesT(addType))addType=myMedia()[0];
   openSheet('<div class="toolbar"><h2 class="grow">Titel hinzufügen</h2><button class="btn ghost small" data-act="close">Schließen</button></div>'
@@ -1431,24 +1433,26 @@ const SCAN_LIB='https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8';
 let scanner=null;
 function loadScanLib(){return new Promise((res,rej)=>{if(window.Html5Qrcode||window.__Html5QrcodeLibrary__)return res();const s=document.createElement('script');s.src=SCAN_LIB;s.onload=()=>res();s.onerror=()=>rej(new Error('Scanner konnte nicht geladen werden.'));document.head.appendChild(s)})}
 async function stopScan(){try{if(scanner){await scanner.stop();scanner.clear()}}catch(e){}scanner=null}
-async function openScan(){
+function scanCam(onCode,continuous){return (async()=>{
+    await loadScanLib();const L=window.__Html5QrcodeLibrary__||window,H=L.Html5Qrcode||window.Html5Qrcode,F=L.Html5QrcodeSupportedFormats||window.Html5QrcodeSupportedFormats;
+    scanner=new H('scanbox',{formatsToSupport:F?[F.EAN_13]:undefined,verbose:false,experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
+    let busy=false,last='',lastT=0;
+    await scanner.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>({width:Math.min(300,w*.85),height:Math.min(140,h*.4)})},async txt=>{
+      const c=String(txt).replace(/\D/g,'');if(busy||!/^97[89]\d{10}$/.test(c))return;if(continuous&&c===last&&Date.now()-lastT<4000)return;
+      busy=true;last=c;lastT=Date.now();try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
+      if(!continuous)await stopScan();try{await onCode(c)}finally{busy=false}},()=>{});
+  })().catch(e=>{const p=$('#scanerr');if(p){p.hidden=false;p.textContent=/Permission|NotAllowed/i.test(String(e&&(e.name||e.message||e)))?'Die Kamera ist nicht erlaubt. Erlaube den Kamerazugriff in den Einstellungen oder tippe die ISBN unten ein.':'Die Kamera konnte nicht gestartet werden. Tippe die ISBN unten ein.'}})}
+async function openScan(mode){
+  S.scanMode=mode||'search';
   openSheet('<div class="toolbar"><h2 class="grow">Strichcode scannen</h2><button class="btn ghost small" data-act="scanclose">Abbrechen</button></div>'
     +'<p class="hint" style="margin:0 0 10px">Halte die Kamera auf den Strichcode hinten auf dem Buch (die Nummer beginnt mit 978 oder 979).</p>'
     +'<div id="scanbox" class="scanbox"></div><p class="err" id="scanerr" hidden></p>'
     +'<form class="edsearch" data-isbnf style="margin-top:12px"><input id="isbnin" type="text" inputmode="numeric" maxlength="17" placeholder="Oder ISBN eintippen"><button class="btn small">Suchen</button></form>');
-  try{
-    await loadScanLib();const L=window.__Html5QrcodeLibrary__||window,H=L.Html5Qrcode||window.Html5Qrcode,F=L.Html5QrcodeSupportedFormats||window.Html5QrcodeSupportedFormats;
-    scanner=new H('scanbox',{formatsToSupport:F?[F.EAN_13]:undefined,verbose:false,experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
-    let done=false;
-    await scanner.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>({width:Math.min(300,w*.85),height:Math.min(140,h*.4)})},async txt=>{
-      const c=String(txt).replace(/\D/g,'');if(done||!/^97[89]\d{10}$/.test(c))return;done=true;
-      try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
-      await stopScan();await handleIsbn(c)},()=>{});
-  }catch(e){const p=$('#scanerr');if(p){p.hidden=false;p.textContent=/Permission|NotAllowed/i.test(String(e&&(e.name||e.message||e)))?'Die Kamera ist nicht erlaubt. Erlaube den Kamerazugriff in den Einstellungen oder tippe die ISBN unten ein.':'Die Kamera konnte nicht gestartet werden. Tippe die ISBN unten ein.'}}
+  scanCam(c=>handleIsbn(c),false);return;
 }
 // ISBN -> Buch suchen, Ausgabe merken, schon vorhanden? dann bestehenden Eintrag öffnen
-async function handleIsbn(isbn){
-  isbn=String(isbn).replace(/[^\dX]/gi,'').toUpperCase();toast('Suche ISBN '+isbn+' …');
+// ISBN → Werk und genau diese Ausgabe (Google Books + Open Library)
+async function isbnInfo(isbn){
   let w=null,ed=null;
   try{const r=await gbFetch('https://www.googleapis.com/books/v1/volumes?q='+encodeURIComponent('isbn:'+isbn));if(r.ok){const it=((await r.json()).items||[])[0];if(it){const v=it.volumeInfo||{},img=((v.imageLinks||{}).thumbnail||'').replace(/^http:/,'https:').replace('&edge=curl','');
     w={type:'buch',source:'googlebooks',source_id:it.id,title:v.title||'',year:+(String(v.publishedDate||'').slice(0,4))||null,creator:(v.authors||[]).slice(0,2).join(', '),cover_url:safeImg(img)||''};
@@ -1460,6 +1464,12 @@ async function handleIsbn(isbn){
   if(!w){try{const r=await fetchT('https://openlibrary.org/search.json?limit=1&fields=key,title,author_name,first_publish_year,cover_i,number_of_pages_median&q='+encodeURIComponent('isbn:'+isbn),{},10000);if(r.ok){const d=((await r.json()).docs||[])[0];if(d){
     w={type:'buch',source:'openlibrary',source_id:String(d.key).replace('/works/',''),title:d.title,year:d.first_publish_year||null,creator:(d.author_name||[]).slice(0,2).join(', '),cover_url:d.cover_i?'https://covers.openlibrary.org/b/id/'+d.cover_i+'-M.jpg':''};
     ed={t:d.title,c:w.cover_url,y:w.year,p:'',l:'',i:isbn,n:d.number_of_pages_median||null}}}}catch(e){}}
+  return {w,ed}}
+async function handleIsbn(isbn){
+  isbn=String(isbn).replace(/[^\dX]/gi,'').toUpperCase();
+  if(S.scanMode==='edition')return edScanResult(isbn);
+  toast('Suche ISBN '+isbn+' …');
+  const {w,ed}=await isbnInfo(isbn);
   if(!w){closeSheet();openAdd();addType='buch';document.querySelectorAll('[data-addt]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.addt==='buch'));paintBLang();const q=$('#sq');if(q)q.value='';
     const h=$('#hits');if(h)h.innerHTML='<p class="hint">Zur ISBN '+esc(isbn)+' wurde kein Buch gefunden. Such nach dem Titel oder trag es selbst ein.</p><button class="linkbtn" data-act="manual">Selbst eintragen</button>';return}
   // Schon in der Bibliothek? (gleiche ISBN, gleiche Ausgabe oder gleicher Titel und Autor)
@@ -1733,7 +1743,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +(isAdmin()?'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>':'')
-    +'<p class="mabout">PlotPals · Testphase · Version 5.42.b<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.43<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2148,7 +2158,8 @@ async function repairCovers(){
   if(S.view==='import')render();
 }
 function renderImport(el){
-  let h='<h2 style="margin:4px 0 6px">Import & Export</h2><p class="hint">Hol deine Geschichte zu PlotPals oder nimm deine Daten mit. Titel, die du schon hast, werden beim Import übersprungen.</p>';
+  let h='<h2 style="margin:4px 0 6px">Import & Export</h2><p class="hint">Hol deine Geschichte zu PlotPals oder nimm deine Daten mit. Titel, die du schon hast, werden beim Import übersprungen.</p>'
+    +(usesT('buch')&&!IMP.running?'<button class="epbtn" data-act="shelf" style="margin-top:12px">'+icon('scan')+'<span><b>Bücherregal scannen</b><br><span class="meta">Kein Goodreads? Scanne deine Bücher eins nach dem anderen, jeweils mit der richtigen Ausgabe.</span></span><span class="go">›</span></button>':'');
   if(IMP.running)h+='<div class="recbox" style="margin-top:14px"><b id="imp-txt">Läuft …</b><div class="pbar" style="margin-top:10px"><i id="imp-bar" style="width:0%;background:var(--accent)"></i></div><p class="hint" style="margin-top:8px">Bitte die App offen lassen. Bei vielen Titeln dauert es ein paar Minuten.</p></div>';
   else if(IMP.result){const r=IMP.result;
     h+='<div class="recbox" style="margin-top:14px"><h3>Fertig! ✓</h3><p style="margin:0">'+r.done+' Titel importiert'+(r.skipped?', '+r.skipped+' waren schon da':'')+(r.rw?' (bei '+r.rw+' davon „nochmal gesehen“ ergänzt)':'')+(r.failed?', '+r.failed+' fehlgeschlagen':'')+'.'+(r.lists?' '+r.lists+(r.lists===1?' Liste':' Listen')+' wiederhergestellt.':'')+(r.seasons?' '+r.seasons+' Staffel-Bewertungen übernommen.':'')+(r.goals?' Jahresziele übernommen.':'')+(r.pages?' Seitenzahlen ergänzt: '+r.pages+'.':'')+(r.eps?' Gesehene Folgen: '+r.eps+'.':'')+'</p>'
@@ -2536,11 +2547,64 @@ async function runFill(){
   await fillStats(ws,(n,t)=>{const p=$('#rvprog');if(p)p.textContent='Laufzeiten und Seitenzahlen werden ergänzt: '+n+' von '+t+' …'});
   S.rvBusy=false;if(S.noStatsFn)toast('Für den Jahresrückblick fehlt noch das SQL-Update.');if(S.view==='rueckblick')render();
 }
+/* ---------- Bücherregal scannen: viele Bücher nacheinander ---------- */
+function openShelf(){S.scanMode='shelf';S.shelf=S.shelf&&S.shelf.open?S.shelf:{open:true,st:null,items:[],seen:new Set()};paintShelf()}
+function paintShelf(){const sh=S.shelf;
+  if(!sh.st){openSheet('<div class="toolbar"><h2 class="grow">Bücherregal scannen</h2><button class="btn ghost small" data-act="shelfend">Schliessen</button></div>'
+    +'<p class="hint" style="margin:0 0 12px">Scanne deine Bücher eins nach dem anderen. Jedes Buch kommt mit genau dieser Ausgabe in deine Bibliothek. Deine Freunde sehen dafür keine Beiträge im Feed.</p>'
+    +'<p style="margin:0 0 8px;font-weight:600">Als was sollen die Bücher eingetragen werden?</p>'
+    +'<div class="stbtns"><button class="btn" data-act="shelfst" data-k="done">Gelesen</button><button class="btn ghost" data-act="shelfst" data-k="watchlist">Leseliste</button></div>'
+    +'<p class="hint" style="margin-top:10px">«Gelesen» bekommt kein Datum und zählt deshalb nicht fürs Jahresziel. Du kannst es bei einzelnen Büchern später ergänzen.</p>');return}
+  openSheet('<div class="toolbar"><h2 class="grow">Regal: '+(sh.st==='done'?'Gelesen':'Leseliste')+'</h2><button class="btn small" data-act="shelfend">Fertig</button></div>'
+    +'<div id="scanbox" class="scanbox"></div><p class="err" id="scanerr" hidden></p>'
+    +'<form class="edsearch" data-isbnf style="margin-top:10px"><input id="isbnin" type="text" inputmode="numeric" maxlength="17" placeholder="Oder ISBN eintippen"><button class="btn small">Hinzufügen</button></form>'
+    +'<p class="meta" id="shelfcount" style="margin:12px 0 4px">'+shelfCount()+'</p><ul class="lalist" id="shelflist">'+sh.items.map(shelfRow).join('')+'</ul>');
+  scanCam(c=>shelfAdd(c),true);
+}
+function shelfCount(){const n=S.shelf.items.filter(x=>x.ok).length;return n?n+(n===1?' Buch':' Bücher')+' hinzugefügt':'Halte die Kamera auf den Strichcode hinten auf dem Buch.'}
+function shelfRow(x){return '<li class="shrow" data-k="'+esc(x.isbn)+'">'+(x.w?cover(x.w):'<span class="cov ph"></span>')+'<span class="main"><span class="ttl">'+esc(x.w?x.w.title:'ISBN '+x.isbn)+'</span><span class="meta">'+esc(x.msg)+'</span></span>'
+  +(x.ok&&x.eid?'<button class="nsx" data-act="shelfdel" data-e="'+esc(x.eid)+'" aria-label="'+esc((x.w||{}).title||'')+' wieder entfernen">✕</button>':'')+'</li>'}
+function shelfPaintList(){const l=$('#shelflist'),c=$('#shelfcount');if(l)l.innerHTML=S.shelf.items.map(shelfRow).join('');if(c)c.textContent=shelfCount()}
+async function shelfAdd(isbn){const sh=S.shelf;if(!sh||!sh.st)return;isbn=String(isbn).replace(/[^\dX]/gi,'').toUpperCase();
+  if(sh.seen.has(isbn)){toast('Schon gescannt.');return}sh.seen.add(isbn);
+  const it={isbn,msg:'Sucht …',w:null,ok:false};sh.items.unshift(it);shelfPaintList();
+  try{const {w,ed}=await isbnInfo(isbn);
+    if(!w){it.msg='Nicht gefunden. Such später nach dem Titel.';shelfPaintList();return}
+    it.w={type:'buch',title:w.title,cover_url:(ed&&ed.c)||w.cover_url};
+    let ex=S.mine.find(x=>(x.edition&&x.edition.i===isbn)||(S.works.get(x.work_id)||{}).source_id==='isbn:'+isbn);
+    if(!ex){const exw=await existingWork(w);if(exw)ex=S.mine.find(x=>x.work_id===exw.id);if(!ex)ex=twinEntry(w)}
+    if(ex){it.msg='Schon in deiner Bibliothek';shelfPaintList();return}
+    const dbw=await ensureWork(w),row={work_id:dbw.id,status:sh.st,is_public:true,finished_on:null};
+    if(ed&&!S.noEdCol)row.edition={t:String(ed.t||'').slice(0,300),c:safeImg(ed.c)||'',y:ed.y||null,p:String(ed.p||'').slice(0,120),l:String(ed.l||'').slice(0,8),i:isbn,n:ed.n||null,q:'isbn'};
+    if(!S.noImportCol)row.imported=true; // kein Feed-Beitrag, kein Jahresziel
+    let r=await sb.from('entries').insert(row).select('id').maybeSingle();
+    if(r.error&&/imported/.test(r.error.message||'')){S.noImportCol=true;delete row.imported;r=await sb.from('entries').insert(row).select('id').maybeSingle()}
+    if(r.error&&/edition/.test(r.error.message||'')){S.noEdCol=true;delete row.edition;r=await sb.from('entries').insert(row).select('id').maybeSingle()}
+    if(r.error)throw r.error;
+    it.ok=true;it.eid=r.data&&r.data.id;it.msg=(sh.st==='done'?'✓ Gelesen':'✓ Leseliste')+(ed&&ed.n?' · '+ed.n+' Seiten':'');
+    if(ed&&ed.n&&!dbw.pages)sb.rpc('set_work_stats',{p_work:dbw.id,p_runtime:null,p_pages:ed.n}).then(()=>{},()=>{});
+    S.shelfDirty=true;
+  }catch(e){it.msg=errText(e)}
+  shelfPaintList();
+}
+async function shelfEnd(){await stopScan();S.scanMode='search';const n=S.shelf?S.shelf.items.filter(x=>x.ok).length:0;S.shelf=null;closeSheet();
+  if(S.shelfDirty){S.shelfDirty=false;await loadMine();render()}if(n)toast(n+(n===1?' Buch':' Bücher')+' in deiner Bibliothek.')}
+async function edScanResult(isbn){
+  toast('Suche ISBN '+isbn+' …');const {w,ed}=await isbnInfo(isbn);S.scanMode='search';
+  if(!ed){toast('Zur ISBN '+isbn+' wurde keine Ausgabe gefunden.');openEditions();return}
+  // Gehört die gescannte Ausgabe überhaupt zu diesem Buch? Sonst nachfragen statt still zu überschreiben
+  const same=!w||coreT(w.title)===coreT(draft.work.title)||(w.creator&&draft.work.creator&&normT(w.creator).split(' ').pop()===normT(draft.work.creator).split(' ').pop());
+  if(!same&&!confirm('Gescannt: „'+ed.t+'“. Das scheint ein anderes Buch zu sein als „'+draft.work.title+'“. Trotzdem als Ausgabe übernehmen?')){openEditions();return}
+  draft.edition={t:String(ed.t||'').slice(0,300),c:safeImg(ed.c)||'',y:ed.y||null,p:String(ed.p||'').slice(0,120),l:String(ed.l||'').slice(0,8),i:isbn,n:ed.n||null,q:'isbn'};
+  if(ed.n&&!draft.pages)draft.pages=ed.n;
+  paintEntry();toast('Ausgabe übernommen'+(ed.n?' · '+ed.n+' Seiten':'')+'. Speichern nicht vergessen.');
+}
 async function openEditions(term){
   if(term===undefined){readDraft();S.edTerm=''}else S.edTerm=term;const w=draft.work;S.edLang=S.edLang||'all';
   const paint=list=>{
     const f=list?list.filter(x=>S.edLang==='all'||x.l===S.edLang):null;
     openSheet('<div class="toolbar"><h2 class="grow">Ausgabe wählen</h2><button class="btn ghost small" data-act="edback">Zurück</button></div>'
+      +'<button class="epbtn" data-act="edscan" style="margin:0 0 10px">'+icon('scan')+'<span><b>ISBN scannen</b><br><span class="meta">Buch aus dem Regal nehmen und Strichcode scannen</span></span><span class="go">›</span></button>'
       +'<div class="chips">'+[['all','Alle'],['de','Deutsch'],['en','Englisch']].map(c=>'<button class="chipb" data-edl="'+c[0]+'" aria-pressed="'+(S.edLang===c[0])+'">'+c[1]+'</button>').join('')+'</div>'
       +'<form class="edsearch" data-edq><input type="search" id="edq" placeholder="Anders suchen, z. B. englischer Titel" value="'+esc(S.edTerm||'')+'"><button class="btn small">Suchen</button></form>'
       +(draft.edition?'<button class="linkbtn" data-act="edclear" style="margin:6px 0">Standard-Ausgabe verwenden</button>':'')
@@ -3558,7 +3622,12 @@ document.addEventListener('click',async ev=>{
   else if(act==='pwopen'){S.pwOpen=!S.pwOpen;render();if(S.pwOpen)setTimeout(()=>{const x=$('#pw1');if(x)x.focus()},50)}
   else if(act==='qok'){const e=S.mine.find(x=>x.id===a.dataset.e);if(e){const ed=Object.assign({},e.edition,{q:'ok'});const {error}=await sb.from('entries').update({edition:ed}).eq('id',e.id);if(!error){e.edition=ed;render()}}}
   else if(act==='scan'){openScan()}
-  else if(act==='scanclose'){await stopScan();closeSheet();openAdd()}
+  else if(act==='scanclose'){await stopScan();closeSheet();if(S.scanMode==='edition'){S.scanMode='search';openEditions()}else openAdd()}
+  else if(act==='edscan'){openScan('edition')}
+  else if(act==='shelf'){openShelf()}
+  else if(act==='shelfst'){S.shelf.st=a.dataset.k;paintShelf()}
+  else if(act==='shelfend'){shelfEnd()}
+  else if(act==='shelfdel'){const eid=a.dataset.e,it=S.shelf&&S.shelf.items.find(x=>x.eid===eid);const {error}=await sb.from('entries').delete().eq('id',eid);if(error)fail(error);else if(it){it.ok=false;it.eid=null;it.msg='Wieder entfernt';S.shelfDirty=true;shelfPaintList()}}
   else if(act==='cmore'){(S.cOpen=S.cOpen||new Set()).add(a.dataset.e);render()}
   else if(act==='brvx'){S.brv=false;render()}
   else if(act==='brx'){S.br=null;render()}
@@ -3641,7 +3710,7 @@ document.addEventListener('click',async ev=>{
     }catch(x){L.push('Fehler: '+x.message)}out.textContent=L.join('\n')}
   else if(act==='onbnext'){if(S.onb===2){try{await saveMedia(S.onbSel)}catch(e){fail(e)}render()}S.onb++;paintOnb()}
   else if(act==='onbtog'){const t=a.dataset.t,c=S.onbSel;if(c.includes(t)){if(c.length===1)return toast('Mindestens eines muss bleiben.');S.onbSel=c.filter(x=>x!==t)}else S.onbSel=ORDER.filter(x=>c.includes(x)||x===t);paintOnb()}
-  else if(act==='onbdone'){const go=a.dataset.go;closeSheet();if(go==='add')setTimeout(openAdd,50);else if(go==='freunde')location.hash='#freunde'}
+  else if(act==='onbdone'){const go=a.dataset.go;closeSheet();if(go==='add')setTimeout(openAdd,50);else if(go==='shelf')setTimeout(openShelf,50);else if(go==='freunde')location.hash='#freunde'}
   else if(act==='tmode'){try{localStorage.setItem('pp-titles',a.dataset.k)}catch(e){}render();if(a.dataset.k==='orig'){S.mine.forEach(e=>{const w=S.works.get(e.work_id);if(w)dTitle(w)})}}
   else if(act==='medtog'){const t=a.dataset.t,c=myMedia();const n=c.includes(t)?c.filter(x=>x!==t):ORDER.filter(x=>c.includes(x)||x===t);if(!n.length)return toast('Mindestens eines muss bleiben.');try{await saveMedia(n);toast(c.includes(t)?TYPES[t].label+' ausgeblendet.':TYPES[t].label+' eingeblendet.');render()}catch(e){fail(e)}}
   else if(act==='edclear'){draft.edition=null;paintEntry()}
@@ -3734,7 +3803,7 @@ async function toggleLike(eid){
   catch(e){S.likes.set(eid,l);render();fail(e)}
 }
 document.addEventListener('submit',async ev=>{
-  if(ev.target.matches('[data-isbnf]')){ev.preventDefault();const v=(($('#isbnin')||{}).value||'').replace(/[^\dX]/gi,'');if(/^(97[89]\d{10}|\d{9}[\dX])$/i.test(v)){await stopScan();handleIsbn(v)}else toast('Bitte eine gültige ISBN eingeben (10 oder 13 Stellen).');return}
+  if(ev.target.matches('[data-isbnf]')){ev.preventDefault();const v=(($('#isbnin')||{}).value||'').replace(/[^\dX]/gi,'');if(/^(97[89]\d{10}|\d{9}[\dX])$/i.test(v)){if(S.scanMode==='shelf'){$('#isbnin').value='';shelfAdd(v)}else{await stopScan();handleIsbn(v)}}else toast('Bitte eine gültige ISBN eingeben (10 oder 13 Stellen).');return}
   if(ev.target.matches('[data-rmf]')){ev.preventDefault();runRematch();return}
   if(ev.target.matches('[data-lpnew]')){ev.preventDefault();const i=$('#lpn'),t=(i&&i.value||'').trim();if(!t)return i&&i.focus();
     if(isBanned())return toast('Dein Konto ist gesperrt.');
@@ -3811,7 +3880,7 @@ function paintOnb(){
     +'<li>'+icon('freunde')+'<span><b>Freunde finden:</b> Unter <b>Freunde</b> suchst du nach Benutzernamen.</span></li>'
     +'<li>'+icon('bubble')+'<span><b>Kommentare gibt es bei Reviews.</b> Schreibst du zu deiner Bewertung ein paar Worte, können Freunde darauf antworten. Sterne allein bekommen ein 👍, aber keine Kommentare.</span></li>'
     +'<li>'+icon('upload')+'<span><b>Schon woanders gesammelt?</b> Hol deine Daten aus Letterboxd oder Goodreads: <b>Einstellungen → Import &amp; Export</b>.</span></li></ol>'
-    +dots+'<button class="btn" data-act="onbdone" data-go="add">Ersten Titel eintragen</button><button class="btn ghost" data-act="onbdone" data-go="freunde">Freunde finden</button><button class="linkbtn onbskip" data-act="onbdone">Später</button></div>';
+    +dots+'<button class="btn" data-act="onbdone" data-go="add">Ersten Titel eintragen</button>'+(myMedia().includes('buch')?'<button class="btn ghost" data-act="onbdone" data-go="shelf">Bücherregal scannen</button>':'')+'<button class="btn ghost" data-act="onbdone" data-go="freunde">Freunde finden</button><button class="linkbtn onbskip" data-act="onbdone">Später</button></div>';
   openSheet(h)}
 /* ---------- Start ---------- */
 async function boot(){
