@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-0/xcJu5UWrpb9k3IZlTjsGTn+gxbJoTomrLiFaherl0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-6Z+7+3GKFOLiSuRLSgKL+/bfFLb5e2TlvIubyZ43c3o='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>PlotPals</title>
 <meta name="theme-color" content="#0b1220">
 <meta name="description" content="Dein Logbuch für Filme, Serien, Bücher und Games, zusammen mit deinen Freunden.">
@@ -219,6 +219,7 @@ textarea{min-height:90px;resize:vertical}
 .share{display:flex;gap:3px;height:34px;margin:8px 0 6px}
 .share span{display:grid;place-items:center;min-width:8px;border-radius:8px;font-size:.8rem;font-weight:700;color:#0b1220;font-variant-numeric:tabular-nums;overflow:hidden}
 .shareh{font-size:1rem;font-weight:700;margin:4px 0 0}
+.pprog{display:block;margin-top:6px;font-size:.9rem;color:var(--muted)}.pprog b{color:var(--c)}.pprog .pbar{height:6px;margin-top:5px;max-width:260px}
 .pbar{display:block;height:8px;border-radius:999px;background:var(--surface2);margin-top:7px;overflow:hidden}
 .pbar i{display:block;height:100%;border-radius:999px}
 .legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 16px;margin:0;padding:0;list-style:none}
@@ -1200,6 +1201,9 @@ function poster(w,attrs){
   if(img)return '<button class="poster img" style="--c:'+T.color+'" '+(attrs||'')+'><img src="'+esc(img)+'" alt="" loading="lazy"><span class="pinfo"><span class="ptype">'+icon(w.type)+T.one+'</span><span class="ptitle">'+esc(dTitle(w))+'</span><span class="psub">'+esc(workSub(w))+'</span></span></button>';
   return '<button class="poster" style="--c:'+T.color+'" '+(attrs||'')+'><span class="pico">'+icon(w.type)+'</span><span class="ptype">'+icon(w.type)+T.one+'</span><span class="ptitle">'+esc(dTitle(w))+'</span><span class="psub">'+esc(workSub(w))+'</span></button>';
 }
+// Lesefortschritt im Feed: nur bei Büchern, die gerade gelesen werden
+function progLine(e,w){if(w.type!=='buch'||e.status!=='doing')return'';const rp=readProg(e,w);if(!rp)return'';
+  return '<span class="pprog" style="--c:'+TYPES.buch.color+'"><span>Seite '+rp.pg.toLocaleString('de-CH')+(rp.tot?' von '+rp.tot.toLocaleString('de-CH'):'')+(rp.pct!=null?' · <b>'+rp.pct+'%</b>':'')+'</span>'+(rp.pct!=null?'<span class="pbar"><i style="width:'+rp.pct+'%;background:var(--c)"></i></span>':'')+'</span>'}
 function postHTML(e){
   const w=ew(e,S.works.get(e.work_id));if(!w)return'';
   const mine=e.user_id===myId(),likes=S.likes.get(e.id)||[],cms=S.comments.get(e.id)||[],liked=likes.includes(myId()),ea='data-e="'+esc(e.id)+'"';
@@ -1207,7 +1211,7 @@ function postHTML(e){
   // Kompakt wie ein Logbuch; grosses Cover nur bei längerer Review
   const hasRv=!!String(e.review||'').trim(),big=String(e.review||'').trim().length>=140,cfo=hasRv&&((S.cfOpen&&S.cfOpen.has(e.id))||(S.replyTo&&S.replyTo.e===e.id));
   return '<article class="post'+(big?' big':' compact')+'" id="p-'+esc(e.id)+'"><div class="phead">'+av(e.user_id)+'<div class="main">'+who+' <span class="meta">· '+esc(mine?(e.status==='done'&&rw(e).length&&lastSeen(e)===rw(e).pop()?'Nochmal '+AGAIN[w.type]:stLabel(w.type,e.status)):({doing:{film:'schaut gerade',serie:'schaut gerade',buch:'liest gerade',game:'zockt gerade'},done:{film:'hat gesehen',serie:'hat gesehen',buch:'hat gelesen',game:'hat durchgespielt'}}[e.status]||{})[w.type]||stLabel(w.type,e.status)).replace(/^hat /,e.status==='done'&&rw(e).length&&lastSeen(e)===rw(e).pop()?'hat nochmal ':'hat ')+(mine&&!e.is_public?' · nur für dich':'')+'</span><br><span class="meta">'+ago(e.updated_at)+'</span></div><button class="pmore" data-act="postmenu" '+ea+' aria-label="Optionen" title="Optionen">'+icon('more')+'</button></div>'
-    +(big?poster(w,mine?'data-act="edit" '+ea:'tabindex="-1"')+'<div class="pbody">'+starLine(e.rating):'<div class="pcomp"><button class="pccov" '+(mine?'data-act="edit" '+ea:'data-act="pwork" '+ea)+' aria-label="'+esc(dTitle(w))+'">'+cover(w)+'</button><div class="pci"><span class="ptype2" style="--c:'+(TYPES[w.type]||TYPES.film).color+'">'+icon(w.type)+(TYPES[w.type]||TYPES.film).one+'</span><b class="pctitle">'+esc(dTitle(w))+'</b><span class="meta">'+esc(workSub(w))+'</span>'+starLine(e.rating))
+    +(big?poster(w,mine?'data-act="edit" '+ea:'tabindex="-1"')+'<div class="pbody">'+starLine(e.rating)+progLine(e,w):'<div class="pcomp"><button class="pccov" '+(mine?'data-act="edit" '+ea:'data-act="pwork" '+ea)+' aria-label="'+esc(dTitle(w))+'">'+cover(w)+'</button><div class="pci"><span class="ptype2" style="--c:'+(TYPES[w.type]||TYPES.film).color+'">'+icon(w.type)+(TYPES[w.type]||TYPES.film).one+'</span><b class="pctitle">'+esc(dTitle(w))+'</b><span class="meta">'+esc(workSub(w))+'</span>'+starLine(e.rating)+progLine(e,w))
     +(e.review?(e.spoiler&&!(S.shown&&S.shown.has(e.id))?'<button class="spoil" data-act="spoilshow" data-e="'+esc(e.id)+'">'+icon('eye')+'<span><b>Enthält Spoiler</b><br>Tippen zum Anzeigen</span></button>':(e.spoiler?'<span class="spoiltag">Spoiler</span>':'')+'<p class="ptext">'+esc(e.review)+'</p>'):'')+(big?'</div>':'</div></div>')
     +'<div class="pfoot"><div class="react"><button class="'+(liked?'liked':'')+'" data-act="reactpick" '+ea+' aria-pressed="'+liked+'" aria-expanded="'+(S.rpick===e.id)+'" aria-label="Reagieren" title="Reagieren">'+(liked?'<span class="emj">'+esc(S.emo.get(e.id+'|'+myId())||'👍')+'</span>':icon('thumb'))+'<span>'+(likes.length||'')+'</span></button>'
     +(hasRv?'<button data-act="cfocus" '+ea+' aria-label="Kommentieren" title="Kommentieren">'+icon('bubble')+'<span>'+(cms.length||'')+'</span></button>':'')+'</div>'
@@ -1743,7 +1747,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +(isAdmin()?'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>':'')
-    +'<p class="mabout">PlotPals · Testphase · Version 5.43<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.43.a<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
