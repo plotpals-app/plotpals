@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-oyarPqQ/40X5/T58Allh/a0RBmOCDnYkFQrTdNWQ7Xw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-wyrbgkORZnqHPFFLIrhN9Cxt3i800+tBK/JVzq4CUWk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>PlotPals</title>
 <meta name="theme-color" content="#0b1220">
 <meta name="description" content="Dein Logbuch für Filme, Serien, Bücher und Games, zusammen mit deinen Freunden.">
@@ -475,6 +475,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:default}
 .scanrow{display:flex;gap:8px}.scanrow .scanbtn{flex:1}
 .sortbar #cnt{white-space:normal;min-width:0;flex:1 1 auto;line-height:1.3}.sortbar .sbr{flex:none}.sortsel{flex:none}.sortsel select{width:auto;max-width:none}
 .bmore{border:1px solid var(--line);background:var(--surface);color:var(--muted);width:40px;height:40px;border-radius:10px;display:grid;place-items:center;flex:none}.bmore .ic{width:20px;height:20px}.mck{color:var(--accent)}
+.side .sn{display:block;margin-top:4px;font-size:.75rem;color:var(--muted);white-space:nowrap;text-align:right}.cpl{color:var(--serie);font-weight:600}
 .serdone{display:block;margin-top:6px;color:var(--accent);font-weight:600;font-size:.85rem}
 .stbtns{display:flex;gap:10px}.stbtns .btn{flex:1;min-height:48px}.shrow{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.shrow .main{flex:1;display:flex;flex-direction:column;min-width:0}.shrow .cov{width:40px;height:60px;border-radius:6px}
 .doinghd{font-weight:700;margin:12px 0 2px;font-size:.95rem}.doinghd .meta{font-weight:500}.doingl{margin-bottom:6px}
@@ -1356,7 +1357,7 @@ const streamable=w=>{if(!w||w.source!=='tmdb')return false;const c=TMC[tmKey(w)]
 function rowHTML(e){
   const w=ew(e,S.works.get(e.work_id));if(!w)return'';const T=TYPES[w.type];
   return '<button class="row" data-act="edit" data-e="'+esc(e.id)+'">'+cover(w)+'<span class="main"><span class="ttl">'+esc(dTitle(w))+'</span><br><span class="meta">'+esc([S.bt==='all'?T.one:'',w.year,w.creator,workExtra(w,e)].filter(Boolean).join(' · '))+(e.finished_on&&(S.bs||'seen')==='seen'?' · '+new Date(lastSeen(e)+'T12:00').toLocaleDateString('de-CH',{day:'numeric',month:'short',year:'numeric'}):'')+(rw(e).length?'</span><span class="again">'+(rw(e).length+1)+'× '+AGAIN[w.type]+'</span><span class="meta">':'')+(e.imported?' · importiert':'')+'</span>'+(S.brv&&e.review?'<span class="rvx">„'+esc(e.review.length>140?e.review.slice(0,140)+'…':e.review)+'“</span>':'')+(w.type==='buch'&&e.status==='doing'?(p=>p?'<span class="eprog bprog"><span>Seite '+p.pg+(p.tot?' von '+p.tot+' · '+p.pct+' %':'')+'</span>'+(p.tot?'<span class="pbar"><i style="width:'+p.pct+'%;background:var(--buch)"></i></span>':'')+'</span>':'')(readProg(e,w)):'')+(w.type==='serie'?serLine(e,w)||(p=>p&&p.done?'<span class="eprog"><span>'+esc(p.label)+'</span>'+(p.tot?'<span class="pbar"><i style="width:'+Math.min(100,Math.round(p.done/p.tot*100))+'%;background:var(--serie)"></i></span>':'')+'</span>':'')(epProgress(e)):'')
-    +(e.status==='watchlist'?rowProv(w):'')+(e.review?'<div class="snip">'+esc(e.review)+'</div>':'')+'</span><span class="side">'+(S.bw==='log'?'<span class="chip">'+esc(stLabel(w.type,e.status))+'</span>':'')+(e.rating>0?'<span class="sr">★ '+fmt(e.rating)+'</span>':'')+'</span></button>';
+    +(e.status==='watchlist'?rowProv(w):'')+(e.review?'<div class="snip">'+esc(e.review)+'</div>':'')+'</span><span class="side">'+(S.bw==='log'?'<span class="chip">'+esc(stLabel(w.type,e.status))+'</span>':'')+(e.rating>0?'<span class="sr">★ '+fmt(e.rating)+'</span>':'')+(w.type==='serie'&&e.status!=='watchlist'?(n=>n>1?'<span class="sn">'+n+' Staffeln</span>':'')(airedCnt(w).filter(x=>x>0).length):'')+'</span></button>';
 }
 const SORTS=[['seen','Zuletzt gesehen'],['added','Neu hinzugefügt'],['rating','Beste Bewertung'],['rlow','Tiefste Bewertung'],['title','Titel A–Z'],['yearnew','Jahr: neu–alt'],['yearold','Jahr: alt–neu']];
 function sortList(l){
@@ -1750,7 +1751,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +(isAdmin()?'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>':'')
-    +'<p class="mabout">PlotPals · Testphase · Version 5.45<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.45.a<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2655,13 +2656,14 @@ function serState(e){const w=S.works.get(e.work_id)||{},cnt=airedCnt(w),eps=EP.g
   const nx=(w.seasons||[]).length>aired?aired+1:0,nxAir=nx&&w._air?w._air[nx-1]:null;
   return {full,cur,caught,aired,nx,nxAir,known:!!cnt.length}}
 const seasRange=a=>{if(!a.length)return'';const r=[];let st=a[0],pr=a[0];for(const x of a.slice(1).concat([null])){if(x===pr+1){pr=x;continue}r.push(st===pr?st:st+'–'+pr);st=pr=x}return(a.length>1?'Staffeln ':'Staffel ')+r.join(', ')+' ✓'};
-function serLine(e,w){if(!(EP.get(e.id)||[]).length)return'';const st=serState(e);if(!st.known)return'';
-  let t=seasRange(st.full),bar='';
-  if(st.cur){t=(t?t+' · ':'')+'Staffel '+st.cur.s+': '+st.cur.d+' von '+st.cur.n+' Folgen';bar='<span class="pbar"><i style="width:'+Math.round(st.cur.d/st.cur.n*100)+'%;background:var(--serie)"></i></span>'}
-  else if(st.caught){t+=' · alles gesehen'+(st.nx?(st.nxAir?' · Staffel '+st.nx+' ab '+new Date(st.nxAir+'T12:00').toLocaleDateString('de-CH',{day:'numeric',month:'short',year:'numeric'}):' · Staffel '+st.nx+' angekündigt'):'');
+function serLine(e,w){if(!(EP.get(e.id)||[]).length)return'';const st=serState(e);if(!st.known||!st.aired)return'';
+  const nxt=st.nx?(st.nxAir?' · Staffel '+st.nx+' ab '+new Date(st.nxAir+'T12:00').toLocaleDateString('de-CH',{day:'numeric',month:'short',year:'numeric'}):' · Staffel '+st.nx+' angekündigt'):'';
+  let t,bar='';
+  if(st.caught){t='<b class="cpl">✓ Komplett gesehen</b>'+nxt;
     if(e.status==='doing')t+='</span><span class="serdone" data-act="serdone" data-e="'+esc(e.id)+'" role="button" tabindex="0">Fertig geschaut? Als «Gesehen» eintragen ›</span><span>'}
-  else if(st.full.length){const nx=st.full[st.full.length-1]+1;t+=' · Staffel '+nx+' noch nicht angefangen'}
-  else return'';
+  else{if(!st.full.length&&!st.cur)return'';
+    t=st.aired>1?st.full.length+' von '+st.aired+' Staffeln gesehen':'';
+    if(st.cur){t=(t?t+' · ':'')+'Staffel '+st.cur.s+': '+st.cur.d+'/'+st.cur.n+' Folgen';bar='<span class="pbar"><i style="width:'+Math.round(st.cur.d/st.cur.n*100)+'%;background:var(--serie)"></i></span>'}}
   return '<span class="eprog"><span>'+t+'</span>'+bar+'</span>'}
 function epProgress(e){
   const w=S.works.get(e.work_id)||{},eps=EP.get(e.id)||[],tot=airedCnt(w).reduce((a,b)=>a+b,0);
