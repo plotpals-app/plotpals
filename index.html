@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-dPGruvkjgufXP5538Q8eMVmsMY0SP4CBBvi2Lu7ICms='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-cvOOf1ySAYcdpW1k1YZxvHyWXCfoatzmp4X98T/1ILk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>PlotPals</title>
 <meta name="theme-color" content="#0b1220">
 <meta name="description" content="Dein Logbuch für Filme, Serien, Bücher und Games, zusammen mit deinen Freunden.">
@@ -1752,7 +1752,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +(isAdmin()?'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>':'')
-    +'<p class="mabout">PlotPals · Testphase · Version 5.45.b<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.46<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2563,14 +2563,15 @@ function paintShelf(){const sh=S.shelf;
     +'<p class="hint" style="margin:0 0 12px">Scanne deine Bücher eins nach dem anderen. Jedes Buch kommt mit genau dieser Ausgabe in deine Bibliothek. Deine Freunde sehen dafür keine Beiträge im Feed.</p>'
     +'<p style="margin:0 0 8px;font-weight:600">Als was sollen die Bücher eingetragen werden?</p>'
     +'<div class="stbtns"><button class="btn" data-act="shelfst" data-k="done">Gelesen</button><button class="btn ghost" data-act="shelfst" data-k="watchlist">Leseliste</button></div>'
+    +'<label class="check" style="font-weight:500;margin-top:14px"><input type="checkbox" id="shfix"'+(sh.fix?' checked':'')+'> Ausgabe bei Büchern korrigieren, die schon da sind</label><p class="hint" style="margin:2px 0 0">Übernimmt Cover, Seiten, Verlag und Sprache vom Strichcode. Status, Bewertung, Review und Datum bleiben. Lass es aus, wenn du Bücher in einer anderen Ausgabe gelesen hast als die im Regal.</p>'
     +'<p class="hint" style="margin-top:10px">«Gelesen» bekommt kein Datum und zählt deshalb nicht fürs Jahresziel. Du kannst es bei einzelnen Büchern später ergänzen.</p>');return}
-  openSheet('<div class="toolbar"><h2 class="grow">Regal: '+(sh.st==='done'?'Gelesen':'Leseliste')+'</h2><button class="btn small" data-act="shelfend">Fertig</button></div>'
+  openSheet('<div class="toolbar"><h2 class="grow">Regal: '+(sh.st==='done'?'Gelesen':'Leseliste')+(sh.fix?' · korrigiert':'')+'</h2><button class="btn small" data-act="shelfend">Fertig</button></div>'
     +'<div id="scanbox" class="scanbox"></div><p class="err" id="scanerr" hidden></p>'
     +'<form class="edsearch" data-isbnf style="margin-top:10px"><input id="isbnin" type="text" inputmode="numeric" maxlength="17" placeholder="Oder ISBN eintippen"><button class="btn small">Hinzufügen</button></form>'
     +'<p class="meta" id="shelfcount" style="margin:12px 0 4px">'+shelfCount()+'</p><ul class="lalist" id="shelflist">'+sh.items.map(shelfRow).join('')+'</ul>');
   scanCam(c=>shelfAdd(c),true);
 }
-function shelfCount(){const n=S.shelf.items.filter(x=>x.ok).length;return n?n+(n===1?' Buch':' Bücher')+' hinzugefügt':'Halte die Kamera auf den Strichcode hinten auf dem Buch.'}
+function shelfCount(){const n=S.shelf.items.filter(x=>x.ok).length,f=S.shelf.items.filter(x=>x.fixed).length,t=[];if(n)t.push(n+(n===1?' Buch':' Bücher')+' hinzugefügt');if(f)t.push(f+(f===1?' Ausgabe':' Ausgaben')+' korrigiert');return t.length?t.join(' · '):'Halte die Kamera auf den Strichcode hinten auf dem Buch.'}
 function shelfRow(x){return '<li class="shrow" data-k="'+esc(x.isbn)+'">'+(x.w?cover(x.w):'<span class="cov ph"></span>')+'<span class="main"><span class="ttl">'+esc(x.w?x.w.title:'ISBN '+x.isbn)+'</span><span class="meta">'+esc(x.msg)+'</span></span>'
   +(x.ok&&x.eid?'<button class="nsx" data-act="shelfdel" data-e="'+esc(x.eid)+'" aria-label="'+esc((x.w||{}).title||'')+' wieder entfernen">✕</button>':'')+'</li>'}
 function shelfPaintList(){const l=$('#shelflist'),c=$('#shelfcount');if(l)l.innerHTML=S.shelf.items.map(shelfRow).join('');if(c)c.textContent=shelfCount()}
@@ -2582,7 +2583,15 @@ async function shelfAdd(isbn){const sh=S.shelf;if(!sh||!sh.st)return;isbn=String
     it.w={type:'buch',title:w.title,cover_url:(ed&&ed.c)||w.cover_url};
     let ex=S.mine.find(x=>(x.edition&&x.edition.i===isbn)||(S.works.get(x.work_id)||{}).source_id==='isbn:'+isbn);
     if(!ex){const exw=await existingWork(w);if(exw)ex=S.mine.find(x=>x.work_id===exw.id);if(!ex)ex=twinEntry(w)}
-    if(ex){it.msg='Schon in deiner Bibliothek';shelfPaintList();return}
+    if(ex){
+      if(!sh.fix||!ed){it.msg='Schon in deiner Bibliothek';shelfPaintList();return}
+      const old=ex.edition||{};
+      if(old.i===isbn){it.msg='Schon in deiner Bibliothek · Ausgabe stimmt';shelfPaintList();return}
+      const ne={t:String(ed.t||'').slice(0,300),c:safeImg(ed.c)||'',y:ed.y||null,p:String(ed.p||'').slice(0,120),l:String(ed.l||'').slice(0,8),i:isbn,n:ed.n||null,q:'isbn'};
+      if(!ne.c&&old.o&&old.c){ne.c=old.c;ne.o=1} // eigenes Cover behalten
+      const {error}=await sb.from('entries').update({edition:ne}).eq('id',ex.id);
+      if(error)throw error;
+      ex.edition=ne;it.fixed=true;it.msg='✓ Ausgabe korrigiert'+(ed.n?' · '+ed.n+' Seiten':'');S.shelfDirty=true;shelfPaintList();return}
     const dbw=await ensureWork(w),row={work_id:dbw.id,status:sh.st,is_public:true,finished_on:null};
     if(ed&&!S.noEdCol)row.edition={t:String(ed.t||'').slice(0,300),c:safeImg(ed.c)||'',y:ed.y||null,p:String(ed.p||'').slice(0,120),l:String(ed.l||'').slice(0,8),i:isbn,n:ed.n||null,q:'isbn'};
     if(!S.noImportCol)row.imported=true; // kein Feed-Beitrag, kein Jahresziel
@@ -2596,8 +2605,8 @@ async function shelfAdd(isbn){const sh=S.shelf;if(!sh||!sh.st)return;isbn=String
   }catch(e){it.msg=errText(e)}
   shelfPaintList();
 }
-async function shelfEnd(){await stopScan();S.scanMode='search';const n=S.shelf?S.shelf.items.filter(x=>x.ok).length:0;S.shelf=null;closeSheet();
-  if(S.shelfDirty){S.shelfDirty=false;await loadMine();render()}if(n)toast(n+(n===1?' Buch':' Bücher')+' in deiner Bibliothek.')}
+async function shelfEnd(){await stopScan();S.scanMode='search';const n=S.shelf?S.shelf.items.filter(x=>x.ok||x.fixed).length:0;S.shelf=null;closeSheet();
+  if(S.shelfDirty){S.shelfDirty=false;await loadMine();render()}if(n)toast('Fertig: '+n+(n===1?' Buch':' Bücher')+' hinzugefügt oder korrigiert.')}
 async function edScanResult(isbn){
   toast('Suche ISBN '+isbn+' …');const {w,ed}=await isbnInfo(isbn);S.scanMode='search';
   if(!ed){toast('Zur ISBN '+isbn+' wurde keine Ausgabe gefunden.');openEditions();return}
@@ -3654,7 +3663,7 @@ document.addEventListener('click',async ev=>{
     await remSave(e,{status:'done',finished_on:d},'Als «Gesehen» eingetragen. Kommt eine neue Staffel, landet sie automatisch auf deiner Watchlist.');render()}
   else if(act==='edscan'){openScan('edition')}
   else if(act==='shelf'){openShelf()}
-  else if(act==='shelfst'){S.shelf.st=a.dataset.k;paintShelf()}
+  else if(act==='shelfst'){const c=$('#shfix');S.shelf.fix=!!(c&&c.checked);S.shelf.st=a.dataset.k;paintShelf()}
   else if(act==='shelfend'){shelfEnd()}
   else if(act==='shelfdel'){const eid=a.dataset.e,it=S.shelf&&S.shelf.items.find(x=>x.eid===eid);const {error}=await sb.from('entries').delete().eq('id',eid);if(error)fail(error);else if(it){it.ok=false;it.eid=null;it.msg='Wieder entfernt';S.shelfDirty=true;shelfPaintList()}}
   else if(act==='cmore'){(S.cOpen=S.cOpen||new Set()).add(a.dataset.e);render()}
