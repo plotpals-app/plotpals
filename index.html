@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-6Z+7+3GKFOLiSuRLSgKL+/bfFLb5e2TlvIubyZ43c3o='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-1uYDthygmt3xYVGoKL3YlQHgtFENN9eRCU5ltRF2ewQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>PlotPals</title>
 <meta name="theme-color" content="#0b1220">
 <meta name="description" content="Dein Logbuch für Filme, Serien, Bücher und Games, zusammen mit deinen Freunden.">
@@ -473,6 +473,7 @@ input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offse
 input[type=checkbox]:disabled{opacity:.45;cursor:default}
 .selrow input[type=checkbox]:checked{background-color:var(--danger);border-color:var(--danger)}
 .scanrow{display:flex;gap:8px}.scanrow .scanbtn{flex:1}
+.serdone{display:block;margin-top:6px;color:var(--accent);font-weight:600;font-size:.85rem}
 .stbtns{display:flex;gap:10px}.stbtns .btn{flex:1;min-height:48px}.shrow{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.shrow .main{flex:1;display:flex;flex-direction:column;min-width:0}.shrow .cov{width:40px;height:60px;border-radius:6px}
 .doinghd{font-weight:700;margin:12px 0 2px;font-size:.95rem}.doinghd .meta{font-weight:500}.doingl{margin-bottom:6px}
 .sortbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 2px}
@@ -1352,7 +1353,7 @@ function rowProv(w){if(w.source!=='tmdb'||(w.type!=='film'&&w.type!=='serie'))re
 const streamable=w=>{if(!w||w.source!=='tmdb')return false;const c=TMC[tmKey(w)];if(!c)return false;let p=(c.fl||[]).concat(c.fr||[]);if(SUBS.size)p=p.filter(x=>SUBS.has(x.id));return p.length>0};
 function rowHTML(e){
   const w=ew(e,S.works.get(e.work_id));if(!w)return'';const T=TYPES[w.type];
-  return '<button class="row" data-act="edit" data-e="'+esc(e.id)+'">'+cover(w)+'<span class="main"><span class="ttl">'+esc(dTitle(w))+'</span><br><span class="meta">'+esc([S.bt==='all'?T.one:'',w.year,w.creator,workExtra(w,e)].filter(Boolean).join(' · '))+(e.finished_on&&(S.bs||'seen')==='seen'?' · '+new Date(lastSeen(e)+'T12:00').toLocaleDateString('de-CH',{day:'numeric',month:'short',year:'numeric'}):'')+(rw(e).length?'</span><span class="again">'+(rw(e).length+1)+'× '+AGAIN[w.type]+'</span><span class="meta">':'')+(e.imported?' · importiert':'')+'</span>'+(S.brv&&e.review?'<span class="rvx">„'+esc(e.review.length>140?e.review.slice(0,140)+'…':e.review)+'“</span>':'')+(w.type==='buch'&&e.status==='doing'?(p=>p?'<span class="eprog bprog"><span>Seite '+p.pg+(p.tot?' von '+p.tot+' · '+p.pct+' %':'')+'</span>'+(p.tot?'<span class="pbar"><i style="width:'+p.pct+'%;background:var(--buch)"></i></span>':'')+'</span>':'')(readProg(e,w)):'')+(w.type==='serie'?(p=>p&&p.done?'<span class="eprog"><span>'+esc(p.label)+'</span>'+(p.tot?'<span class="pbar"><i style="width:'+Math.round(p.done/p.tot*100)+'%;background:var(--serie)"></i></span>':'')+'</span>':'')(epProgress(e)):'')
+  return '<button class="row" data-act="edit" data-e="'+esc(e.id)+'">'+cover(w)+'<span class="main"><span class="ttl">'+esc(dTitle(w))+'</span><br><span class="meta">'+esc([S.bt==='all'?T.one:'',w.year,w.creator,workExtra(w,e)].filter(Boolean).join(' · '))+(e.finished_on&&(S.bs||'seen')==='seen'?' · '+new Date(lastSeen(e)+'T12:00').toLocaleDateString('de-CH',{day:'numeric',month:'short',year:'numeric'}):'')+(rw(e).length?'</span><span class="again">'+(rw(e).length+1)+'× '+AGAIN[w.type]+'</span><span class="meta">':'')+(e.imported?' · importiert':'')+'</span>'+(S.brv&&e.review?'<span class="rvx">„'+esc(e.review.length>140?e.review.slice(0,140)+'…':e.review)+'“</span>':'')+(w.type==='buch'&&e.status==='doing'?(p=>p?'<span class="eprog bprog"><span>Seite '+p.pg+(p.tot?' von '+p.tot+' · '+p.pct+' %':'')+'</span>'+(p.tot?'<span class="pbar"><i style="width:'+p.pct+'%;background:var(--buch)"></i></span>':'')+'</span>':'')(readProg(e,w)):'')+(w.type==='serie'?serLine(e,w)||(p=>p&&p.done?'<span class="eprog"><span>'+esc(p.label)+'</span>'+(p.tot?'<span class="pbar"><i style="width:'+Math.min(100,Math.round(p.done/p.tot*100))+'%;background:var(--serie)"></i></span>':'')+'</span>':'')(epProgress(e)):'')
     +(e.status==='watchlist'?rowProv(w):'')+(e.review?'<div class="snip">'+esc(e.review)+'</div>':'')+'</span><span class="side">'+(S.bw==='log'?'<span class="chip">'+esc(stLabel(w.type,e.status))+'</span>':'')+(e.rating>0?'<span class="sr">★ '+fmt(e.rating)+'</span>':'')+'</span></button>';
 }
 const SORTS=[['seen','Zuletzt gesehen'],['added','Neu hinzugefügt'],['rating','Beste Bewertung'],['rlow','Tiefste Bewertung'],['title','Titel A–Z'],['yearnew','Jahr: neu–alt'],['yearold','Jahr: alt–neu']];
@@ -1376,7 +1377,7 @@ function paintRows(){
   setTimeout(paintSelBar,0);l=sortList(l);S.visible=l.map(e=>e.id);const c=$('#cnt');if(c)c.textContent=!(S.q||S.bdone||S.br||S.brv||S.bst)?'':l.length+' Titel'+(S.bdone&&!wl?' · beendet':'')+(S.by&&!wl?' · '+S.by:'')+(S.br&&!wl?' · '+S.br.toLocaleString('de-CH')+' ★':'')+(S.brv&&!wl?' · mit Review':'');
   // Unter «Gelesen/Gesehen/Gespielt»: was du gerade dran bist, mit Fortschritt – zählt erst, wenn fertig
   const dl=S.bw==='done'&&!S.sel&&!S.br&&!S.brv&&(!S.by||+S.by===new Date().getFullYear())?S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&e.status==='doing'&&w.type===S.bt&&(!term||(w.title+' '+(origOf(w)||'')+' '+(w.creator||'')).toLowerCase().includes(term))}):[];
-  const dh=dl.length?'<div class="doinghd">'+({buch:'Am Lesen',serie:'Am Schauen',game:'Am Spielen'}[S.bt]||'Gerade dran')+' <span class="meta">· zählt erst, wenn fertig</span></div><ul class="list doingl" style="border-top:0">'+sortList(dl).map(liRow).join('')+'</ul>'+(l.length?'<div class="doinghd">'+({buch:'Gelesen',serie:'Gesehen',game:'Gespielt'}[S.bt]||'')+'</div>':''):'';
+  const dh=dl.length?'<div class="doinghd">'+({buch:'Am Lesen',serie:'Am Schauen',game:'Am Spielen'}[S.bt]||'Gerade dran')+' <span class="meta">· '+(S.bt==='serie'?'Serie zählt, wenn «Gesehen» · fertige Staffeln zählen sofort':'zählt erst, wenn fertig')+'</span></div><ul class="list doingl" style="border-top:0">'+sortList(dl).map(liRow).join('')+'</ul>'+(l.length?'<div class="doinghd">'+({buch:'Gelesen',serie:'Gesehen',game:'Gespielt'}[S.bt]||'')+'</div>':''):'';
   box.innerHTML=dh+(l.length?(S.sel?'<button class="linkbtn" data-act="selall" style="margin:4px 0">'+(l.every(e=>S.sel.has(e.id))?'Keine auswählen':'Alle '+l.length+' auswählen')+'</button>':'')+'<ul class="list'+(S.sel?' selecting':'')+'" id="rowsul" style="border-top:0">'+l.slice(0,120).map(liRow).join('')+'</ul>'
     :'<div class="empty">'+(term?'Nicht in deiner Bibliothek.<br><button class="btn" style="margin-top:12px" data-act="addsearch">+ Neu hinzufügen: „'+esc(S.q.trim())+'“</button>':wl?'Deine Watchlist ist leer. Tippe auf das Plus, um etwas vorzumerken.':'Hier ist noch nichts. Tippe unten auf das Plus.')+'</div>');
   if(dl.length&&!l.length)box.innerHTML=dh;
@@ -1747,7 +1748,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +(isAdmin()?'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>':'')
-    +'<p class="mabout">PlotPals · Testphase · Version 5.43.a<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.44<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2643,8 +2644,25 @@ async function loadEpisodes0(){
     rows.forEach(r=>{if(!EP.has(r.entry_id))EP.set(r.entry_id,[]);EP.get(r.entry_id).push(r)});
   }
 }
+// Nur Staffeln, die schon laufen (angekündigte zählen nicht als „fehlend“)
+function airedCnt(w){const se=w.seasons||[],a=w._air,t=dloc();return se.map((n,i)=>a&&(!a[i]||a[i]>t)?0:(n||0))}
+// Staffel-Stand einer Serie: fertige Staffeln, aktuelle Staffel, alles Erschienene gesehen?
+function serState(e){const w=S.works.get(e.work_id)||{},cnt=airedCnt(w),eps=EP.get(e.id)||[],by={};eps.forEach(x=>{by[x.season]=(by[x.season]||0)+1});
+  const full=[];let cur=null;cnt.forEach((n,i)=>{const d=by[i+1]||0;if(n&&d>=n)full.push(i+1);else if(n&&d>0&&!cur)cur={s:i+1,d,n}});
+  const aired=cnt.filter(n=>n>0).length,caught=!!aired&&full.length>=aired&&!cur;
+  const nx=(w.seasons||[]).length>aired?aired+1:0,nxAir=nx&&w._air?w._air[nx-1]:null;
+  return {full,cur,caught,aired,nx,nxAir,known:!!cnt.length}}
+const seasRange=a=>{if(!a.length)return'';const r=[];let st=a[0],pr=a[0];for(const x of a.slice(1).concat([null])){if(x===pr+1){pr=x;continue}r.push(st===pr?st:st+'–'+pr);st=pr=x}return(a.length>1?'Staffeln ':'Staffel ')+r.join(', ')+' ✓'};
+function serLine(e,w){if(!(EP.get(e.id)||[]).length)return'';const st=serState(e);if(!st.known)return'';
+  let t=seasRange(st.full),bar='';
+  if(st.cur){t=(t?t+' · ':'')+'Staffel '+st.cur.s+': '+st.cur.d+' von '+st.cur.n+' Folgen';bar='<span class="pbar"><i style="width:'+Math.round(st.cur.d/st.cur.n*100)+'%;background:var(--serie)"></i></span>'}
+  else if(st.caught){t+=' · alles gesehen'+(st.nx?(st.nxAir?' · Staffel '+st.nx+' ab '+new Date(st.nxAir+'T12:00').toLocaleDateString('de-CH',{day:'numeric',month:'short',year:'numeric'}):' · Staffel '+st.nx+' angekündigt'):'');
+    if(e.status==='doing')t+='</span><span class="serdone" data-act="serdone" data-e="'+esc(e.id)+'" role="button" tabindex="0">Fertig geschaut? Als «Gesehen» eintragen ›</span><span>'}
+  else if(st.full.length){const nx=st.full[st.full.length-1]+1;t+=' · Staffel '+nx+' noch nicht angefangen'}
+  else return'';
+  return '<span class="eprog"><span>'+t+'</span>'+bar+'</span>'}
 function epProgress(e){
-  const w=S.works.get(e.work_id)||{},eps=EP.get(e.id)||[],tot=(w.seasons||[]).reduce((a,b)=>a+b,0);
+  const w=S.works.get(e.work_id)||{},eps=EP.get(e.id)||[],tot=airedCnt(w).reduce((a,b)=>a+b,0);
   if(!eps.length)return tot?{done:0,tot,label:tot+' Folgen'}:null;
   const last=eps.slice().sort((a,b)=>b.season-a.season||b.episode-a.episode)[0];
   return {done:eps.length,tot,label:'S'+last.season+' · F'+last.episode+(tot?' · '+eps.length+'/'+tot:' · '+eps.length+' gesehen')};
@@ -3627,6 +3645,8 @@ document.addEventListener('click',async ev=>{
   else if(act==='qok'){const e=S.mine.find(x=>x.id===a.dataset.e);if(e){const ed=Object.assign({},e.edition,{q:'ok'});const {error}=await sb.from('entries').update({edition:ed}).eq('id',e.id);if(!error){e.edition=ed;render()}}}
   else if(act==='scan'){openScan()}
   else if(act==='scanclose'){await stopScan();closeSheet();if(S.scanMode==='edition'){S.scanMode='search';openEditions()}else openAdd()}
+  else if(act==='serdone'){const e=S.mine.find(x=>x.id===a.dataset.e);if(!e)return;const ds=(EP.get(e.id)||[]).map(x=>x.watched_on).filter(Boolean).map(String).sort();const d=ds.length?ds.pop():dloc();
+    await remSave(e,{status:'done',finished_on:d},'Als «Gesehen» eingetragen. Kommt eine neue Staffel, landet sie automatisch auf deiner Watchlist.');render()}
   else if(act==='edscan'){openScan('edition')}
   else if(act==='shelf'){openShelf()}
   else if(act==='shelfst'){S.shelf.st=a.dataset.k;paintShelf()}
