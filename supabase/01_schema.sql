@@ -1223,3 +1223,7 @@ revoke all on function public.admin_clear_edition_cover(text) from public, anon;
 grant execute on function public.admin_clear_edition_cover(text) to authenticated;
 
 notify pgrst, 'reload schema';
+-- 24: Importierte Titel, die man jetzt wirklich schaut, dürfen in die Neuigkeiten
+-- Erlaubt nur das Ändern der eigenen Markierung «importiert». Ändert und löscht keine Daten.
+grant update (imported) on public.entries to authenticated;
+notify pgrst, 'reload schema';

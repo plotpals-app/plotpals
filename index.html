@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-5sms/kNsa7YH3js+7Qblb39efPewjaTE22F5/42zbOU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-S3/JcpplkONnMr6i2yg/2bYun77R2fccE+y3lDLEfVg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>PlotPals</title>
 <meta name="theme-color" content="#0b1220">
 <meta name="description" content="Dein Logbuch für Filme, Serien, Bücher und Games, zusammen mit deinen Freunden.">
@@ -1043,13 +1043,16 @@ async function saveEntry(work,f,entryId){
   if((f.rewatches&&f.rewatches.length||f._hadRw))vals.rewatches=f.status==='watchlist'?[]:[...new Set(f.rewatches||[])].filter(Boolean).sort().slice(0,200);
   if(!S.noPtCol&&(f.playtime_min||(f.entryId&&f.playtime_min===null&&$('#f-hours'))))vals.playtime_min=f.playtime_min||null;
   // Falls die Spoiler-Spalte noch fehlt: ohne sie speichern
-  const run=async mk=>{let {error}=await mk(vals);if(error&&/rewatches/.test(error.message||'')){S.noRwCol=true;delete vals.rewatches;({error}=await mk(vals));if(!error)toast('„Nochmal gesehen“ nicht gespeichert: Datenbank-Update fehlt noch.')}if(error&&/spoiler/.test(error.message||'')){S.noSpoilerCol=true;delete vals.spoiler;({error}=await mk(vals))}if(error&&/progress_page/.test(error.message||'')){S.noProgCol=true;delete vals.progress_page;({error}=await mk(vals));if(!error)toast('Fortschritt nicht gespeichert: Datenbank-Update fehlt noch.')}if(error&&/playtime/.test(error.message||'')){S.noPtCol=true;delete vals.playtime_min;({error}=await mk(vals));if(!error)toast('Stunden nicht gespeichert: Datenbank-Update fehlt noch.')}if(error&&/edition/.test(error.message||'')){S.noEdCol=true;delete vals.edition;({error}=await mk(vals));if(!error)toast('Ausgabe nicht gespeichert: Datenbank-Update fehlt noch.')}if(error)throw error};
+  // Importierter Titel jetzt wirklich geschaut (z. B. von der importierten Watchlist): ab jetzt normal im Feed
+  const unImp=old=>{if(!old||!old.imported||S.noImpUpd)return;if((old.status!==vals.status&&vals.status!=='watchlist')||(vals.finished_on&&vals.finished_on!==old.finished_on&&vals.status!=='watchlist'))vals.imported=false};
+  const run=async mk=>{let {error}=await mk(vals);if(error&&vals.imported===false){S.noImpUpd=true;delete vals.imported;({error}=await mk(vals))}if(error&&/rewatches/.test(error.message||'')){S.noRwCol=true;delete vals.rewatches;({error}=await mk(vals));if(!error)toast('„Nochmal gesehen“ nicht gespeichert: Datenbank-Update fehlt noch.')}if(error&&/spoiler/.test(error.message||'')){S.noSpoilerCol=true;delete vals.spoiler;({error}=await mk(vals))}if(error&&/progress_page/.test(error.message||'')){S.noProgCol=true;delete vals.progress_page;({error}=await mk(vals));if(!error)toast('Fortschritt nicht gespeichert: Datenbank-Update fehlt noch.')}if(error&&/playtime/.test(error.message||'')){S.noPtCol=true;delete vals.playtime_min;({error}=await mk(vals));if(!error)toast('Stunden nicht gespeichert: Datenbank-Update fehlt noch.')}if(error&&/edition/.test(error.message||'')){S.noEdCol=true;delete vals.edition;({error}=await mk(vals));if(!error)toast('Ausgabe nicht gespeichert: Datenbank-Update fehlt noch.')}if(error)throw error};
   if(entryId){
+    unImp(S.mine.find(e=>e.id===entryId));
     await run(v=>sb.from('entries').update(v).eq('id',entryId));
   }else{
     const w=work.id?work:await ensureWork(work);
     const exist=S.mine.find(e=>e.work_id===w.id);
-    if(exist)await run(v=>sb.from('entries').update(v).eq('id',exist.id));
+    if(exist){unImp(exist);await run(v=>sb.from('entries').update(v).eq('id',exist.id))}
     else await run(v=>sb.from('entries').insert(Object.assign({work_id:w.id},v)));
   }
   await Promise.all([loadMine(),loadFeed()]);
@@ -1765,7 +1768,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +(isAdmin()?'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>':'')
-    +'<p class="mabout">PlotPals · Testphase · Version 5.47<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.47.a<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
