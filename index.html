@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-1uYDthygmt3xYVGoKL3YlQHgtFENN9eRCU5ltRF2ewQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-oyarPqQ/40X5/T58Allh/a0RBmOCDnYkFQrTdNWQ7Xw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>PlotPals</title>
 <meta name="theme-color" content="#0b1220">
 <meta name="description" content="Dein Logbuch für Filme, Serien, Bücher und Games, zusammen mit deinen Freunden.">
@@ -473,6 +473,8 @@ input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offse
 input[type=checkbox]:disabled{opacity:.45;cursor:default}
 .selrow input[type=checkbox]:checked{background-color:var(--danger);border-color:var(--danger)}
 .scanrow{display:flex;gap:8px}.scanrow .scanbtn{flex:1}
+.sortbar #cnt{white-space:normal;min-width:0;flex:1 1 auto;line-height:1.3}.sortbar .sbr{flex:none}.sortsel{flex:none}.sortsel select{width:auto;max-width:none}
+.bmore{border:1px solid var(--line);background:var(--surface);color:var(--muted);width:40px;height:40px;border-radius:10px;display:grid;place-items:center;flex:none}.bmore .ic{width:20px;height:20px}.mck{color:var(--accent)}
 .serdone{display:block;margin-top:6px;color:var(--accent);font-weight:600;font-size:.85rem}
 .stbtns{display:flex;gap:10px}.stbtns .btn{flex:1;min-height:48px}.shrow{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.shrow .main{flex:1;display:flex;flex-direction:column;min-width:0}.shrow .cov{width:40px;height:60px;border-radius:6px}
 .doinghd{font-weight:700;margin:12px 0 2px;font-size:.95rem}.doinghd .meta{font-weight:500}.doingl{margin-bottom:6px}
@@ -1216,7 +1218,7 @@ function postHTML(e){
     +(e.review?(e.spoiler&&!(S.shown&&S.shown.has(e.id))?'<button class="spoil" data-act="spoilshow" data-e="'+esc(e.id)+'">'+icon('eye')+'<span><b>Enthält Spoiler</b><br>Tippen zum Anzeigen</span></button>':(e.spoiler?'<span class="spoiltag">Spoiler</span>':'')+'<p class="ptext">'+esc(e.review)+'</p>'):'')+(big?'</div>':'</div></div>')
     +'<div class="pfoot"><div class="react"><button class="'+(liked?'liked':'')+'" data-act="reactpick" '+ea+' aria-pressed="'+liked+'" aria-expanded="'+(S.rpick===e.id)+'" aria-label="Reagieren" title="Reagieren">'+(liked?'<span class="emj">'+esc(S.emo.get(e.id+'|'+myId())||'👍')+'</span>':icon('thumb'))+'<span>'+(likes.length||'')+'</span></button>'
     +(hasRv?'<button data-act="cfocus" '+ea+' aria-label="Kommentieren" title="Kommentieren">'+icon('bubble')+'<span>'+(cms.length||'')+'</span></button>':'')+'</div>'
-    +(mine&&!e.review&&e.status!=='watchlist'?'<button class="prevw" data-act="pmreview" '+ea+'>'+icon('edit')+'<span>Review schreiben</span></button>':'')
+    +(mine&&!e.review&&e.status!=='watchlist'&&Date.now()-new Date(e.updated_at||0).getTime()<6*36e5?'<button class="prevw" data-act="pmreview" '+ea+'>'+icon('edit')+'<span>Review schreiben</span></button>':'')
     +'</div>'
     +(S.rpick===e.id?reactPicker(e.id):'')
     +'<div class="pcms">'+reactSummary(e.id)
@@ -1346,7 +1348,7 @@ function renderBib(el){
     +(nd?'<div class="banner dupbar"><span>'+nd+(nd===1?' Titel ist':' Titel sind')+' doppelt in deinem Logbuch.</span><button class="btn small" data-act="mergedupes"'+(IMP.running?' disabled':'')+'>'+(IMP.running?'Läuft …':'Zusammenführen')+'</button></div>':'')
     +(S.bw==='watchlist'&&['all','film','serie'].includes(S.bt)&&Object.keys(TMC).length?'<div class="chips yrchips"><button class="chipb" data-act="bst" aria-pressed="'+(!!S.bst)+'">'+icon('play')+'<span>'+(S.bst?'Jetzt streambar ✕':'Jetzt streambar')+'</span></button></div>':'')+(S.bw!=='watchlist'&&(S.bdone||S.br||S.brv)?'<div class="chips yrchips">'+(S.bdone?'<button class="chipb" data-act="bdx" aria-pressed="true">Nur beendete ✕</button>':'')+(S.br?'<button class="chipb" data-act="brx" aria-pressed="true">'+S.br.toLocaleString('de-CH')+' ★ ✕</button>':'')+(S.brv?'<button class="chipb" data-act="brvx" aria-pressed="true">Mit Review ✕</button>':'')+'</div>':'')
     +'<input type="search" id="q" placeholder="In deiner Bibliothek suchen" value="'+esc(S.q)+'" aria-label="In deiner Bibliothek suchen">'
-    +'<div class="sortbar"><span class="meta" id="cnt"></span><span class="sbr"><button class="btn ghost small" data-act="selmode" aria-pressed="'+(!!S.sel)+'">'+(S.sel?'Fertig':'Auswählen')+'</button><label class="sortsel">'+icon('sort')+'<select id="bsort" aria-label="Sortieren">'+SORTS.map(o=>'<option value="'+o[0]+'"'+((S.bs||'seen')===o[0]?' selected':'')+'>'+(o[0]==='seen'?({all:'Zuletzt beendet',film:'Zuletzt gesehen',serie:'Zuletzt gesehen',buch:'Zuletzt gelesen',game:'Zuletzt gespielt'}[S.bt]||'Zuletzt beendet'):o[1])+'</option>').join('')+'</select></label></span></div><div id="rows"></div><div id="selbar"></div>';
+    +'<div class="sortbar"><span class="meta" id="cnt"></span><span class="sbr">'+(S.sel?'<button class="btn small" data-act="selmode" aria-pressed="true">Fertig</button>':'')+'<label class="sortsel">'+icon('sort')+'<select id="bsort" aria-label="Sortieren">'+SORTS.map(o=>'<option value="'+o[0]+'"'+((S.bs||'seen')===o[0]?' selected':'')+'>'+(o[0]==='seen'?({all:'Zuletzt beendet',film:'Zuletzt gesehen',serie:'Zuletzt gesehen',buch:'Zuletzt gelesen',game:'Zuletzt gespielt'}[S.bt]||'Zuletzt beendet'):o[1])+'</option>').join('')+'</select></label>'+(S.sel?'':'<button class="bmore" data-act="bibmenu" aria-label="Weitere Optionen" title="Weitere Optionen">'+icon('more')+'</button>')+'</span></div><div id="rows"></div><div id="selbar"></div>';
   paintRows();
 }
 function rowProv(w){if(w.source!=='tmdb'||(w.type!=='film'&&w.type!=='serie'))return'';const c=TMC[tmKey(w)];if(!c)return'';let p=(c.fl||[]).concat(c.fr||[]);if(SUBS.size&&p.some(x=>SUBS.has(x.id)))p=p.filter(x=>SUBS.has(x.id));return p.length?'<br><span class="meta">Im Abo:</span><span class="rowprov">'+p.slice(0,4).map(x=>logo(x)).join('')+'</span>':''}
@@ -1376,7 +1378,7 @@ function paintRows(){
   let l=S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&bwMatch(S.bw,e)&&(wl||!S.bdone||e.status==='done')&&inYear(e)&&(wl||!S.br||+e.rating===S.br)&&(wl||!S.brv||!!(e.review||'').trim())&&(S.bt==='all'?usesT(w.type):w.type===S.bt)&&(!wl||!S.bst||streamable(w))&&(!term||(w.title+' '+(origOf(w)||'')+' '+(w.creator||'')).toLowerCase().includes(term))});
   setTimeout(paintSelBar,0);l=sortList(l);S.visible=l.map(e=>e.id);const c=$('#cnt');if(c)c.textContent=!(S.q||S.bdone||S.br||S.brv||S.bst)?'':l.length+' Titel'+(S.bdone&&!wl?' · beendet':'')+(S.by&&!wl?' · '+S.by:'')+(S.br&&!wl?' · '+S.br.toLocaleString('de-CH')+' ★':'')+(S.brv&&!wl?' · mit Review':'');
   // Unter «Gelesen/Gesehen/Gespielt»: was du gerade dran bist, mit Fortschritt – zählt erst, wenn fertig
-  const dl=S.bw==='done'&&!S.sel&&!S.br&&!S.brv&&(!S.by||+S.by===new Date().getFullYear())?S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&e.status==='doing'&&w.type===S.bt&&(!term||(w.title+' '+(origOf(w)||'')+' '+(w.creator||'')).toLowerCase().includes(term))}):[];
+  const dl=S.bw==='done'&&!S.sel&&!S.br&&!S.brv&&!S.bdone&&(!S.by||+S.by===new Date().getFullYear())?S.mine.filter(e=>{const w=S.works.get(e.work_id);return w&&e.status==='doing'&&w.type===S.bt&&(!term||(w.title+' '+(origOf(w)||'')+' '+(w.creator||'')).toLowerCase().includes(term))}):[];
   const dh=dl.length?'<div class="doinghd">'+({buch:'Am Lesen',serie:'Am Schauen',game:'Am Spielen'}[S.bt]||'Gerade dran')+' <span class="meta">· '+(S.bt==='serie'?'Serie zählt, wenn «Gesehen» · fertige Staffeln zählen sofort':'zählt erst, wenn fertig')+'</span></div><ul class="list doingl" style="border-top:0">'+sortList(dl).map(liRow).join('')+'</ul>'+(l.length?'<div class="doinghd">'+({buch:'Gelesen',serie:'Gesehen',game:'Gespielt'}[S.bt]||'')+'</div>':''):'';
   box.innerHTML=dh+(l.length?(S.sel?'<button class="linkbtn" data-act="selall" style="margin:4px 0">'+(l.every(e=>S.sel.has(e.id))?'Keine auswählen':'Alle '+l.length+' auswählen')+'</button>':'')+'<ul class="list'+(S.sel?' selecting':'')+'" id="rowsul" style="border-top:0">'+l.slice(0,120).map(liRow).join('')+'</ul>'
     :'<div class="empty">'+(term?'Nicht in deiner Bibliothek.<br><button class="btn" style="margin-top:12px" data-act="addsearch">+ Neu hinzufügen: „'+esc(S.q.trim())+'“</button>':wl?'Deine Watchlist ist leer. Tippe auf das Plus, um etwas vorzumerken.':'Hier ist noch nichts. Tippe unten auf das Plus.')+'</div>');
@@ -1748,7 +1750,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +(isAdmin()?'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>':'')
-    +'<p class="mabout">PlotPals · Testphase · Version 5.44<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.45<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -3690,6 +3692,13 @@ document.addEventListener('click',async ev=>{
   else if(act==='impreset'){IMP.items=null;IMP.result=null;render()}
   else if(act==='mergedupes'){await mergeDupes()}
   else if(act==='fixcovers'){const pr=repairCovers();await pr}
+  else if(act==='bibmenu'){const wl=S.bw==='watchlist',ck=v=>v?' <span class="mck">✓</span>':'';
+    openSheet('<div class="toolbar"><h2 class="grow">Optionen</h2><button class="btn ghost small" data-act="close">Schliessen</button></div><div class="sheet pmenu">'
+      +'<button class="mrow" data-act="bmsel">'+icon('check')+'<span><b>Mehrere auswählen</b><br><span class="meta">Zum Beispiel, um mehrere Titel auf einmal zu löschen.</span></span></button>'
+      +(wl?'':'<button class="mrow" data-act="bmrv">'+icon('edit')+'<span><b>Nur mit Review</b>'+ck(S.brv)+'</span></button>')
+      +'</div>')}
+  else if(act==='bmsel'){closeSheet();S.sel=new Set();S.selConfirm=false;render()}
+  else if(act==='bmrv'){closeSheet();S.brv=!S.brv;render()}
   else if(act==='selmode'){S.sel=S.sel?null:new Set();S.selConfirm=false;render()}
   else if(act==='seltoggle'){const id=a.closest('.selrow').querySelector('[data-sel]').dataset.sel;S.sel.has(id)?S.sel.delete(id):S.sel.add(id);S.selConfirm=false;paintRows()}
   else if(act==='selall'){const all=(S.visible||[]).every(id=>S.sel.has(id));(S.visible||[]).forEach(id=>all?S.sel.delete(id):S.sel.add(id));S.selConfirm=false;paintRows()}
@@ -3755,7 +3764,7 @@ document.addEventListener('click',async ev=>{
     else await remSave(e,{status:'doing'},'S'+n.season+' · F'+n.episode+' abgehakt.')}
   else if(act==='postmenu'){const e=S.feed.find(x=>x.id===a.dataset.e)||S.mine.find(x=>x.id===a.dataset.e);if(!e)return;const mine=e.user_id===myId(),ea='data-e="'+esc(e.id)+'"';
     openSheet('<div class="toolbar"><h2 class="grow">Beitrag</h2><button class="btn ghost small" data-act="close">Schließen</button></div><div class="sheet pmenu">'
-      +(mine?'<button class="mrow" data-act="pmedit" '+ea+'>'+icon('edit')+'<span>Bearbeiten</span></button>'
+      +(mine?(!e.review&&e.status!=='watchlist'?'<button class="mrow" data-act="pmreview" '+ea+'>'+icon('edit')+'<span>Review schreiben</span></button>':'')+'<button class="mrow" data-act="pmedit" '+ea+'>'+icon('edit')+'<span>Bearbeiten</span></button>'
         +'<button class="mrow" data-act="pmhide" '+ea+'>'+icon('eye')+'<span><b>Aus den Neuigkeiten entfernen</b><br><span class="meta">Bleibt in deiner Bibliothek und Statistik. Freunde sehen ihn nicht mehr in ihren Neuigkeiten.</span></span></button>'
         +(S.pmDel===e.id?'<div class="blkbox ask"><p><b>Eintrag wirklich löschen?</b><br><span class="meta">Er verschwindet aus Bibliothek, Statistik und Neuigkeiten, mit Bewertung, Review, Kommentaren und Reaktionen. Das kann nicht rückgängig gemacht werden.</span></p><div class="btnrow"><button class="btn danger small" data-act="pmdel" '+ea+'>Ja, löschen</button><button class="btn ghost small" data-act="close">Abbrechen</button></div></div>'
           :'<button class="mrow danger" data-act="pmdel" '+ea+'>'+icon('trash')+'<span>Eintrag löschen</span></button>')
