@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-S3/JcpplkONnMr6i2yg/2bYun77R2fccE+y3lDLEfVg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-Dao8fKMCNDaECLRdt0zpHY+LDWkuJaHOHwCK+e0coU0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>PlotPals</title>
 <meta name="theme-color" content="#0b1220">
 <meta name="description" content="Dein Logbuch für Filme, Serien, Bücher und Games, zusammen mit deinen Freunden.">
@@ -476,6 +476,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:default}
 .sortbar #cnt{white-space:normal;min-width:0;flex:1 1 auto;line-height:1.3}.sortbar .sbr{flex:none}.sortsel{flex:none}.sortsel select{width:auto;max-width:none}
 .bmore{border:1px solid var(--line);background:var(--surface);color:var(--muted);width:40px;height:40px;border-radius:10px;display:grid;place-items:center;flex:none}.bmore .ic{width:20px;height:20px}.mck{color:var(--accent)}
 .side .sn{display:block;margin-top:4px;font-size:.75rem;color:var(--muted);white-space:nowrap;text-align:right}.cpl{color:var(--serie);font-weight:600}
+.covgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}.covpick{background:none;border:2px solid transparent;border-radius:10px;padding:0;display:flex;flex-direction:column;gap:4px;text-align:left;color:inherit}.covpick img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;background:var(--surface)}.covpick .meta{font-size:.72rem;line-height:1.2}.covpick:active,.covpick:focus-visible{border-color:var(--accent)}.covh{font-size:.95rem;margin:4px 0 8px}
 .serdone{display:block;margin-top:6px;color:var(--accent);font-weight:600;font-size:.85rem}
 .stbtns{display:flex;gap:10px}.stbtns .btn{flex:1;min-height:48px}.shrow{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.shrow .main{flex:1;display:flex;flex-direction:column;min-width:0}.shrow .cov{width:40px;height:60px;border-radius:6px}
 .doinghd{font-weight:700;margin:12px 0 2px;font-size:.95rem}.doinghd .meta{font-weight:500}.doingl{margin-bottom:6px}
@@ -1486,6 +1487,7 @@ async function isbnInfo(isbn){
     w={type:'buch',source:'openlibrary',source_id:String(d.key).replace('/works/',''),title:d.title,year:d.first_publish_year||null,creator:(d.author_name||[]).slice(0,2).join(', '),cover_url:d.cover_i?'https://covers.openlibrary.org/b/id/'+d.cover_i+'-M.jpg':''};
     ed={t:d.title,c:w.cover_url,y:w.year,p:'',l:'',i:isbn,n:d.number_of_pages_median||null}}}}catch(e){}}
   if(ed&&!safeImg(ed.c||'')){await edCovGet([isbn]).catch(()=>{});const u=S.edCov.get(isbn);if(u){ed.c=u;if(w&&!safeImg(w.cover_url||''))w.cover_url=u}}
+  if(w&&ed&&!safeImg(ed.c||'')){const c=(await coverCandidates(w,ed).catch(()=>[])).find(x=>x.exact);if(c){ed.c=c.u;if(!safeImg(w.cover_url||''))w.cover_url=c.u}}
   return {w,ed}}
 async function handleIsbn(isbn){
   isbn=String(isbn).replace(/[^\dX]/gi,'').toUpperCase();
@@ -1540,7 +1542,7 @@ function paintEntry(){
     +((w.type==='film'||w.type==='serie')&&draft.entryId&&!draft.edition&&!w.cover_url&&!fixFor(S.mine.find(x=>x.id===draft.entryId))?'<button class="epbtn rmwarn" data-act="rematch">'+icon(w.type)+'<span><b>Kein Cover? '+(w.type==='film'?'Falscher Film':'Falsche Serie')+'?</b><br><span class="meta">Richtigen Titel wählen, Bewertung bleibt</span></span><span class="go">›</span></button>':'')
     +(!draft.manual&&(w.type==='film'||w.type==='serie')&&w.source==='tmdb'?'<div class="wprov" id="wprov" hidden></div>':'')
     +(!draft.manual?'<div class="wacts"><button type="button" class="pill" data-act="listpick">'+icon('list')+'Zu Liste</button>'+(S.friends.length?'<button type="button" class="pill" data-act="recopen">'+icon('send')+'Empfehlen</button>':'')+'</div>':'')
-    +(!safeImg((draft.edition&&draft.edition.c)||'')&&!safeImg(w.cover_url||'')&&!(draft.edition&&draft.edition.i&&S.edCov.get(draft.edition.i))?'<button type="button" class="epbtn covadd" data-act="owncov">'+icon('plus')+'<span><b>Cover hinzufügen</b><br><span class="meta">'+(w.type==='buch'?'Fotografiere dein Buch oder wähle ein Bild aus.':'Wähle ein Bild aus.')+'</span></span><span class="go">›</span></button>':'')
+    +(!safeImg((draft.edition&&draft.edition.c)||'')&&!safeImg(w.cover_url||'')&&!(draft.edition&&draft.edition.i&&S.edCov.get(draft.edition.i))?(w.type==='buch'?'<button type="button" class="epbtn covadd" data-act="covsearch">'+icon('search')+'<span><b>Cover suchen</b><br><span class="meta">Findet das offizielle Cover'+(draft.edition&&draft.edition.i?' zu deiner ISBN':'')+'.</span></span><span class="go">›</span></button>':''):'')
     +(w.type==='buch'&&!draft.manual?'<button class="epbtn" data-act="editions">'+icon('buch')+'<span><b>Ausgabe wählen</b><br><span class="meta">'+(draft.edition&&draft.edition.o&&!draft.edition.p?'Eigenes Cover':draft.edition?esc([draft.edition.l?langName(draft.edition.l):'',draft.edition.p,draft.edition.y,draft.edition.n?draft.edition.n+' Seiten':''].filter(Boolean).join(' · ')||'Gewählt'):'Sprache, Verlag, Cover wie bei Goodreads')+'</span></span><span class="go">›</span></button>':'')
     +(w.type==='serie'&&!draft.manual?(p=>'<button class="epbtn" data-act="eps">'+icon('serie')+'<span><b>Staffeln & Episoden</b><br><span class="meta">'+(p&&p.done?esc(p.label):isNew?'Folgen abhaken, Staffeln bewerten':'Folgen abhaken, Staffeln bewerten')+'</span></span><span class="go">›</span></button>')(epProgress(S.mine.find(x=>x.id===draft.entryId)||{})):'')
     +'<label>Status</label><div class="stseg" role="group" aria-label="Status">'+T.st.slice().reverse().map(s=>'<button type="button" data-stv="'+s[0]+'" aria-pressed="'+(draft.status===s[0])+'">'+s[1]+'</button>').join('')+'</div><input type="hidden" id="f-status" value="'+esc(draft.status)+'">'
@@ -1557,8 +1559,9 @@ function paintEntry(){
     +((w.type==='film'||w.type==='serie')&&draft.entryId?'<button type="button" class="btn ghost small rmbtn" data-act="rematch">'+icon('sort')+' Anderen '+(w.type==='film'?'Film':'Titel')+' zuordnen</button>':'')
     +(w.type==='buch'&&draft.status!=='doing'?'<label for="f-edpages">Seiten deiner Ausgabe</label><div class="progrow">'+'<input id="f-edpages" type="text" inputmode="numeric" maxlength="5" placeholder="Seiten" value="'+((draft.edition&&draft.edition.n)||w.pages||draft.pages||'')+'">'+'<span>Seiten</span></div><p class="hint" style="margin:4px 0 10px">Unterschiedliche Ausgaben haben unterschiedlich viele Seiten. Hier passt du sie für dich an.</p>':'')
     +'<label class="check" style="font-weight:500"><input type="checkbox" id="f-pub"'+(draft.is_public?' checked':'')+'> Für Freunde sichtbar</label><p class="hint">Watchlist-Einträge erscheinen nie im Feed.</p>'
-    +'<div class="covrow"><button type="button" class="btn ghost small" data-act="owncov" aria-label="Eigenes Cover hochladen" title="Eigenes Cover hochladen">'+icon('plus')+' '+(draft.edition&&draft.edition.o?'Anderes Cover':'Eigenes Cover hochladen')+'</button>'+(draft.edition&&draft.edition.o?'<button type="button" class="linkbtn" data-act="owncovdel">Eigenes Cover entfernen</button>':'')+'<input type="file" id="f-cov" accept="image/*" hidden></div>'
-    +(draft.edition&&draft.edition.o&&(draft.edition.i||!safeImg(w.cover_url)||w.cover_by===myId())?'<label class="check" style="font-weight:500"><input type="checkbox" id="f-share"'+(draft.shareCov!==false?' checked':'')+'> Cover für alle teilen</label><p class="hint">'+(draft.edition.i?'Alle, die diese Ausgabe (ISBN '+esc(draft.edition.i)+') scannen oder wählen, bekommen dein Cover. ':'')+'Andere sehen dein Cover bei diesem Titel, solange es kein offizielles gibt.</p>':'')
+    +(w.type==='buch'?'<div class="covrow"><button type="button" class="btn ghost small" data-act="covsearch">'+icon('search')+' Anderes Cover suchen</button>'+(draft.edition&&draft.edition.cs?'<button type="button" class="linkbtn" data-act="owncovdel">Gewähltes Cover entfernen</button>':'')+'</div>':'')
+    +(!isAdmin()?'':'<div class="covrow"><button type="button" class="btn ghost small" data-act="owncov" aria-label="Eigenes Cover hochladen" title="Eigenes Cover hochladen">'+icon('plus')+' '+(draft.edition&&draft.edition.o?'Anderes Cover':'Eigenes Cover hochladen')+'</button>'+(draft.edition&&draft.edition.o?'<button type="button" class="linkbtn" data-act="owncovdel">Eigenes Cover entfernen</button>':'')+'<input type="file" id="f-cov" accept="image/*" hidden></div>')
+    +(draft.edition&&((draft.edition.cs&&draft.edition.i)||(draft.edition.o&&(draft.edition.i||!safeImg(w.cover_url)||w.cover_by===myId())))?'<label class="check" style="font-weight:500"><input type="checkbox" id="f-share"'+(draft.shareCov!==false?' checked':'')+'> Cover für alle teilen</label><p class="hint">'+(draft.edition.i?'Alle, die diese Ausgabe (ISBN '+esc(draft.edition.i)+') scannen oder wählen, bekommen dein Cover. ':'')+(draft.edition.o?'Andere sehen dein Cover bei diesem Titel, solange es kein offizielles gibt.':'')+'</p>':'')
     +(S.me&&S.me.role==='admin'&&draft.edition&&draft.edition.i&&S.edCov.get(draft.edition.i)?'<button type="button" class="linkbtn" data-act="admedcov">Admin: geteiltes Cover dieser Ausgabe entfernen</button>':'')
     +(S.me&&S.me.role==='admin'&&w.cover_by?'<button type="button" class="linkbtn" data-act="admcov">Admin: geteiltes Cover entfernen</button>':'')
     +'</details>'
@@ -1611,10 +1614,10 @@ async function saveDraft(btn,then){
     await saveEntry(draft.work,draft,draft.entryId);
     {const w=[...S.works.values()].find(x=>x.type===draft.work.type&&x.source===draft.work.source&&String(x.source_id)===String(draft.work.source_id));if(w&&needStat(w))fillStats([w]).then(n=>{if(n&&S.view==='bib')render()})}
     if(draft.pages){const w=[...S.works.values()].find(x=>x.type==='buch'&&x.source===draft.work.source&&String(x.source_id)===String(draft.work.source_id));if(w&&w.id&&!w.pages){const {error}=await sb.rpc('set_work_stats',{p_work:w.id,p_runtime:null,p_pages:draft.pages});if(!error)w.pages=draft.pages}}
-    if(draft.edition&&draft.edition.o&&draft.shareCov!==false&&$('#f-share')){
+    if(draft.edition&&(draft.edition.o||draft.edition.cs)&&draft.shareCov!==false&&$('#f-share')){
       const w=[...S.works.values()].find(x=>x.type===draft.work.type&&x.source===draft.work.source&&String(x.source_id)===String(draft.work.source_id))||draft.work;
       if(draft.edition.i&&!S.noEdCov){const {data,error}=await sb.rpc('set_edition_cover',{p_isbn:draft.edition.i,p_url:draft.edition.c});if(!error&&data)S.edCov.set(draft.edition.i,draft.edition.c);else if(error&&/function|schema cache/i.test(error.message||''))S.noEdCov=true}
-      if(w&&w.id){const {data,error}=await sb.rpc('set_work_cover',{p_work:w.id,p_url:draft.edition.c});if(!error&&data){w.cover_url=draft.edition.c;w.cover_by=myId()}else if(error&&/function|schema cache/i.test(error.message||''))toast('Teilen braucht noch das SQL-Update.')}
+      if(draft.edition.o&&w&&w.id){const {data,error}=await sb.rpc('set_work_cover',{p_work:w.id,p_url:draft.edition.c});if(!error&&data){w.cover_url=draft.edition.c;w.cover_by=myId()}else if(error&&/function|schema cache/i.test(error.message||''))toast('Teilen braucht noch das SQL-Update.')}
     }
     if(then==='eps'){const w=[...S.works.values()].find(x=>x.type==='serie'&&x.source===draft.work.source&&String(x.source_id)===String(draft.work.source_id));const e=w&&S.mine.find(x=>x.work_id===w.id);if(e){toast('Eingetragen. Jetzt die Folgen wählen.');openEpisodes(e.id);render();return}}
     closeSheet();toast(wasEdit?'Gespeichert.':'Eingetragen!');render();
@@ -1768,7 +1771,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +(isAdmin()?'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>':'')
-    +'<p class="mabout">PlotPals · Testphase · Version 5.47.a<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.48.a<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2623,6 +2626,39 @@ async function shelfAdd(isbn){const sh=S.shelf;if(!sh||!sh.st)return;isbn=String
 }
 async function shelfEnd(){await stopScan();S.scanMode='search';const n=S.shelf?S.shelf.items.filter(x=>x.ok||x.fixed).length:0;S.shelf=null;closeSheet();
   if(S.shelfDirty){S.shelfDirty=false;await loadMine();render()}if(n)toast('Fertig: '+n+(n===1?' Buch':' Bücher')+' hinzugefügt oder korrigiert.')}
+/* ---------- Cover suchen: offizielle Cover aus Open Library und Google Books ---------- */
+const gbImg=(id,z)=>'https://books.google.com/books/content?id='+encodeURIComponent(id)+'&printsec=frontcover&img=1&zoom='+(z||1);
+function imgCheck(u){return new Promise(res=>{const im=new Image(),t=setTimeout(()=>res(null),9000);im.referrerPolicy='no-referrer';
+  im.onload=()=>{clearTimeout(t);const w=im.naturalWidth,h=im.naturalHeight,r=w/h;res(w>=90&&h>=130&&r>.45&&r<.9?{w,h}:null)};im.onerror=()=>{clearTimeout(t);res(null)};im.src=u})}
+async function coverCandidates(w,ed){const isbn=ed&&ed.i,out=[],seen=new Set(),add=(u,src,exact,lab)=>{u=safeImg(u);if(u&&!seen.has(u)){seen.add(u);out.push({u,src,exact,lab:lab||''})}};
+  const jobs=[];
+  if(isbn){
+    jobs.push(fetchT('https://openlibrary.org/isbn/'+isbn+'.json',{},9000).then(async r=>{if(!r.ok)return;const d=await r.json();(d.covers||[]).filter(c=>c>0).slice(0,4).forEach(c=>add('https://covers.openlibrary.org/b/id/'+c+'-L.jpg','Open Library',true))}).catch(()=>{}));
+    jobs.push(gbFetch('https://www.googleapis.com/books/v1/volumes?q='+encodeURIComponent('isbn:'+isbn),9000).then(async r=>{if(!r.ok)return;((await r.json()).items||[]).slice(0,3).forEach(it=>{if((it.volumeInfo||{}).imageLinks){add(gbImg(it.id,0),'Google Books',true);add(gbImg(it.id,1),'Google Books',true)}})}).catch(()=>{}));
+  }
+  const ti=coreT((ed&&ed.t)||w.title||''),au=String(w.creator||'').split(',')[0].trim();
+  if(ti){
+    jobs.push(gbFetch('https://www.googleapis.com/books/v1/volumes?printType=books&maxResults=20&q='+encodeURIComponent('intitle:'+ti+(au?' inauthor:'+au.split(' ').pop():'')),9000).then(async r=>{if(!r.ok)return;((await r.json()).items||[]).forEach(it=>{const v=it.volumeInfo||{};if(!v.imageLinks)return;if(coreT(v.title||'')!==ti)return;
+      const ids=(v.industryIdentifiers||[]).map(x=>x.identifier);add(gbImg(it.id,1),'Google Books',!!isbn&&ids.includes(isbn),[v.publisher,String(v.publishedDate||'').slice(0,4),v.language&&v.language.toUpperCase()].filter(Boolean).join(' · '))})}).catch(()=>{}));
+    if(w.source==='openlibrary'&&w.source_id)jobs.push(fetchT('https://openlibrary.org/works/'+encodeURIComponent(w.source_id)+'/editions.json?limit=40',{},9000).then(async r=>{if(!r.ok)return;((await r.json()).entries||[]).forEach(e=>{const c=(e.covers||[]).find(x=>x>0);if(!c)return;const ids=(e.isbn_13||[]).concat(e.isbn_10||[]);
+      add('https://covers.openlibrary.org/b/id/'+c+'-L.jpg','Open Library',!!isbn&&ids.includes(isbn),[(e.publishers||[])[0],String(e.publish_date||'').slice(-4)].filter(Boolean).join(' · '))})}).catch(()=>{}));
+  }
+  await Promise.all(jobs);
+  // Bilder prüfen: kaputte, winzige oder nicht buchförmige raus; pro Google-Buch nur die grösste Version
+  const ok=[];await pool(out.slice(0,24),6,async c=>{const d=await imgCheck(c.u);if(d)ok.push(Object.assign(c,d))});
+  ok.sort((a,b)=>(b.exact-a.exact)||(b.w*b.h-a.w*a.h));
+  const res=[],gb=new Set();ok.forEach(c=>{const m=c.u.match(/books\/content\?id=([^&]+)/);if(m){if(gb.has(m[1]))return;gb.add(m[1])}res.push(c)});
+  return res.slice(0,15)}
+async function openCovSearch(){readDraft();const w=draft.work,ed=draft.edition||{};
+  openSheet('<div class="toolbar"><h2 class="grow">Cover suchen</h2><button class="btn ghost small" data-act="covback">Zurück</button></div><p class="hint" id="covhint" style="margin:0 0 12px">Suche offizielle Cover'+(ed.i?' zu ISBN '+esc(ed.i):'')+' …</p><div id="covgrid"><div class="spin"></div></div>');
+  const list=await coverCandidates(w,ed).catch(()=>[]);S.covList=list;const g=$('#covgrid');if(!g)return;
+  const ex=list.filter(c=>c.exact),ot=list.filter(c=>!c.exact);
+  const tile=c=>'<button class="covpick" data-cvp="'+list.indexOf(c)+'" aria-label="Dieses Cover wählen"><img src="'+esc(c.u)+'" alt="" referrerpolicy="no-referrer"><span class="meta">'+esc(c.lab||c.src)+'</span></button>';
+  g.innerHTML=!list.length?'<p class="empty">Leider kein offizielles Cover gefunden. Versuch es später nochmal: Open Library und Google Books ergänzen laufend Cover.</p>'
+    :(ex.length?'<h3 class="covh">Genau diese Ausgabe</h3><div class="covgrid">'+ex.map(tile).join('')+'</div>':'')
+    +(ot.length?'<h3 class="covh">'+(ex.length?'Andere Ausgaben':'Ähnliche Ausgaben · prüf, ob es deine ist')+'</h3><div class="covgrid">'+ot.map(tile).join('')+'</div>':'');
+  const h=$('#covhint');if(h)h.textContent=list.length?'Tipp auf das Cover, das zu deinem Buch passt.':'';
+}
 async function edScanResult(isbn){
   toast('Suche ISBN '+isbn+' …');const {w,ed}=await isbnInfo(isbn);S.scanMode='search';
   if(!ed){toast('Zur ISBN '+isbn+' wurde keine Ausgabe gefunden.');openEditions();return}
@@ -3009,7 +3045,7 @@ async function tmInfo(w,force){
     if(kind==='tv'){o.nw=(j.networks||[]).filter(n=>n&&n.logo_path).slice(0,2).map(n=>({id:'n'+n.id,n:String(n.name||'').slice(0,40),l:String(n.logo_path).slice(0,80)}));const ep=x=>x&&x.air_date?{d:x.air_date,s:x.season_number,e:x.episode_number,n:String(x.name||'').slice(0,80)}:null;o.next=ep(j.next_episode_to_air);o.last=ep(j.last_episode_to_air)}
     else{const rd=((j.release_dates||{}).results||[]),ch=rd.find(x=>x.iso_3166_1==='CH')||rd.find(x=>x.iso_3166_1==='DE');
       const first=types=>ch?((ch.release_dates||[]).filter(x=>types.includes(x.type)).map(x=>String(x.release_date).slice(0,10)).sort()[0]||null):null;
-      o.cin=first([2,3])||j.release_date||null;o.dig=first([4])}
+      o.cin=first([2,3])||j.release_date||null;o.dig=first([4]);o.th=rd.some(x=>(x.release_dates||[]).some(y=>y.type===2||y.type===3))}
     TMC[k]=o;return o;
   }catch(e){return c||null}
 }
@@ -3350,22 +3386,28 @@ function friendTipsHTML(){
 
 
 /* ---------- Kino Schweiz (TMDB, Region CH) ---------- */
-const KINO=(()=>{try{const k=JSON.parse(localStorage.getItem('pp-kino')||'null');if(k&&k.v===1)return k}catch(e){}return{v:1,at:0,now:[],soon:[]}})();
+const KINO=(()=>{try{const k=JSON.parse(localStorage.getItem('pp-kino')||'null');if(k&&k.v===2)return k}catch(e){}return{v:2,at:0,now:[],soon:[]}})();
 async function loadKino(force){
   if(!CFG.tmdb||S.kinoBusy)return;if(!force&&Date.now()-KINO.at<6*36e5&&(KINO.now.length||KINO.soon.length))return;
   S.kinoBusy=true;
   try{
     const add=n=>{const d=new Date();d.setDate(d.getDate()+n);return dloc(d)},today=dloc();
-    const disc=async(gte,lte,pages)=>{let out=[];for(let pg=1;pg<=pages;pg++){
-      const r=await fetchT('https://api.themoviedb.org/3/discover/movie?language=de-DE&region=CH&include_adult=false&with_release_type=2%7C3&sort_by=popularity.desc&release_date.gte='+gte+'&release_date.lte='+lte+'&page='+pg+'&api_key='+encodeURIComponent(CFG.tmdb),{},10000);
+    // TMDB kennt nicht bei jedem Film das Schweizer Startdatum. Darum: Schweiz, Deutschland und weltweit grosse Filme zusammen,
+    // das genaue Datum kommt danach pro Film (Schweiz, sonst Deutschland, sonst weltweit)
+    const disc=async(q,pages)=>{let out=[];for(let pg=1;pg<=pages;pg++){
+      const r=await fetchT('https://api.themoviedb.org/3/discover/movie?language=de-DE&include_adult=false&sort_by=popularity.desc&'+q+'&page='+pg+'&api_key='+encodeURIComponent(CFG.tmdb),{},10000);
       if(!r.ok)break;const j=await r.json();out=out.concat(j.results||[]);if(pg>=(j.total_pages||1))break}return out};
-    const [nw,sn]=await Promise.all([disc(add(-35),today,2),disc(add(1),add(120),2)]);
+    const reg=(rg,a,b,pg)=>disc('region='+rg+'&with_release_type=2%7C3&release_date.gte='+a+'&release_date.lte='+b,pg);
+    const wld=(a,b)=>disc('primary_release_date.gte='+a+'&primary_release_date.lte='+b+'&vote_count.gte=0',1);
+    const [n1,n2,n3,s1,s2,s3]=await Promise.all([reg('CH',add(-35),today,2),reg('DE',add(-35),today,1),wld(add(-35),add(3)),reg('CH',add(1),add(120),2),reg('DE',add(1),add(120),1),wld(add(1),add(120))]);
+    const pop=a=>a.sort((x,y)=>(y.popularity||0)-(x.popularity||0));
+    const nw=pop(n1.concat(n2,n3)),sn=pop(s1.concat(s2,s3));
     const W=x=>({type:'film',source:'tmdb',source_id:String(x.id),title:String(x.title||'').slice(0,300),year:+(String(x.release_date||'').slice(0,4))||null,creator:'',
       cover_url:x.poster_path?'https://image.tmdb.org/t/p/w342'+x.poster_path:'',d:String(x.release_date||'').slice(0,10)});
     const seen=new Set(),uq=a=>a.filter(x=>x&&x.id&&!seen.has(x.id)&&seen.add(x.id)).map(W);
-    const now=uq(nw).slice(0,24),soon=uq(sn).slice(0,30);
+    const now=uq(nw).slice(0,30),soon=uq(sn).slice(0,30);
     // genaues Startdatum in der Schweiz
-    await pool(now.concat(soon),4,async w=>{const c=await tmInfo(w);if(c&&c.cin)w.d=c.cin});
+    await pool(now.concat(soon),4,async w=>{const c=await tmInfo(w);if(c&&c.th===false)w.d='';else if(c&&c.cin)w.d=c.cin});
     tmSave();
     KINO.now=now.filter(w=>w.d&&w.d<=today).sort((a,b)=>b.d.localeCompare(a.d));
     KINO.soon=now.concat(soon).filter(w=>w.d&&w.d>today).sort((a,b)=>a.d.localeCompare(b.d));
@@ -3649,6 +3691,7 @@ document.addEventListener('click',async ev=>{
   const hb=ev.target.closest('[data-hist]');if(hb){const r=+hb.dataset.hist;S.hsel=S.hsel===r?null:r;render();return}
   const rvy=ev.target.closest('[data-rvy]');if(rvy){S.rvYear=rvy.dataset.rvy;render();return}
   const edl=ev.target.closest('[data-edl]');if(edl){S.edLang=edl.dataset.edl;if(S.edPaint)S.edPaint();return}
+  const cvp=ev.target.closest('[data-cvp]');if(cvp&&draft&&S.covList){const c=S.covList[+cvp.dataset.cvp];const ed=Object.assign({t:draft.work.title},draft.edition||{});delete ed.o;ed.c=c.u;ed.cs=1;draft.edition=ed;draft.shareCov=true;paintEntry();toast('Cover übernommen. Speichern nicht vergessen.');return}
   const edb=ev.target.closest('[data-ed]');if(edb&&draft){const x=S.edList[+edb.dataset.ed];draft.edition={t:String(x.t).slice(0,300),c:safeImg(x.c)||'',y:x.y||null,p:String(x.p||'').slice(0,120),l:String(x.l||'').slice(0,8),i:String(x.i||'').slice(0,20),n:x.n>0&&x.n<=20000?+x.n:null};paintEntry();return}
   const hit=ev.target.closest('[data-hit]');if(hit){const w=Object.assign({},lastHits[+hit.dataset.hit]);const ex=await existingWork(w);openEntry(ex||w);return}
   const adt=ev.target.closest('[data-adt]');if(adt){S.admTab=adt.dataset.adt;ADM.failed=null;ADM.reports=ADM.stats=null;render();return}
@@ -3753,7 +3796,9 @@ document.addEventListener('click',async ev=>{
   else if(act==='owncov'){const f=$('#f-cov');if(f){f.value='';f.onchange=()=>uploadCover(f.files[0]);f.click()}}
   else if(act==='admedcov'){const i=draft.edition&&draft.edition.i;const {error}=await sb.rpc('admin_clear_edition_cover',{p_isbn:i});if(error)fail(error);else{S.edCov.set(i,'');S.mine.concat(S.feed||[]).forEach(e=>{if(e.edition&&e.edition.i===i)delete e._sc});toast('Cover entfernt.');paintEntry()}}
   else if(act==='admcov'){const {error}=await sb.rpc('admin_clear_work_cover',{p_work:draft.work.id});if(error)fail(error);else{draft.work.cover_url=null;draft.work.cover_by=null;toast('Cover entfernt.');paintEntry()}}
-  else if(act==='owncovdel'){readDraft();const ed=Object.assign({},draft.edition);delete ed.o;delete ed.c;draft.edition=ed.t||ed.p?ed:null;paintEntry()}
+  else if(act==='covsearch'){openCovSearch()}
+  else if(act==='covback'){paintEntry()}
+  else if(act==='owncovdel'){readDraft();const ed=Object.assign({},draft.edition);delete ed.o;delete ed.cs;delete ed.c;draft.edition=ed.t||ed.p?ed:null;paintEntry()}
   else if(act==='edback'){paintEntry()}
   else if(act==='edown'){paintEntry();const f=$('#f-cov');if(f){f.value='';f.onchange=()=>uploadCover(f.files[0]);f.click()}}
   else if(act==='diag'){const out=$('#diagout');out.textContent='Prüfe …';const L=[];
