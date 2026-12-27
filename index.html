@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-U2cdaEEXk+xXIMKV6eK7SOTh6BpYPI74NyGjMJnNjRY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-RIBwOlRpex9Z9aaI0rg49i5pxu4w8blbDEE44tYX3iU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>PlotPals</title>
 <meta name="theme-color" content="#0b1220">
 <meta name="description" content="Dein Logbuch für Filme, Serien, Bücher und Games, zusammen mit deinen Freunden.">
@@ -923,8 +923,14 @@ function setReplyChip(f){const r=S.replyTo;let c=f.querySelector('.rchip');if(!r
 const nm=id=>{if(id===myId())return'Du';const p=S.profiles.get(id);return p?(p.display_name||p.username||'Unbekannt'):'…'};
 const AVC=['#3d5a80','#6a4c93','#2a7f62','#9c4f2e','#356a8a','#7a4069','#4a6b2e','#8a5a1e'];
 function avc(id){let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return AVC[h%AVC.length]}
+// Profilbilder erst zeigen, wenn sie vollständig geladen sind (sonst sieht man halbe Bilder). Bis dahin: Initialen
+const AVI=new Map(); // Adresse -> fertiges Bild oder '' (lädt)
+function avLoad(u){if(AVI.has(u))return;AVI.set(u,'');(async()=>{let src='';
+  for(const cache of ['default','reload']){let b='';try{const r=await fetchT(u,{cache},15000);if(!r.ok)continue;b=URL.createObjectURL(await r.blob());const im=new Image();im.src=b;await im.decode();src=b;break}catch(e){if(b)URL.revokeObjectURL(b)}}
+  if(!src){try{const im=new Image();im.src=u;await im.decode();src=u}catch(e){setTimeout(()=>{if(AVI.get(u)==='')AVI.delete(u)},20000);return}}
+  AVI.set(u,src);document.querySelectorAll('.av[data-av]').forEach(x=>{if(x.dataset.av===u){x.textContent='';x.classList.add('pic');x.style.background='';x.style.backgroundImage='url("'+src+'")';x.removeAttribute('data-av')}})})()}
 function av(id,sm){const p=(id===myId()&&S.me)?Object.assign({},S.profiles.get(id),S.me):(S.profiles.get(id)||{});const n=(p.display_name||p.username||'?');
-  const img=safeImg(p.avatar_url);if(img)return '<span class="av pic'+(sm?' sm':'')+'" style="background-image:url(&quot;'+esc(img)+'&quot;)" aria-hidden="true"></span>';const ini=n.split(/\s+/).map(w=>w.charAt(0)).join('').slice(0,2).toUpperCase()||'?';return '<span class="av'+(sm?' sm':'')+'" style="background:'+avc(id)+'" aria-hidden="true">'+esc(ini)+'</span>'}
+  const img=safeImg(p.avatar_url),rdy=img&&AVI.get(img);if(rdy)return '<span class="av pic'+(sm?' sm':'')+'" style="background-image:url(&quot;'+esc(rdy)+'&quot;)" aria-hidden="true"></span>';if(img)avLoad(img);const ini=n.split(/\s+/).map(w=>w.charAt(0)).join('').slice(0,2).toUpperCase()||'?';return '<span class="av'+(sm?' sm':'')+'"'+(img?' data-av="'+esc(img)+'"':'')+' style="background:'+avc(id)+'" aria-hidden="true">'+esc(ini)+'</span>'}
 const stLabel=(type,st)=>((TYPES[type]||TYPES.film).st.find(x=>x[0]===st)||[0,st])[1];
 function stars(r){let s='';for(let k=1;k<=5;k++){const f=Math.max(0,Math.min(1,(r||0)-(k-1)));s+='<button type="button" class="st" data-v="'+k+'" style="--f:'+(f*100)+'%" aria-label="'+k+' Sterne">★</button>'}return s}
 const starLine=r=>r>0?'<div class="sr" style="font-size:1.15rem">'+'★'.repeat(Math.floor(r))+(r%1?'½':'')+' <span class="meta">'+fmt(r)+'</span></div>':'';
@@ -1863,7 +1869,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +(isAdmin()?'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>':'')
-    +'<p class="mabout">PlotPals · Testphase · Version 5.50<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.50.a<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
