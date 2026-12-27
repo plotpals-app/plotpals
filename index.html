@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-WZH5tV7KGOavaS0PCWxxJ9XXgiD+eFUDqCrdfmY8Lb8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-U2cdaEEXk+xXIMKV6eK7SOTh6BpYPI74NyGjMJnNjRY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>PlotPals</title>
 <meta name="theme-color" content="#0b1220">
 <meta name="description" content="Dein Logbuch für Filme, Serien, Bücher und Games, zusammen mit deinen Freunden.">
@@ -482,6 +482,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:default}
 .medck{margin-left:auto;color:var(--c);font-weight:700}.btn.dim{opacity:.45}
 .tundo{background:none;border:0;padding:4px 6px;margin-left:6px;color:#fff;text-decoration:underline;font:inherit;font-weight:700}#toast.on .tundo{pointer-events:auto}
 .clamp.open{display:block;-webkit-line-clamp:none;overflow:visible}.clamp.cut{cursor:pointer}.rvmore{background:none;border:0;padding:8px 12px 8px 0;margin:0;color:var(--accent);font:inherit;font-weight:600;font-size:.92rem;cursor:pointer;align-self:flex-start;text-align:left}.rvmore[hidden]{display:none}
+.prel{margin-top:14px;display:flex;justify-content:center}.ptiles button[aria-pressed=true]{border-color:var(--accent)}.row .rcov{width:auto;flex:none}.kbtn.ttl{font-weight:600}.pfclr{margin:0 0 8px}#plist{margin-top:22px}
 .serdone{display:block;margin-top:6px;color:var(--accent);font-weight:600;font-size:.85rem}
 .stbtns{display:flex;gap:10px}.stbtns .btn{flex:1;min-height:48px}.shrow{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.shrow .main{flex:1;display:flex;flex-direction:column;min-width:0}.shrow .cov{width:40px;height:60px;border-radius:6px}
 .doinghd{font-weight:700;margin:12px 0 2px;font-size:.95rem}.doinghd .meta{font-weight:500}.doingl{margin-bottom:6px}
@@ -1753,39 +1754,55 @@ async function friendAct(act,id){
   }catch(e){fail(e)}
 }
 /* ---------- Profil einer Person ---------- */
-async function openPerson(id){S.person={id,entries:null};location.hash='#profil';if(S.view==='profil')render();
-  try{const [rows,rated,lists]=await Promise.all([q(sb.from('entries').select('*').eq('user_id',id).order('updated_at',{ascending:false}).limit(200)),
+async function openPerson(id){if(id===myId()){location.hash='#ich';return}S.person={id,entries:null};location.hash='#profil';if(S.view==='profil')render();
+  try{const [rows,rated,lists]=await Promise.all([qAll(()=>sb.from('entries').select('*').eq('user_id',id).order('updated_at',{ascending:false}).order('id',{ascending:true}),5000),
       id===myId()?Promise.resolve([]):qAll(()=>sb.from('entries').select('work_id,rating').eq('user_id',id).gt('rating',0).order('work_id',{ascending:true}),5000).catch(()=>[]),
       S.noLists?Promise.resolve([]):sb.from('lists').select('*').eq('user_id',id).order('updated_at',{ascending:false}).then(r=>r.data||[],()=>[])]);
     await ensureWorks(rows.map(e=>e.work_id).concat(rated.map(r=>r.work_id)));if(lists.length)await loadListItems(lists.map(l=>l.id)).catch(()=>{});
-    if(S.person&&S.person.id===id){Object.assign(S.person,{entries:rows,rated,lists});if(S.view==='profil')render()}}catch(e){fail(e)}}
+    const eps=new Map(),sid=rows.filter(e=>e.status!=='watchlist'&&(S.works.get(e.work_id)||{}).type==='serie').map(e=>e.id);
+    try{for(let i=0;i<sid.length;i+=150){const part=sid.slice(i,i+150);(await qAll(()=>sb.from('episode_ratings').select(S.noWO?'entry_id,season,episode':'entry_id,season,episode,watched_on').in('entry_id',part).order('entry_id',{ascending:true}).order('season',{ascending:true}).order('episode',{ascending:true}))).forEach(r=>{if(!eps.has(r.entry_id))eps.set(r.entry_id,[]);eps.get(r.entry_id).push(r)})}}catch(e){}
+    if(S.person&&S.person.id===id){Object.assign(S.person,{entries:rows,rated,lists,eps});if(S.view==='profil')render()}}catch(e){fail(e)}}
 function renderPerson(el){
   if(!S.person){location.hash='#freunde';return}
   const id=S.person.id,p=S.profiles.get(id)||{},list=S.person.entries;
-  let h='<div class="me">'+av(id)+'<div><h2>'+esc(p.display_name||p.username||'')+'</h2><span class="meta">@'+esc(p.username||'')+'</span></div></div>'+(p.bio?'<p>'+esc(p.bio)+'</p>':'');
+  const nmP=p.display_name||p.username||'',P=S.person,rel=S.friends.includes(id)?'':relBtn(id);
+  let h='<div class="ptop"><span></span><b>@'+esc(p.username||'')+'</b><button class="pdots" data-act="pmenu" data-u="'+esc(id)+'" aria-label="Menü: melden oder blockieren" aria-haspopup="dialog">'+icon('dots')+'</button></div>'
+    +'<div class="phero">'+av(id)+'<h2>'+esc(nmP)+'</h2>'+(p.bio?'<p>'+esc(p.bio)+'</p>':'')+(rel&&!isBlocked(id)?'<div class="prel">'+rel+'</div>':'')+'</div>';
   if(id!==myId()&&isBlocked(id)){el.innerHTML=h+'<div class="blkbox">'+icon('x')+'<p><b>Du hast '+esc(p.display_name||p.username||'')+' blockiert.</b><br><span class="meta">Ihr seht gegenseitig keine Einträge, Listen und Kommentare und könnt euch nicht schreiben.</span></p><button class="btn ghost small" data-act="unblock" data-u="'+esc(id)+'">Blockierung aufheben</button></div>';return}
-  h+='<div class="btnrow" style="margin-bottom:12px">'+(id===myId()?'':relBtn(id)+'<button class="btn ghost small" data-act="report" data-kind="profile" data-u="'+esc(id)+'">Profil melden</button><button class="btn ghost small" data-act="block" data-u="'+esc(id)+'">Blockieren</button>')+'</div>';
   if(id!==myId()&&p.is_private&&!S.friends.includes(id)){el.innerHTML=h+'<div class="blkbox">'+icon('lock')+'<p><b>Privates Profil</b><br><span class="meta">Nur Freunde sehen, was '+esc(p.display_name||p.username||'')+' schaut, liest und zockt. Schick eine Freundschaftsanfrage.</span></p></div>';return}
   if(S.blockAsk===id)h+='<div class="blkbox ask"><p><b>'+esc(p.display_name||p.username||'')+' blockieren?</b><br><span class="meta">Ihr seht gegenseitig keine Einträge, Listen und Kommentare mehr und könnt euch nicht mehr schreiben oder etwas empfehlen. Eine Freundschaft wird beendet. '+esc(p.display_name||p.username||'')+' erfährt davon nichts.</span></p><div class="btnrow"><button class="btn danger small" data-act="block" data-u="'+esc(id)+'">Ja, blockieren</button><button class="btn ghost small" data-act="blockno">Abbrechen</button></div></div>';
   if(!list)h+='<p class="loading">Wird geladen …</p>';
   else{
-    if(id!==myId()&&S.friends.includes(id))h+=tasteHTML(id,S.person.rated)+tipsHTML(id,S.person.rated);
-    h+=listsLane(S.person.lists||[],false,'Listen von '+esc(p.display_name||p.username||''));
-    const logged=list.filter(e=>e.status!=='watchlist'),wl=list.filter(e=>e.status==='watchlist');
-    h+='<h3 class="shareh">Logbuch · '+logged.length+'</h3>'+(logged.length?'<ul class="list" style="border-top:0">'+logged.map(e=>'<li>'+personRowEntry(e)+'</li>').join('')+'</ul>':'<p class="empty">Noch nichts Sichtbares.</p>');
-    if(wl.length)h+='<h3 class="shareh">Watchlist · '+wl.length+'</h3><ul class="list" style="border-top:0">'+wl.map(e=>'<li>'+personRowEntry(e)+'</li>').join('')+'</ul>';
+    const W=e=>S.works.get(e.work_id)||{},yr=String(new Date().getFullYear());
+    const logged=list.filter(e=>e.status!=='watchlist'&&S.works.has(e.work_id)),wl=list.filter(e=>e.status==='watchlist'),rv=logged.filter(e=>e.review);
+    const my=S.mine.filter(e=>e.status!=='watchlist'),ids=new Set(my.map(e=>e.work_id)),keys=new Set(my.map(e=>W(e)).filter(w=>w.type==='buch').map(w=>tkey(w)));
+    const both=logged.filter(e=>ids.has(e.work_id)||(W(e).type==='buch'&&keys.has(tkey(W(e)))));
+    const wlHid=!wl.length&&!p.share_watchlist;
+    if(!P.range)P.range=logged.some(e=>seenYears(e).includes(yr))?'year':'all';
+    const F=P.f=P.f||{w:'log'},tile=(k,ic,n,l)=>'<button data-act="pflt" data-w="'+k+'" aria-pressed="'+(F.w===k)+'">'+icon(ic)+'<b>'+n+'</b><span>'+l+'</span></button>';
+    h+='<nav class="ptiles" aria-label="Schnellzugriff">'+tile('log','bib',logged.length,'Logbuch')
+      +(wlHid?'<button data-act="pwlhid">'+icon('bookmark')+'<b>–</b><span>Watchlist</span></button>':tile('wl','bookmark',wl.length,'Watchlist'))
+      +tile('rv','bubble',rv.length,'Reviews')+tile('both','freunde',both.length,'Gemeinsam')+'</nav>';
+    if(logged.length)h+=statsHTML(logged,ORDER.filter(t=>logged.some(e=>W(e).type===t)),{range:P.range,hsel:P.hsel,eps:P.eps,name:nmP});
+    if(S.friends.includes(id))h+=tasteHTML(id,P.rated)+tipsHTML(id,P.rated);
+    h+=listsLane(P.lists||[],false,'Listen von '+esc(nmP));
+    const T={log:['Logbuch',logged],wl:['Watchlist',wl],rv:['Reviews',rv],both:['Habt ihr beide',both]}[F.w]||['Logbuch',logged];
+    const l=T[1].filter(e=>(!F.t||W(e).type===F.t)&&(!F.y||seenYears(e).includes(F.y))&&(!F.r||Math.round(e.rating*2)===Math.round(F.r*2)));
+    const fl=[F.t?TYPES[F.t].label:'',F.y||'',F.r?'★ '+fmt(F.r):''].filter(Boolean),n=P.n||30;
+    h+='<section id="plist"><h3 class="shareh">'+T[0]+' · '+l.length+'</h3>'+(fl.length?'<button type="button" class="chipb pfclr" data-act="pflt" data-w="'+esc(F.w)+'">'+esc(fl.join(' · '))+' ✕</button>':'')
+      +(l.length?'<ul class="list" style="border-top:0">'+l.slice(0,n).map(e=>'<li>'+personRowEntry(e)+'</li>').join('')+'</ul>'+(l.length>n?'<button type="button" class="btn ghost" style="width:100%" data-act="pfmore">Mehr anzeigen ('+(l.length-n)+')</button>':''):'<p class="empty">'+(F.w==='both'?'Noch keine gemeinsamen Titel.':'Noch nichts Sichtbares.')+'</p>')+'</section>';
   }
   el.innerHTML=h;
 }
 function personRowEntry(e){const w=ew(e,S.works.get(e.work_id));if(!w)return'';const have=!!myTwin(w);
-  return '<div class="row" style="cursor:default">'+cover(w)+'<span class="main"><span class="ttl">'+esc(dTitle(w))+'</span><br><span class="meta">'+esc([TYPES[w.type].one,w.year].filter(Boolean).join(' · '))+'</span>'+(e.review?(e.spoiler&&!(S.shown&&S.shown.has(e.id))?'<button type="button" class="rvmore" data-act="spoilrow" data-e="'+esc(e.id)+'">Enthält Spoiler · anzeigen</button><div hidden>'+clampHTML('div','snip','p'+e.id,e.review)+'</div>':clampHTML('div','snip','p'+e.id,e.review)):'')+'</span><span class="side">'+(e.rating>0?'<span class="sr">★ '+fmt(e.rating)+'</span>':'')
+  return '<div class="row" style="cursor:default"><button type="button" class="kbtn rcov" data-act="wopen" data-w="'+esc(e.work_id)+'" aria-label="'+esc(dTitle(w))+' öffnen">'+cover(w)+'</button><span class="main"><button type="button" class="kbtn ttl" data-act="wopen" data-w="'+esc(e.work_id)+'">'+esc(dTitle(w))+'</button><span class="meta">'+esc([TYPES[w.type].one,w.year,e.status==='doing'?({buch:'liest gerade',game:'zockt gerade'}[w.type]||'schaut gerade'):''].filter(Boolean).join(' · '))+'</span>'+(e.review?(e.spoiler&&!(S.shown&&S.shown.has(e.id))?'<button type="button" class="rvmore" data-act="spoilrow" data-e="'+esc(e.id)+'">Enthält Spoiler · anzeigen</button><div hidden>'+clampHTML('div','snip','p'+e.id,e.review)+'</div>':clampHTML('div','snip','p'+e.id,e.review)):'')+'</span><span class="side">'+(e.rating>0?'<span class="sr">★ '+fmt(e.rating)+'</span>':'')
     +(have?'<span class="chip">Hast du</span>':'<button class="btn ghost small" data-act="wladd" data-w="'+esc(w.id)+'">+ Watchlist</button>')+'</span></div>'}
 /* ---------- Ich ---------- */
 // Zeit bzw. Seiten pro Medium – für ein Jahr (Y) oder insgesamt (Y=null)
-function mediaTime(t,Y){const W=e=>S.works.get(e.work_id)||{},mine=S.mine.filter(e=>e.status!=='watchlist'&&W(e).type===t),ys=Y?String(Y):null;
+function mediaTime(t,Y,src,epm){const W=e=>S.works.get(e.work_id)||{},mine=(src||S.mine).filter(e=>e.status!=='watchlist'&&W(e).type===t),ys=Y?String(Y):null;
   const times=e=>ys?timesIn(e,ys):(e.status==='done'?1:0)+rw(e).length;let v=0,miss=0,est=0;
   if(t==='film')mine.forEach(e=>{const n=times(e);if(!n)return;if(W(e).runtime)v+=W(e).runtime*n;else miss++});
-  else if(t==='serie')mine.forEach(e=>{const w=W(e),rows=EP.get(e.id)||[],all=(w.seasons||[]).reduce((a,b)=>a+b,0)||1;let k=0;
+  else if(t==='serie')mine.forEach(e=>{const w=W(e),rows=(epm||EP).get(e.id)||[],all=(w.seasons||[]).reduce((a,b)=>a+b,0)||1;let k=0;
     if(rows.length)k=ys?rows.filter(r=>String(r.watched_on||e.finished_on||(e.imported?'':e.created_at)||'').slice(0,4)===ys).length:rows.length;
     else if(e.status==='done'&&(!ys||seenYear(e)===ys))k=all;
     k+=(ys?rw(e).filter(d=>d.slice(0,4)===ys).length:rw(e).length)*all;if(!k)return;if(w.runtime)v+=k*w.runtime;else miss++});
@@ -1793,6 +1810,28 @@ function mediaTime(t,Y){const W=e=>S.works.get(e.work_id)||{},mine=S.mine.filter
   else if(t==='buch')mine.forEach(e=>{const P=+W(e).pages||0;if(ys)v+=amountIn(e,ys,'p')+P*rw(e).filter(d=>d.slice(0,4)===ys).length;else v+=(e.status==='done'?P:+e.progress_page||0)+P*rw(e).length;if(!P&&times(e))miss++});
   return {v,miss,est}}
 const fmtTime=(t,r)=>{if(!r.v)return'';if(t==='buch')return r.v.toLocaleString('de-CH')+' Seiten';const h=r.v/60;return ((r.miss||r.est)?'ca. ':'')+(h<1?Math.round(r.v)+' Min.':Math.round(h).toLocaleString('de-CH')+' Std.')};
+// Statistik und Bewertungen: gleich für das eigene Profil (who leer) und das von Freunden
+function statsHTML(logged,MO,who){
+  const ty=e=>(S.works.get(e.work_id)||{}).type;let h='';
+  // Statistik: dieses Jahr oder insgesamt, mit farbiger Verteilungsleiste
+  const yr=new Date().getFullYear(),inYear=e=>seenYears(e).includes(String(yr));
+  const range=who?who.range:S.meRange||'year',hsel=who?who.hsel:S.hsel,go=who?'pflt':'bibgo',base=range==='year'?logged.filter(inYear):logged,yAttr=range==='year'?' data-y="'+yr+'"':'';
+  // Bewertungs-Verteilung in halben Sternen (0.5 … 5), passend zum Zeitraum
+  const rated=base.filter(e=>e.rating>0);
+  const buckets=Array.from({length:10},(_,i)=>rated.filter(e=>Math.round(e.rating*2)===i+1).length),mx=Math.max(1,...buckets);
+  const avg=rated.length?rated.reduce((s,e)=>s+ +e.rating,0)/rated.length:0;
+  const vw=e=>range==='year'?timesIn(e,String(yr)):1+rw(e).length,c2=MO.map(t=>base.filter(e=>ty(e)===t).reduce((a,e)=>a+vw(e),0)),tot2=c2.reduce((a,b)=>a+b,0),again=tot2-base.length;
+  h+='<section class="pstat"><div class="seg" role="group" aria-label="Zeitraum">'+[['year','Dieses Jahr'],['all','Insgesamt']].map(b=>'<button data-mr="'+b[0]+'" aria-pressed="'+(range===b[0])+'">'+b[1]+'</button>').join('')+'</div>'
+    +'<p class="psum"><b>'+tot2+'</b> Titel'+(range==='year'?' im Jahr '+yr:' insgesamt')+(again>0?' <span class="meta">· davon '+again+'× nochmal</span>':'')+'</p>'
+    +'<div class="share" role="img" aria-label="'+MO.map((t,k)=>TYPES[t].label+' '+c2[k]).join(', ')+'">'+(tot2?MO.map((t,k)=>c2[k]?'<span style="flex:'+c2[k]+';background:'+TYPES[t].color+'">'+(c2[k]/tot2>=.12?Math.round(c2[k]/tot2*100)+'%':'')+'</span>':'').join(''):'<span style="flex:1;background:var(--surface2)"></span>')+'</div>'
+    +MO.map((t,k)=>{const T=TYPES[t],p=tot2?Math.round(c2[k]/tot2*100):0;
+      return '<button class="srow" data-act="'+go+'" data-t="'+t+'"'+yAttr+'><span class="ricon" style="--c:'+T.color+'">'+icon(t)+'</span><span class="main">'+T.label+'<br><span class="meta">'+(tm=>tm?'<span class="tm" style="--c:'+T.color+'">'+tm+'</span> '+T.verb:c2[k]+' '+T.verb)(fmtTime(t,mediaTime(t,range==='year'?yr:null,who?logged:null,who?who.eps:null)))+'</span><span class="pbar"><i style="width:'+p+'%;background:'+T.color+'"></i></span></span><b style="color:'+T.color+'">'+c2[k]+'</b></button>'}).join('')
+    +'</section>';
+  h+='<section class="phist"><div class="phead2"><h3>Bewertungen</h3><span class="meta">'+(rated.length?rated.length+' bewertet'+(range==='year'?' '+yr:'')+' · Ø '+fmt(avg)+' ★':(range==='year'?'Dieses Jahr noch keine Bewertungen':'Noch keine Bewertungen'))+'</span></div>'
+    +'<div class="hist" role="img" aria-label="Verteilung der Bewertungen von einem halben bis fünf Sternen"><span class="hs1">★</span><div class="hbars">'+buckets.map((n,i)=>'<button type="button" data-hist="'+(i+1)/2+'" aria-pressed="'+(hsel===(i+1)/2)+'" aria-label="'+((i+1)/2).toLocaleString('de-CH')+' Sterne: '+n+' Titel"><i style="height:'+(n?Math.max(6,Math.round(n/mx*100)):2)+'%"></i></button>').join('')+'</div><span class="hs5">★★★★★</span></div>'
+    +(hsel?(r=>{const n=buckets[Math.round(r*2)-1];return '<div class="hsel"><span class="hst">'+'★'.repeat(Math.floor(r))+(r%1?'½':'')+'</span><span><b>'+n+'</b> '+(n===1?'Titel':'Titel')+' mit '+r.toLocaleString('de-CH')+(r===1?' Stern':' Sternen')+(range==='year'?' in '+yr:'')+'</span>'+(n?'<button class="btn small" data-act="'+go+'" data-t="all" data-r="'+r+'"'+yAttr+'>Anzeigen</button>':'')+'</div>'})(hsel):'<p class="hint" style="margin:8px 0 0">Tippe auf einen Balken, um zu sehen, '+(who?'was '+esc(who.name)+' so bewertet hat':'was du so bewertet hast')+'.</p>')
+    +'</section>';
+  return h}
 function renderMe(el){
   // Fehlende Laufzeiten/Seiten einmal im Hintergrund ergänzen, damit Stunden und Seiten stimmen
   if(!S.meFillTried){S.meFillTried=1;if(S.mine.some(e=>e.status!=='watchlist'&&needStat(S.works.get(e.work_id))))setTimeout(()=>runFill().then(()=>{if(S.view==='ich')quietRender()}).catch(()=>{}),1500)}
@@ -1809,28 +1848,14 @@ function renderMe(el){
     +'<button data-act="bibgo" data-t="all" data-rv="1">'+icon('bubble')+'<b>'+reviews+'</b><span>Reviews</span></button>'
     +'<a href="#freunde">'+icon('freunde')+'<b>'+S.friends.length+'</b><span>Freunde</span></a></nav>';
   if(isBanned())h+='<div class="banner">Dein Konto ist zurzeit gesperrt.</div>';
-  // Statistik: dieses Jahr oder insgesamt, mit farbiger Verteilungsleiste
-  const yr=new Date().getFullYear(),inYear=e=>seenYears(e).includes(String(yr));
-  const range=S.meRange||'year',base=range==='year'?logged.filter(inYear):logged,yAttr=range==='year'?' data-y="'+yr+'"':'';
-  // Bewertungs-Verteilung in halben Sternen (0.5 … 5), passend zum Zeitraum
-  const rated=base.filter(e=>e.rating>0);
-  const buckets=Array.from({length:10},(_,i)=>rated.filter(e=>Math.round(e.rating*2)===i+1).length),mx=Math.max(1,...buckets);
-  const avg=rated.length?rated.reduce((s,e)=>s+ +e.rating,0)/rated.length:0;
-  const vw=e=>range==='year'?timesIn(e,String(yr)):1+rw(e).length,c2=MO.map(t=>base.filter(e=>ty(e)===t).reduce((a,e)=>a+vw(e),0)),tot2=c2.reduce((a,b)=>a+b,0),again=tot2-base.length;
-  h+='<section class="pstat"><div class="seg" role="group" aria-label="Zeitraum">'+[['year','Dieses Jahr'],['all','Insgesamt']].map(b=>'<button data-mr="'+b[0]+'" aria-pressed="'+(range===b[0])+'">'+b[1]+'</button>').join('')+'</div>'
-    +'<p class="psum"><b>'+tot2+'</b> Titel'+(range==='year'?' im Jahr '+yr:' insgesamt')+(again>0?' <span class="meta">· davon '+again+'× nochmal</span>':'')+'</p>'
-    +'<div class="share" role="img" aria-label="'+MO.map((t,k)=>TYPES[t].label+' '+c2[k]).join(', ')+'">'+(tot2?MO.map((t,k)=>c2[k]?'<span style="flex:'+c2[k]+';background:'+TYPES[t].color+'">'+(c2[k]/tot2>=.12?Math.round(c2[k]/tot2*100)+'%':'')+'</span>':'').join(''):'<span style="flex:1;background:var(--surface2)"></span>')+'</div>'
-    +MO.map((t,k)=>{const T=TYPES[t],p=tot2?Math.round(c2[k]/tot2*100):0;
-      return '<button class="srow" data-act="bibgo" data-t="'+t+'"'+yAttr+'><span class="ricon" style="--c:'+T.color+'">'+icon(t)+'</span><span class="main">'+T.label+'<br><span class="meta">'+(tm=>tm?'<span class="tm" style="--c:'+T.color+'">'+tm+'</span> '+T.verb:c2[k]+' '+T.verb)(fmtTime(t,mediaTime(t,range==='year'?yr:null)))+'</span><span class="pbar"><i style="width:'+p+'%;background:'+T.color+'"></i></span></span><b style="color:'+T.color+'">'+c2[k]+'</b></button>'}).join('')
-    +'</section>';
-  h+='<section class="phist"><div class="phead2"><h3>Bewertungen</h3><span class="meta">'+(rated.length?rated.length+' bewertet'+(range==='year'?' '+yr:'')+' · Ø '+fmt(avg)+' ★':(range==='year'?'Dieses Jahr noch keine Bewertungen':'Noch keine Bewertungen'))+'</span></div>'
-    +'<div class="hist" role="img" aria-label="Verteilung deiner Bewertungen von einem halben bis fünf Sternen"><span class="hs1">★</span><div class="hbars">'+buckets.map((n,i)=>'<button type="button" data-hist="'+(i+1)/2+'" aria-pressed="'+(S.hsel===(i+1)/2)+'" aria-label="'+((i+1)/2).toLocaleString('de-CH')+' Sterne: '+n+' Titel"><i style="height:'+(n?Math.max(6,Math.round(n/mx*100)):2)+'%"></i></button>').join('')+'</div><span class="hs5">★★★★★</span></div>'
-    +(S.hsel?(r=>{const n=buckets[Math.round(r*2)-1];return '<div class="hsel"><span class="hst">'+'★'.repeat(Math.floor(r))+(r%1?'½':'')+'</span><span><b>'+n+'</b> '+(n===1?'Titel':'Titel')+' mit '+r.toLocaleString('de-CH')+(r===1?' Stern':' Sternen')+(range==='year'?' in '+yr:'')+'</span>'+(n?'<button class="btn small" data-act="bibgo" data-t="all" data-r="'+r+'"'+yAttr+'>Anzeigen</button>':'')+'</div>'})(S.hsel):'<p class="hint" style="margin:8px 0 0">Tippe auf einen Balken, um zu sehen, was du so bewertet hast.</p>')
-    +'</section>';
+  h+=statsHTML(logged,MO);
   // Unter der Statistik: Jahresziel, Erinnerungen, Listen
   h+=goalBlock('me')+memoHTML()+listsLane(S.lists||[],true);
   el.innerHTML=h;
 }
+function openPersonMenu(id){const p=S.profiles.get(id)||{},it=(act,ic,label,sub,cls)=>'<button class="mitem'+(cls?' '+cls:'')+'" '+act+' data-u="'+esc(id)+'">'+icon(ic)+'<span><b>'+label+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</span></button>';
+  openSheet('<div class="msheet"><div class="mgrab" aria-hidden="true"></div><div class="mhead">'+av(id)+'<span><b>'+esc(p.display_name||p.username||'')+'</b><small>@'+esc(p.username||'')+'</small></span><button class="mclose" data-act="close" aria-label="Schließen">✕</button></div>'
+    +'<div class="mgroup">'+it('data-act="report" data-kind="profile"','flag','Profil melden','')+(isBlocked(id)?'':it('data-act="pmblock"','x','Blockieren','Ihr seht euch gegenseitig nicht mehr','danger'))+'</div></div>');$('#panel').classList.add('asheet')}
 function openMeMenu(){
   const me=S.me,it=(act,ic,label,sub,cls)=>'<button class="mitem'+(cls?' '+cls:'')+'" '+act+'>'+icon(ic)+'<span><b>'+label+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</span></button>';
   openSheet('<div class="msheet"><div class="mgrab" aria-hidden="true"></div><div class="mhead">'+av(me.id)+'<span><b>'+esc(me.display_name||me.username)+'</b><small>@'+esc(me.username)+'</small></span><button class="mclose" data-act="close" aria-label="Schließen">✕</button></div>'
@@ -1838,7 +1863,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +(isAdmin()?'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>':'')
-    +'<p class="mabout">PlotPals · Testphase · Version 5.49.e<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.50<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -3746,7 +3771,7 @@ document.addEventListener('click',async ev=>{
     // Sterne vergeben heisst: gesehen / gelesen / durchgespielt (wie bei Letterboxd)
     if(draft.rating>0&&draft.status!=='done'&&st.closest('.stars[data-t=rating]')){readDraft();draft.status='done';if(!draft.finished_on)draft.finished_on=dloc();paintEntryKeep();return}
     st.parentElement.innerHTML=stars(draft.rating);return}
-  const mr=ev.target.closest('[data-mr]');if(mr){S.meRange=mr.dataset.mr;render();return}
+  const mr=ev.target.closest('[data-mr]');if(mr){if(S.view==='profil'&&S.person)S.person.range=mr.dataset.mr;else S.meRange=mr.dataset.mr;render();return}
   const bw=ev.target.closest('[data-bw]');if(bw){S.bw=bw.dataset.bw;saveBib();render();return}
   const bt=ev.target.closest('[data-bt]');if(bt){S.bt=bt.dataset.bt;S.bst=false;
     const tabs=bibTabs(S.bt);
@@ -3757,7 +3782,7 @@ document.addEventListener('click',async ev=>{
   const stv=ev.target.closest('[data-stv]');if(stv&&draft){readDraft();const old=draft.status;draft.status=stv.dataset.stv;
     if(draft.status==='done'&&old!=='done'&&!draft.finished_on)draft.finished_on=dloc();
     if(draft.status==='watchlist')draft.finished_on='';paintEntryKeep();if(old!==draft.status)autoSaveStatus();return}
-  const hb=ev.target.closest('[data-hist]');if(hb){const r=+hb.dataset.hist;S.hsel=S.hsel===r?null:r;render();return}
+  const hb=ev.target.closest('[data-hist]');if(hb){const r=+hb.dataset.hist,o=S.view==='profil'&&S.person?S.person:S;o.hsel=o.hsel===r?null:r;render();return}
   const rvy=ev.target.closest('[data-rvy]');if(rvy){S.rvYear=rvy.dataset.rvy;render();return}
   const edl=ev.target.closest('[data-edl]');if(edl){S.edLang=edl.dataset.edl;if(S.edPaint)S.edPaint();return}
   const cvp=ev.target.closest('[data-cvp]');if(cvp&&draft&&S.covList){const c=S.covList[+cvp.dataset.cvp];const ed=Object.assign({t:draft.work.title},draft.edition||{});delete ed.o;ed.c=c.u;ed.cs=1;draft.edition=ed;draft.shareCov=true;paintEntry();toast('Cover übernommen. Speichern nicht vergessen.');return}
@@ -3776,6 +3801,11 @@ document.addEventListener('click',async ev=>{
   else if(act==='expcsv')exportCSV();
   else if(act==='expjson')exportJSON();
   else if(act==='memenu')openMeMenu();
+  else if(act==='pmenu')openPersonMenu(a.dataset.u);
+  else if(act==='pmblock'){closeSheet();S.blockAsk=null;blockUser(a.dataset.u,a);scrollTo(0,0)}
+  else if(act==='pwlhid')toast(nm(S.person.id)+' teilt die Watchlist nicht.');
+  else if(act==='pfmore'){const y=scrollY;S.person.n=(S.person.n||30)+50;render();scrollTo(0,y)}
+  else if(act==='pflt'){const d=a.dataset;S.person.f={w:d.w||'log',t:d.t&&d.t!=='all'?d.t:'',y:d.y||'',r:+d.r||0};S.person.n=30;const y=scrollY;render();scrollTo(0,y);const l=$('#plist');if(l)scrollTo({top:l.getBoundingClientRect().top+scrollY-90,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
   else if(act==='profedit')openProfileEdit();
   else if(act==='go'){closeSheet();location.hash='#'+a.dataset.h}
   else if(act==='pweye'){const i=a.parentNode.querySelector('input');const show=i.type==='password';i.type=show?'text':'password';a.setAttribute('aria-pressed',show);a.setAttribute('aria-label',show?'Passwort verbergen':'Passwort anzeigen')}
