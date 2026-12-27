@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-y2kwbBfpLgxcIoJwGQcqaRk7wcO1DTP9kTgu3CVtcxI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-pEDhK4VnFP6kxrECqhz28Ehth0GPp+1xbFncUm3dE1I='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>PlotPals</title>
 <meta name="theme-color" content="#0b1220">
 <meta name="description" content="Dein Logbuch für Filme, Serien, Bücher und Games, zusammen mit deinen Freunden.">
@@ -1816,7 +1816,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +(isAdmin()?'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>':'')
-    +'<p class="mabout">PlotPals · Testphase · Version 5.49<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.49.a<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -4023,18 +4023,20 @@ function openOnb(step){S.onb=step||1;if(!S.onbSel)S.onbSel=myMedia();try{localSt
 function paintOnb(){
   const st=S.onb,dots='<div class="onbdots" aria-label="Schritt '+st+' von 3">'+[1,2,3].map(i=>'<span'+(i===st?' class="on"':'')+'></span>').join('')+'</div>';let h='';
   if(st===1)h='<div class="onb"><h2 class="obrand"><span class="pp">P</span>lot<span class="pp">P</span>als</h2><p class="olead">Dein Logbuch für Filme, Serien, Bücher und Games – zusammen mit deinen Freunden.</p>'
-    +'<ul class="oph"><li>'+icon('freunde')+'<span><b>Freunde statt Fremde.</b> Du siehst, was deine Freunde schauen, lesen und zocken. Kein Algorithmus, keine Influencer.</span></li>'
-    +'<li>'+icon('heart')+'<span><b>Für alle gleich.</b> Kein Abo, keine Pro-Funktionen. Alle bekommen die ganze App.</span></li>'
+    +'<ul class="oph"><li>'+icon('freunde')+'<span><b>Freunde statt Fremde.</b> Du siehst, was deine Freunde schauen, lesen und zocken, und tauschst dich mit ihnen darüber aus.</span></li>'
+    +'<li>'+icon('heart')+'<span><b>Für alle gleich.</b> Kein Abo, keine Pro-Version. Alle bekommen dieselbe App mit allen Funktionen.</span></li>'
     +'<li>'+icon('shield')+'<span><b>Deine Daten bleiben deine.</b> Gespeichert in der Schweiz, jederzeit herunterladbar und löschbar.</span></li></ul>'+dots+'<button class="btn" data-act="onbnext">Weiter</button></div>';
   else if(st===2)h='<div class="onb"><h2>Was willst du festhalten?</h2><p class="olead">Wähl aus, was zu dir passt. Den Rest blenden wir aus – auch in der Statistik.</p><div class="medsel big">'
     +ORDER.map(t=>'<button type="button" class="medt" data-act="onbtog" data-t="'+t+'" aria-pressed="'+S.onbSel.includes(t)+'" style="--c:'+TYPES[t].color+'">'+icon(t)+'<span>'+TYPES[t].label+'</span></button>').join('')
     +'</div><p class="hint">Kannst du jederzeit in den Einstellungen ändern.</p>'+dots+'<button class="btn" data-act="onbnext">Weiter</button></div>';
-  else h='<div class="onb"><h2>So geht’s</h2><ol class="ohow"><li>'+icon('plus')+'<span><b>Eintragen:</b> Tipp unten auf <b>+</b>, such einen Titel und gib Sterne.</span></li>'
-    +'<li>'+icon('refresh')+'<span><b>Nochmal gesehen, gelesen oder gespielt?</b> Öffne den Titel und tipp auf <b>+ Nochmal</b>. Er zählt dann auch im aktuellen Jahr und in deiner Statistik.</span></li>'
+  else{const m=myMedia(),src=[m.includes('film')?'Letterboxd':'',m.includes('buch')?'Goodreads':''].filter(Boolean).join(' oder ');
+   h='<div class="onb"><h2>So geht’s</h2><ol class="ohow"><li>'+icon('plus')+'<span><b>Eintragen:</b> Tipp unten auf <b>+</b>, such einen Titel und gib Sterne.</span></li>'
+    +'<li>'+icon('list')+'<span><b>Für später merken:</b> Leg Titel auf deine Merkliste, dann vergisst du keinen Tipp mehr.</span></li>'
     +'<li>'+icon('freunde')+'<span><b>Freunde finden:</b> Unter <b>Freunde</b> suchst du nach Benutzernamen.</span></li>'
-    +'<li>'+icon('bubble')+'<span><b>Kommentare gibt es bei Reviews.</b> Schreibst du zu deiner Bewertung ein paar Worte, können Freunde darauf antworten. Sterne allein bekommen ein 👍, aber keine Kommentare.</span></li>'
-    +'<li>'+icon('upload')+'<span><b>Schon woanders gesammelt?</b> Hol deine Daten aus Letterboxd oder Goodreads: <b>Einstellungen → Import &amp; Export</b>.</span></li></ol>'
-    +dots+'<button class="btn" data-act="onbdone" data-go="add">Ersten Titel eintragen</button>'+(myMedia().includes('buch')?'<button class="btn ghost" data-act="onbdone" data-go="shelf">Bücherregal scannen</button>':'')+'<button class="btn ghost" data-act="onbdone" data-go="freunde">Freunde finden</button><button class="linkbtn onbskip" data-act="onbdone">Später</button></div>';
+    +'<li>'+icon('bubble')+'<span><b>Mitreden:</b> Schreib ein paar Worte zu deiner Bewertung, dann können Freunde darauf antworten. Kommentare gibt es nur bei Reviews.</span></li>'
+    +(src?'<li>'+icon('upload')+'<span><b>Schon woanders gesammelt?</b> Hol deine Daten aus '+src+': <b>Einstellungen → Import &amp; Export</b>.</span></li>':'')+'</ol>'
+    +'<p class="hint" style="margin:0">PlotPals ist in der Testphase. Klemmt etwas oder ist etwas unklar? Sag es der Person, die dich eingeladen hat.</p>'
+    +dots+'<button class="btn" data-act="onbdone" data-go="add">Ersten Titel eintragen</button>'+(myMedia().includes('buch')?'<button class="btn ghost" data-act="onbdone" data-go="shelf">Bücherregal scannen</button>':'')+'<button class="btn ghost" data-act="onbdone" data-go="freunde">Freunde finden</button><button class="linkbtn onbskip" data-act="onbdone">Später</button></div>'}
   openSheet(h)}
 /* ---------- Start ---------- */
 async function boot(){
