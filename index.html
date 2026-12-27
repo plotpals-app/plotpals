@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-pEDhK4VnFP6kxrECqhz28Ehth0GPp+1xbFncUm3dE1I='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-AQwryaP16usA1wIxZcgMMJ01xkIQ33y8z4qvtr9CysY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>PlotPals</title>
 <meta name="theme-color" content="#0b1220">
 <meta name="description" content="Dein Logbuch für Filme, Serien, Bücher und Games, zusammen mit deinen Freunden.">
@@ -478,6 +478,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:default}
 .side .sn{display:block;margin-top:4px;font-size:.75rem;color:var(--muted);white-space:nowrap;text-align:right}.cpl{color:var(--serie);font-weight:600}
 .covgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}.covpick{background:none;border:2px solid transparent;border-radius:10px;padding:0;display:flex;flex-direction:column;gap:4px;text-align:left;color:inherit}.covpick img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;background:var(--surface)}.covpick .meta{font-size:.72rem;line-height:1.2}.covpick:active,.covpick:focus-visible{border-color:var(--accent)}.covh{font-size:.95rem;margin:4px 0 8px}
 #simbox{margin-top:18px}.simh{font-size:1rem;margin:14px 0 8px}.simrow{margin:0 -4px}.simrow .pcard{border:0;background:none;padding:0 4px;color:inherit}.simhave{background:var(--accent)!important;color:#fff}.simload{margin:14px 0 0}
+.medck{margin-left:auto;color:var(--c);font-weight:700}.btn.dim{opacity:.45}
 .serdone{display:block;margin-top:6px;color:var(--accent);font-weight:600;font-size:.85rem}
 .stbtns{display:flex;gap:10px}.stbtns .btn{flex:1;min-height:48px}.shrow{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.shrow .main{flex:1;display:flex;flex-direction:column;min-width:0}.shrow .cov{width:40px;height:60px;border-radius:6px}
 .doinghd{font-weight:700;margin:12px 0 2px;font-size:.95rem}.doinghd .meta{font-weight:500}.doingl{margin-bottom:6px}
@@ -1816,7 +1817,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +(isAdmin()?'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>':'')
-    +'<p class="mabout">PlotPals · Testphase · Version 5.49.a<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.49.b<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -3862,8 +3863,9 @@ document.addEventListener('click',async ev=>{
       L.push('News: '+S.feed.length+' · oben: '+S.feed.slice(0,3).map(e=>(S.works.get(e.work_id)||{}).title).join(' / '));
       L.push('Flags: noRwCol='+!!S.noRwCol+' noImportCol='+!!S.noImportCol);
     }catch(x){L.push('Fehler: '+x.message)}out.textContent=L.join('\n')}
-  else if(act==='onbnext'){if(S.onb===2){try{await saveMedia(S.onbSel)}catch(e){fail(e)}render()}S.onb++;paintOnb()}
-  else if(act==='onbtog'){const t=a.dataset.t,c=S.onbSel;if(c.includes(t)){if(c.length===1)return toast('Mindestens eines muss bleiben.');S.onbSel=c.filter(x=>x!==t)}else S.onbSel=ORDER.filter(x=>c.includes(x)||x===t);paintOnb()}
+  else if(act==='onbnext'){if(S.onb===2){if(!S.onbSel.length)return toast('Tipp zuerst an, was dich interessiert.');try{await saveMedia(S.onbSel)}catch(e){fail(e)}render()}S.onb++;paintOnb()}
+  else if(act==='onbtog'){const t=a.dataset.t,c=S.onbSel;S.onbSel=c.includes(t)?c.filter(x=>x!==t):ORDER.filter(x=>c.includes(x)||x===t);paintOnb()}
+  else if(act==='onball'){S.onbSel=S.onbSel.length===ORDER.length?[]:ORDER.slice();paintOnb()}
   else if(act==='onbdone'){const go=a.dataset.go;closeSheet();if(go==='add')setTimeout(openAdd,50);else if(go==='shelf')setTimeout(openShelf,50);else if(go==='freunde')location.hash='#freunde'}
   else if(act==='tmode'){try{localStorage.setItem('pp-titles',a.dataset.k)}catch(e){}render();if(a.dataset.k==='orig'){S.mine.forEach(e=>{const w=S.works.get(e.work_id);if(w)dTitle(w)})}}
   else if(act==='medtog'){const t=a.dataset.t,c=myMedia();const n=c.includes(t)?c.filter(x=>x!==t):ORDER.filter(x=>c.includes(x)||x===t);if(!n.length)return toast('Mindestens eines muss bleiben.');try{await saveMedia(n);toast(c.includes(t)?TYPES[t].label+' ausgeblendet.':TYPES[t].label+' eingeblendet.');render()}catch(e){fail(e)}}
@@ -4019,16 +4021,16 @@ document.addEventListener('error',ev=>{const t=ev.target;if(t&&t.tagName==='IMG'
 /* ---------- Einführung für Neue ---------- */
 const onbKey=()=>'pp-onb-'+myId();
 function needOnb(){if(window.__PP_TEST&&!window.__PP_ONB)return false;if(!S.me||!S.me.username||Array.isArray(S.me.media))return false;try{if(localStorage.getItem(onbKey()))return false}catch(e){}return true}
-function openOnb(step){S.onb=step||1;if(!S.onbSel)S.onbSel=myMedia();try{localStorage.setItem(onbKey(),'1')}catch(e){}paintOnb()}
+function openOnb(step){S.onb=step||1;if(!S.onbSel)S.onbSel=[];try{localStorage.setItem(onbKey(),'1')}catch(e){}paintOnb()}
 function paintOnb(){
   const st=S.onb,dots='<div class="onbdots" aria-label="Schritt '+st+' von 3">'+[1,2,3].map(i=>'<span'+(i===st?' class="on"':'')+'></span>').join('')+'</div>';let h='';
   if(st===1)h='<div class="onb"><h2 class="obrand"><span class="pp">P</span>lot<span class="pp">P</span>als</h2><p class="olead">Dein Logbuch für Filme, Serien, Bücher und Games – zusammen mit deinen Freunden.</p>'
     +'<ul class="oph"><li>'+icon('freunde')+'<span><b>Freunde statt Fremde.</b> Du siehst, was deine Freunde schauen, lesen und zocken, und tauschst dich mit ihnen darüber aus.</span></li>'
     +'<li>'+icon('heart')+'<span><b>Für alle gleich.</b> Kein Abo, keine Pro-Version. Alle bekommen dieselbe App mit allen Funktionen.</span></li>'
     +'<li>'+icon('shield')+'<span><b>Deine Daten bleiben deine.</b> Gespeichert in der Schweiz, jederzeit herunterladbar und löschbar.</span></li></ul>'+dots+'<button class="btn" data-act="onbnext">Weiter</button></div>';
-  else if(st===2)h='<div class="onb"><h2>Was willst du festhalten?</h2><p class="olead">Wähl aus, was zu dir passt. Den Rest blenden wir aus – auch in der Statistik.</p><div class="medsel big">'
-    +ORDER.map(t=>'<button type="button" class="medt" data-act="onbtog" data-t="'+t+'" aria-pressed="'+S.onbSel.includes(t)+'" style="--c:'+TYPES[t].color+'">'+icon(t)+'<span>'+TYPES[t].label+'</span></button>').join('')
-    +'</div><p class="hint">Kannst du jederzeit in den Einstellungen ändern.</p>'+dots+'<button class="btn" data-act="onbnext">Weiter</button></div>';
+  else if(st===2)h='<div class="onb"><h2>Was willst du festhalten?</h2><p class="olead">Tipp alles an, was dich interessiert. Den Rest blenden wir aus.</p><div class="medsel big">'
+    +ORDER.map(t=>'<button type="button" class="medt" data-act="onbtog" data-t="'+t+'" aria-pressed="'+S.onbSel.includes(t)+'" style="--c:'+TYPES[t].color+'">'+icon(t)+'<span>'+TYPES[t].label+'</span>'+(S.onbSel.includes(t)?'<span class="medck" aria-hidden="true">✓</span>':'')+'</button>').join('')
+    +'</div><button type="button" class="linkbtn" data-act="onball" style="align-self:center">'+(S.onbSel.length===ORDER.length?'Auswahl aufheben':'Alle auswählen')+'</button><p class="hint">Kannst du jederzeit in den Einstellungen ändern.</p>'+dots+'<button class="btn'+(S.onbSel.length?'':' dim')+'" data-act="onbnext" aria-disabled="'+(!S.onbSel.length)+'">Weiter</button></div>';
   else{const m=myMedia(),src=[m.includes('film')?'Letterboxd':'',m.includes('buch')?'Goodreads':''].filter(Boolean).join(' oder ');
    h='<div class="onb"><h2>So geht’s</h2><ol class="ohow"><li>'+icon('plus')+'<span><b>Eintragen:</b> Tipp unten auf <b>+</b>, such einen Titel und gib Sterne.</span></li>'
     +'<li>'+icon('list')+'<span><b>Für später merken:</b> Leg Titel auf deine Merkliste, dann vergisst du keinen Tipp mehr.</span></li>'
