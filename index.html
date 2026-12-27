@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-0g4eAEcN34kKaYWWnmOg/wz+iF/sM6gYDFbe0JilpVI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-YnbLNAOqSVo0R0mujRzdv3l2HhH66Yb5Lw2brGfEB4c='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>PlotPals</title>
 <meta name="theme-color" content="#0b1220">
 <meta name="description" content="Dein Logbuch für Filme, Serien, Bücher und Games, zusammen mit deinen Freunden.">
@@ -193,7 +193,7 @@ h1{font-size:1.35rem;letter-spacing:-.02em;font-weight:700}
 #splash .ssrc b{color:var(--fg);font-weight:600}
 #splash .stap{position:absolute;bottom:calc(28px + env(safe-area-inset-bottom,0px));font-size:.85rem;color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){#splash .sbrand{animation:sIn .5s ease both}}
-#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);z-index:40;max-width:min(92vw,420px);background:#1f3a66;color:#fff;border:1px solid #2f5591;border-radius:12px;padding:12px 16px;font-size:.92rem;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);z-index:40;width:max-content;max-width:min(92vw,420px);background:#1f3a66;color:#fff;border:1px solid #2f5591;border-radius:12px;padding:12px 16px;font-size:.92rem;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 @keyframes sIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 h2{font-size:1.15rem}
@@ -480,6 +480,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:default}
 #simbox{margin-top:18px}.simh{font-size:1rem;margin:14px 0 8px}.simrow{margin:0 -4px}.simrow .pcard{border:0;background:none;padding:0 4px;color:inherit}.simhave{background:var(--accent)!important;color:#fff}.simload{margin:14px 0 0}
 .medsel.big .medt[aria-pressed=false]{opacity:1;color:var(--text,#e8ecf3);border-color:color-mix(in srgb,var(--muted) 45%,transparent)}.medsel.big .medt[aria-pressed=false] .ic{color:var(--c);opacity:1}
 .medck{margin-left:auto;color:var(--c);font-weight:700}.btn.dim{opacity:.45}
+.tundo{background:none;border:0;padding:4px 6px;margin-left:6px;color:#fff;text-decoration:underline;font:inherit;font-weight:700}#toast.on .tundo{pointer-events:auto}
 .serdone{display:block;margin-top:6px;color:var(--accent);font-weight:600;font-size:.85rem}
 .stbtns{display:flex;gap:10px}.stbtns .btn{flex:1;min-height:48px}.shrow{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.shrow .main{flex:1;display:flex;flex-direction:column;min-width:0}.shrow .cov{width:40px;height:60px;border-radius:6px}
 .doinghd{font-weight:700;margin:12px 0 2px;font-size:.95rem}.doinghd .meta{font-weight:500}.doingl{margin-bottom:6px}
@@ -865,6 +866,15 @@ async function gbFetch(url,ms){if(CFG.gbooks&&!S.gbNoKey){const r=await fetchT(u
 const safeImg=u=>/^https:\/\/(rfqjxilhpbvgjozsolba\.supabase\.co\/storage\/v1\/object\/public\/covers|image\.tmdb\.org|covers\.openlibrary\.org|books\.google\.com|books\.googleusercontent\.com|media\.rawg\.io)\//.test(u||'')?u:'';
 function ago(t){const d=(Date.now()-new Date(t).getTime())/1000;if(d<60)return'gerade eben';if(d<3600)return'vor '+Math.floor(d/60)+' Min.';if(d<86400)return'vor '+Math.floor(d/3600)+' Std.';if(d<604800){const n=Math.floor(d/86400);return'vor '+n+(n===1?' Tag':' Tagen')}return new Date(t).toLocaleDateString('de-CH')}
 let toastT=0;
+// Häkchen auf einem Cover: vorgemerkte Titel lassen sich direkt wieder abwählen, alles andere öffnet den Eintrag
+function wlMark(e,cls){const w=S.works.get(e.work_id)||{},wl=e.status==='watchlist';
+  return '<button type="button" class="pmark on'+(cls||'')+'" data-act="wlrem" data-e="'+esc(e.id)+'" aria-pressed="true" aria-label="'+esc(dTitle(w)||'')+(wl?' wieder entfernen':' ist in deinem Logbuch')+'" title="'+(wl?'Wieder entfernen':'Schon in deinem Logbuch')+'">'+icon('check')+'</button>'}
+const wlWhere=t=>({buch:['Auf deiner Leseliste','Von deiner Leseliste entfernt'],game:['In deinem Questlog','Aus deinem Questlog entfernt']}[t]||['Auf deiner Watchlist','Von deiner Watchlist entfernt']);
+async function wlRemove(id){const e=S.mine.find(x=>x.id===id);if(!e)return;const w=S.works.get(e.work_id)||{};
+  // Nur reine Vormerkungen löschen. Steckt schon etwas drin, lieber den Eintrag zeigen
+  if(e.status!=='watchlist'||e.review||+e.rating>0||rw(e).length||(EP.get(e.id)||[]).length)return openEntry(w,e);
+  const {error}=await sb.from('entries').delete().eq('id',id);if(error)return fail(error);await loadMine();toast(wlWhere(w.type)[1]+'.');render()}
+function toastUndo(msg,id){toast(msg);const t=$('#toast');if(!t||!id)return;const b=document.createElement('button');b.type='button';b.className='tundo';b.dataset.act='wlrem';b.dataset.e=id;b.textContent='Rückgängig';b.addEventListener('click',()=>t.classList.remove('on'));t.append(' ',b)}
 function toast(msg){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');document.body.appendChild(t)}t.textContent=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),Math.max(3400,String(msg).length*55))}
 function errText(e){
   const m=(e&&(e.message||e.error_description))||String(e||'');
@@ -1818,7 +1828,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +(isAdmin()?'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>':'')
-    +'<p class="mabout">PlotPals · Testphase · Version 5.49.c<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.49.d<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -2357,6 +2367,8 @@ async function sendReset(){
 const DOING_ACT={doing:{serie:'schaut gerade',buch:'liest gerade',game:'zockt gerade',film:'schaut gerade'},done:{film:'hat gesehen:',serie:'hat gesehen:',buch:'hat gelesen:',game:'hat durchgespielt:'}};
 const WANT_VERB={serie:'sehen',buch:'lesen',game:'spielen',film:'sehen'};
 function avs(ids){return '<span class="avs">'+ids.slice(0,3).map(id=>av(id,true)).join('')+'</span>'}
+// Poster zum Antippen: öffnet den Titel (oder den eigenen Eintrag dazu)
+function mpOpen(w,top){return w&&w.id&&S.works.has(w.id)?'<button type="button" class="kbtn" data-act="wopen" data-w="'+esc(w.id)+'" aria-label="'+esc(dTitle(w))+' öffnen">'+mposter(w,top)+'</button>':mposter(w,top)}
 function mposter(w,top){
   const T=TYPES[w.type]||TYPES.film,img=safeImg(w.cover_url);
   return '<span class="mp" style="--c:'+T.color+'">'+(img?'<img class="mpimg" src="'+esc(img)+'" alt="" loading="lazy">':'')+'<span class="mpico">'+icon(w.type)+'</span>'+(top||'<span class="mptype">'+icon(w.type)+'</span>')
@@ -2390,12 +2402,12 @@ function overviewHTML(){
   const wlFriends=list.some(e=>e.status==='watchlist');
   let h=demo?'<p class="demo-note">So sieht es aus, sobald du Freunde hast. Mia und Jonas sind nur Beispiele.</p>':friendTipsHTML();
   h+='<section class="lane"><h2 class="rh">Gemeinsam vorgemerkt</h2><p class="hint" style="margin:-4px 0 10px">Ideal für den nächsten gemeinsamen Abend.</p>';
-  h+=bothL.length?'<div class="hs">'+bothL.slice(0,10).map(o=>'<div class="pcard">'+mposter(o.w)+'<span class="pmeta">'+avs([myId()].concat(o.ids))+'<span class="meta">Du + '+esc(o.ids.length>1?o.ids.length+' Freunde':nm(o.ids[0]))+'</span></span></div>').join('')+'</div>'
+  h+=bothL.length?'<div class="hs">'+bothL.slice(0,10).map(o=>'<div class="pcard">'+mpOpen(o.w)+'<span class="pmeta">'+avs([myId()].concat(o.ids))+'<span class="meta">Du + '+esc(o.ids.length>1?o.ids.length+' Freunde':nm(o.ids[0]))+'</span></span></div>').join('')+'</div>'
     :'<p class="muted pad">'+(wlFriends?'Noch keine Überschneidung mit deiner Watchlist.':'Sobald Freunde ihre Watchlist teilen, siehst du hier, was ihr beide vorhabt.')+'</p>';
   h+='</section>';
   h+='<section class="lane"><h2 class="rh">Beliebt im Freundeskreis</h2>';
   h+=hotL.length?'<div class="hs">'+hotL.map(o=>{const have=!demo&&mineIds.has(o.w.id);
-      return '<div class="pcard">'+mposter(o.w)+(have?'<span class="pmark on" title="Schon in deinem Logbuch">'+icon('check')+'</span>':'<button class="pmark" data-act="wladd" data-w="'+esc(o.w.id)+'" aria-label="'+esc(dTitle(o.w))+' auf meine Watchlist">'+icon('plus')+'</button>')
+      return '<div class="pcard">'+mpOpen(o.w)+(have?wlMark(S.mine.find(e=>e.work_id===o.w.id)):'<button class="pmark" data-act="wladd" data-w="'+esc(o.w.id)+'" aria-label="'+esc(dTitle(o.w))+' auf meine Watchlist">'+icon('plus')+'</button>')
         +'<span class="pmeta">'+avs(o.ids)+'<span class="meta">'+(o.ids.length>1?o.ids.length+' Freunde':esc(nm(o.ids[0])))+'</span></span></div>'}).join('')+'</div>'
     :'<p class="muted pad">In den letzten zwei Wochen war es ruhig.</p>';
   h+='</section>';
@@ -3410,7 +3422,7 @@ function tipsHTML(id,rated){
   const l=(rated||[]).filter(r=>r.rating>=4).map(r=>({r,w:S.works.get(r.work_id)})).filter(x=>x.w&&!mineIds.has(x.w.id)&&!mk.has(tkey(x.w))&&!twinEntry(x.w)).sort((a,b)=>b.r.rating-a.r.rating).slice(0,14);
   if(!l.length)return'';
   return '<section class="lane"><div class="lhead"><h2 class="rh">Tipps von '+esc(nm(id))+'</h2></div><p class="hint lsub">Hoch bewertet, und du kennst sie noch nicht</p><div class="hs">'
-    +l.map(x=>'<div class="pcard">'+mposter(x.w,'<span class="mptag">★ '+fmt(x.r.rating)+'</span>')+'<button class="pmark" data-act="wladd" data-w="'+esc(x.w.id)+'" aria-label="'+esc(dTitle(x.w))+' auf meine Watchlist">'+icon('plus')+'</button></div>').join('')+'</div></section>';
+    +l.map(x=>'<div class="pcard">'+mpOpen(x.w,'<span class="mptag">★ '+fmt(x.r.rating)+'</span>')+'<button class="pmark" data-act="wladd" data-w="'+esc(x.w.id)+'" aria-label="'+esc(dTitle(x.w))+' auf meine Watchlist">'+icon('plus')+'</button></div>').join('')+'</div></section>';
 }
 async function loadTaste(){
   if(!S.friends.length){S.fr=[];S.taste=new Map();return}
@@ -3427,7 +3439,7 @@ function friendTipsHTML(){
     if(!o.ids.includes(r.user_id))o.ids.push(r.user_id);o.s+=m*(r.rating-3);if(!o.best||m>o.best.m)o.best={m,u:r.user_id,r:+r.rating}});
   const l=Object.values(sc).sort((a,b)=>b.s-a.s).slice(0,14);if(!l.length)return'';
   return '<section class="lane"><div class="lhead"><h2 class="rh">Passt zu dir</h2></div><p class="hint lsub">Was Freunde mit ähnlichem Geschmack lieben</p><div class="hs">'
-    +l.map(o=>'<div class="pcard">'+mposter(o.w,o.best.m>=.6?'<span class="mptag">'+Math.round(o.best.m*100)+' % Match</span>':'')+'<button class="pmark" data-act="wladd" data-w="'+esc(o.w.id)+'" aria-label="'+esc(dTitle(o.w))+' auf meine Watchlist">'+icon('plus')+'</button>'
+    +l.map(o=>'<div class="pcard">'+mpOpen(o.w,o.best.m>=.6?'<span class="mptag">'+Math.round(o.best.m*100)+' % Match</span>':'')+'<button class="pmark" data-act="wladd" data-w="'+esc(o.w.id)+'" aria-label="'+esc(dTitle(o.w))+' auf meine Watchlist">'+icon('plus')+'</button>'
       +'<span class="pmeta">'+avs(o.ids)+'<span class="meta">'+esc(nm(o.best.u))+' ★ '+fmt(o.best.r)+(o.ids.length>1?' +'+(o.ids.length-1):'')+'</span></span></div>').join('')+'</div></section>';
 }
 
@@ -3470,7 +3482,7 @@ function kinoHTML(){
     +(list.length?'<div class="hs">'+list.map(w=>{const e=kinoMine(w),wl=e&&e.status==='watchlist';
       const ago=dayDiff(dloc(),w.d),lbl=tab==='now'?(ago===0?'Neu · ab heute':ago===1?'Seit gestern':ago<7?'Seit '+WDAY[new Date(w.d+'T12:00').getDay()]:'Seit '+fmtDay(w.d)):'Ab '+(dayDiff(w.d,dloc())<7?relDay(w.d).replace(/^am /,''):new Date(w.d+'T12:00').toLocaleDateString('de-CH',{weekday:'short',day:'numeric',month:'short'}));
       return '<div class="pcard fyc"><button class="kbtn" data-act="kinoopen" data-k="'+esc(w.source_id)+'">'+mposter(w,e?'<span class="mptag'+(wl?' new':'')+'">'+(wl?'Watchlist':'Gesehen')+'</span>':'')+'</button>'
-        +(e?'':'<button class="pmark" data-act="kinowl" data-k="'+esc(w.source_id)+'" aria-label="'+esc(dTitle(w))+' auf meine Watchlist">'+icon('plus')+'</button>')
+        +(e?(wl?wlMark(e):''):'<button class="pmark" data-act="kinowl" data-k="'+esc(w.source_id)+'" aria-label="'+esc(dTitle(w))+' auf meine Watchlist">'+icon('plus')+'</button>')
         +'<span class="pmeta"><span class="meta">'+esc(cap(lbl))+'</span></span></div>'}).join('')+'</div>':'<p class="muted">'+(tab==='now'?'Gerade keine Daten.':'Noch keine Starts bekannt.')+'</p>')
     +'<p class="attr">Kinodaten: TMDB</p></section>';
 }
@@ -3525,9 +3537,9 @@ function discHTML(t){
       const lbl=tab==='alt'?'Erschienen '+(w.year||''):tab==='now'?(w.d===dloc()?'Neu · ab heute':'Seit '+fmtDay(w.d)):'Ab '+new Date(w.d+'T12:00').toLocaleDateString('de-CH',{day:'numeric',month:'short',year:w.d.slice(0,4)===dloc().slice(0,4)?undefined:'numeric'});
       const pv=w.pv||[];
       // Wie bei „Heute Abend?“: Logos oben rechts aufs Cover, Anbieter unter dem Datum; das + rückt nach links
-      return '<div class="pcard fyc"><button class="kbtn" data-act="discopen" data-t="'+t+'" data-k="'+esc(w.source_id)+'">'+mposter(w,e?'<span class="mptag'+(wl?' new':'')+'">'+stLabel(t,e.status)+'</span>':(pv.length?' ':''))+'</button>'
+      return '<div class="pcard fyc"><button class="kbtn" data-act="discopen" data-t="'+t+'" data-k="'+esc(w.source_id)+'">'+mposter(w,e&&!(wl&&pv.length)?'<span class="mptag'+(wl?' new':'')+'">'+stLabel(t,e.status)+'</span>':(pv.length?' ':''))+'</button>'
         +(pv.length?'<span class="provs">'+pv.map(p=>logo(p,p.net?'plogo nlogo':'plogo')).join('')+'</span>':'')
-        +(e?'':'<button class="pmark'+(pv.length?' left':'')+'" data-act="discwl" data-t="'+t+'" data-k="'+esc(w.source_id)+'" aria-label="'+esc(dTitle(w))+' auf meine Liste">'+icon('plus')+'</button>')
+        +(e?(wl?wlMark(e,pv.length?' left':''):''):'<button class="pmark'+(pv.length?' left':'')+'" data-act="discwl" data-t="'+t+'" data-k="'+esc(w.source_id)+'" aria-label="'+esc(dTitle(w))+' auf meine Liste">'+icon('plus')+'</button>')
         +'<span class="pmeta"><span class="meta">'+esc(cap(lbl))+(pv.length?' · '+esc(pv[0].n+(pv.length>1?' +'+(pv.length-1):'')):'')+'</span></span></div>'}).join('')+'</div>':'<p class="muted">Gerade nichts dabei.</p>')
     +'<p class="attr">Daten: '+L.src+'</p></section>';
 }
@@ -3800,9 +3812,9 @@ document.addEventListener('click',async ev=>{
   else if(act==='disctab'){S.dt=S.dt||{};S.dt[a.dataset.t]=a.dataset.k;render()}
   else if(act==='simopen'){const d=S.sim.get(simKey(draft&&draft.work));const w=d&&d[+a.dataset.l]&&d[+a.dataset.l].l[+a.dataset.i];if(!w)return;const e=simHave(w);if(e)openEntry(S.works.get(e.work_id),e);else openEntry(Object.assign({},w))}
   else if(act==='discopen'){const w=discWork(a.dataset.t,a.dataset.k);if(!w)return;const e=discMine(w);if(e)openEntry(S.works.get(e.work_id),e);else{const {d,...x}=w;openEntry(x)}}
-  else if(act==='discwl'){const w=discWork(a.dataset.t,a.dataset.k);if(!w)return;a.disabled=true;try{const {d,...x}=w;const dbw=await ensureWork(x);await saveEntry(dbw,{status:'watchlist',is_public:true});toast('„'+w.title+'“ ist '+(w.type==='buch'?'auf deiner Leseliste':w.type==='game'?'in deinem Questlog':'auf deiner Watchlist')+'.');render()}catch(e){a.disabled=false;fail(e)}}
+  else if(act==='discwl'){const w=discWork(a.dataset.t,a.dataset.k);if(!w)return;a.disabled=true;try{const {d,...x}=w;const dbw=await ensureWork(x);await saveEntry(dbw,{status:'watchlist',is_public:true});const n=S.mine.find(x=>x.work_id===dbw.id);toastUndo('„'+w.title+'“ ist '+(w.type==='buch'?'auf deiner Leseliste':w.type==='game'?'in deinem Questlog':'auf deiner Watchlist')+'.',n&&n.id);render()}catch(e){a.disabled=false;fail(e)}}
   else if(act==='kinoopen'){const w=kinoWork(a.dataset.k);if(!w)return;const e=kinoMine(w);if(e)openEntry(S.works.get(e.work_id),e);else{const {d,...x}=w;openEntry(x)}}
-  else if(act==='kinowl'){const w=kinoWork(a.dataset.k);if(!w)return;a.disabled=true;try{const {d,...x}=w;const dbw=await ensureWork(x);await saveEntry(dbw,{status:'watchlist',is_public:true});toast('„'+w.title+'“ ist auf deiner Watchlist.');render()}catch(e){a.disabled=false;fail(e)}}
+  else if(act==='kinowl'){const w=kinoWork(a.dataset.k);if(!w)return;a.disabled=true;try{const {d,...x}=w;const dbw=await ensureWork(x);await saveEntry(dbw,{status:'watchlist',is_public:true});const n=S.mine.find(x=>x.work_id===dbw.id);toastUndo('„'+w.title+'“ ist auf deiner Watchlist.',n&&n.id);render()}catch(e){a.disabled=false;fail(e)}}
   else if(act==='bibgo'){S.bt=a.dataset.t||'all';S.bw=a.dataset.w||'log';S.q='';S.by=a.dataset.y?+a.dataset.y:null;S.br=a.dataset.r?+a.dataset.r:null;S.brv=!!a.dataset.rv;S.bdone=!!a.dataset.done;if(S.bdone&&S.bt!=='all'&&S.bt!=='film')S.bw='done';location.hash='#bib'}
   else if(act==='forgot')sendReset();
   else if(act==='delstart'){delConfirm=true;render()}
@@ -3938,12 +3950,14 @@ document.addEventListener('click',async ev=>{
   else if(act==='rmore'){(S.rOpen=S.rOpen||new Set()).add(a.dataset.c);render()}
   else if(act==='mpick'){const f=a.closest('.cform'),i=f.querySelector('input'),pos=i.selectionStart||i.value.length,pre=i.value.slice(0,pos).replace(/@([a-z0-9_.]*)$/i,'@'+a.dataset.h+' ');i.value=pre+i.value.slice(pos);const b=f.querySelector('.mbox');if(b)b.remove();i.focus();try{i.setSelectionRange(pre.length,pre.length)}catch(_){}}
   else if(act==='cfocus'){(S.cfOpen=S.cfOpen||new Set()).add(a.dataset.e);let i=document.querySelector('[data-ci="'+CSS.escape(a.dataset.e)+'"]');if(!i){render();i=document.querySelector('[data-ci="'+CSS.escape(a.dataset.e)+'"]')}if(i){i.focus();i.scrollIntoView({block:'center',behavior:'smooth'})}}
+  else if(act==='wopen'){const w=S.works.get(+a.dataset.w)||S.works.get(a.dataset.w);if(w){const m=S.mine.find(x=>x.work_id===w.id)||(w.type==='buch'?twinEntry(w):null);m?openEntry(S.works.get(m.work_id)||w,m):openEntry(w)}}
   else if(act==='pwork'){const e=(S.feed||[]).find(x=>x.id===a.dataset.e);const w=e&&S.works.get(e.work_id);if(w){const m=S.mine.find(x=>x.work_id===w.id);m?openEntry(w,m):openEntry(w)}}
   else if(act==='cdel'){try{await q(sb.from('comments').delete().eq('id',a.dataset.c));await loadSocial(S.feed);render()}catch(e){fail(e)}}
   else if(act==='report')openReport(a.dataset.kind,a.dataset.kind==='comment'?a.dataset.c:a.dataset.kind==='profile'?a.dataset.u:a.dataset.e);
   else if(act==='person')openPerson(a.dataset.u);
   else if(act==='fadd'||act==='faccept'||act==='fremove'){a.disabled=true;friendAct(act,a.dataset.u)}
-  else if(act==='wladd'){a.disabled=true;try{const w=S.works.get(+a.dataset.w);await saveEntry(w,{status:'watchlist',is_public:true});toast(({buch:'Auf deiner Leseliste',game:'In deinem Questlog'}[w&&w.type]||'Auf deiner Watchlist')+'.');render()}catch(e){fail(e)}}
+  else if(act==='wladd'){a.disabled=true;try{const w=S.works.get(+a.dataset.w);await saveEntry(w,{status:'watchlist',is_public:true});const n=S.mine.find(x=>x.work_id===w.id);toastUndo(wlWhere(w.type)[0]+'.',n&&n.id);render()}catch(e){a.disabled=false;fail(e)}}
+  else if(act==='wlrem'){a.disabled=true;await wlRemove(a.dataset.e);a.disabled=false}
   else if(act==='recadd'||act==='rechide'){const r=S.recs.find(x=>x.id===a.dataset.r);if(!r)return;a.disabled=true;
     try{if(act==='recadd')await saveEntry(S.works.get(r.work_id),{status:'watchlist',is_public:true});await q(sb.from('recommendations').update({dismissed:true}).eq('id',r.id));await loadRecs();toast(act==='recadd'?'Auf deiner Watchlist.':'Ausgeblendet.');render()}catch(e){fail(e)}}
   else if(act==='reload'){closeSheet();S.loaded=false;render();try{await loadAll()}catch(e){fail(e)}S.loaded=true;render();toast('Aktualisiert.')}
