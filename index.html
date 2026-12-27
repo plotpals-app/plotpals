@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-YnbLNAOqSVo0R0mujRzdv3l2HhH66Yb5Lw2brGfEB4c='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-WZH5tV7KGOavaS0PCWxxJ9XXgiD+eFUDqCrdfmY8Lb8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>PlotPals</title>
 <meta name="theme-color" content="#0b1220">
 <meta name="description" content="Dein Logbuch für Filme, Serien, Bücher und Games, zusammen mit deinen Freunden.">
@@ -481,6 +481,7 @@ input[type=checkbox]:disabled{opacity:.45;cursor:default}
 .medsel.big .medt[aria-pressed=false]{opacity:1;color:var(--text,#e8ecf3);border-color:color-mix(in srgb,var(--muted) 45%,transparent)}.medsel.big .medt[aria-pressed=false] .ic{color:var(--c);opacity:1}
 .medck{margin-left:auto;color:var(--c);font-weight:700}.btn.dim{opacity:.45}
 .tundo{background:none;border:0;padding:4px 6px;margin-left:6px;color:#fff;text-decoration:underline;font:inherit;font-weight:700}#toast.on .tundo{pointer-events:auto}
+.clamp.open{display:block;-webkit-line-clamp:none;overflow:visible}.clamp.cut{cursor:pointer}.rvmore{background:none;border:0;padding:8px 12px 8px 0;margin:0;color:var(--accent);font:inherit;font-weight:600;font-size:.92rem;cursor:pointer;align-self:flex-start;text-align:left}.rvmore[hidden]{display:none}
 .serdone{display:block;margin-top:6px;color:var(--accent);font-weight:600;font-size:.85rem}
 .stbtns{display:flex;gap:10px}.stbtns .btn{flex:1;min-height:48px}.shrow{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.shrow .main{flex:1;display:flex;flex-direction:column;min-width:0}.shrow .cov{width:40px;height:60px;border-radius:6px}
 .doinghd{font-weight:700;margin:12px 0 2px;font-size:.95rem}.doinghd .meta{font-weight:500}.doingl{margin-bottom:6px}
@@ -1235,6 +1236,15 @@ function poster(w,attrs){
 // Lesefortschritt im Feed: nur bei Büchern, die gerade gelesen werden
 function progLine(e,w){if(w.type!=='buch'||e.status!=='doing')return'';const rp=readProg(e,w);if(!rp)return'';
   return '<span class="pprog" style="--c:'+TYPES.buch.color+'"><span>Seite '+rp.pg.toLocaleString('de-CH')+(rp.tot?' von '+rp.tot.toLocaleString('de-CH'):'')+(rp.pct!=null?' · <b>'+rp.pct+'%</b>':'')+'</span>'+(rp.pct!=null?'<span class="pbar"><i style="width:'+rp.pct+'%;background:var(--c)"></i></span>':'')+'</span>'}
+// Lange Texte: gekürzt mit «Mehr lesen». Der Knopf erscheint nur, wenn wirklich etwas abgeschnitten ist
+S.rvOpen=new Set();
+function clampHTML(tag,cls,key,txt){const o=S.rvOpen.has(key);
+  return '<'+tag+' class="'+cls+' clamp'+(o?' open':'')+'" data-cl="'+esc(key)+'">'+esc(txt)+'</'+tag+'><button type="button" class="rvmore" data-act="rvmore" data-k="'+esc(key)+'" aria-expanded="'+o+'"'+(o?'':' hidden')+'>'+(o?'Weniger anzeigen':'Mehr lesen')+'</button>'}
+function clampFit(){document.querySelectorAll('.clamp:not(.open)').forEach(t=>{const b=t.nextElementSibling;if(!b||!t.clientHeight)return;const h=t.scrollHeight<=t.clientHeight+2;if(b.hidden!==h)b.hidden=h;t.classList.toggle('cut',!h)})}
+function clampToggle(t){const k=t.dataset.cl,o=!t.classList.contains('open'),b=t.nextElementSibling;o?S.rvOpen.add(k):S.rvOpen.delete(k);t.classList.toggle('open',o);t.classList.toggle('cut',!o);b.hidden=false;b.textContent=o?'Weniger anzeigen':'Mehr lesen';b.setAttribute('aria-expanded',o);
+  if(!o){const r=t.getBoundingClientRect();if(r.top<70)t.scrollIntoView({block:'center'})}}
+{let q=0;const go=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;clampFit()})};new MutationObserver(go).observe(document.body,{childList:true,subtree:true});addEventListener('resize',go);document.fonts&&document.fonts.ready&&document.fonts.ready.then(go)}
+document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('.clamp.cut');if(t&&!String(getSelection()||''))clampToggle(t)});
 function postHTML(e){
   const w=ew(e,S.works.get(e.work_id));if(!w)return'';
   const mine=e.user_id===myId(),likes=S.likes.get(e.id)||[],cms=S.comments.get(e.id)||[],liked=likes.includes(myId()),ea='data-e="'+esc(e.id)+'"';
@@ -1242,8 +1252,8 @@ function postHTML(e){
   // Kompakt wie ein Logbuch; grosses Cover nur bei längerer Review
   const hasRv=!!String(e.review||'').trim(),big=String(e.review||'').trim().length>=140,cfo=hasRv&&((S.cfOpen&&S.cfOpen.has(e.id))||(S.replyTo&&S.replyTo.e===e.id));
   return '<article class="post'+(big?' big':' compact')+'" id="p-'+esc(e.id)+'"><div class="phead">'+av(e.user_id)+'<div class="main">'+who+' <span class="meta">· '+esc(mine?(e.status==='done'&&rw(e).length&&lastSeen(e)===rw(e).pop()?'Nochmal '+AGAIN[w.type]:stLabel(w.type,e.status)):({doing:{film:'schaut gerade',serie:'schaut gerade',buch:'liest gerade',game:'zockt gerade'},done:{film:'hat gesehen',serie:'hat gesehen',buch:'hat gelesen',game:'hat durchgespielt'}}[e.status]||{})[w.type]||stLabel(w.type,e.status)).replace(/^hat /,e.status==='done'&&rw(e).length&&lastSeen(e)===rw(e).pop()?'hat nochmal ':'hat ')+(mine&&!e.is_public?' · nur für dich':'')+'</span><br><span class="meta">'+ago(e.updated_at)+'</span></div><button class="pmore" data-act="postmenu" '+ea+' aria-label="Optionen" title="Optionen">'+icon('more')+'</button></div>'
-    +(big?poster(w,mine?'data-act="edit" '+ea:'tabindex="-1"')+'<div class="pbody">'+starLine(e.rating)+progLine(e,w):'<div class="pcomp"><button class="pccov" '+(mine?'data-act="edit" '+ea:'data-act="pwork" '+ea)+' aria-label="'+esc(dTitle(w))+'">'+cover(w)+'</button><div class="pci"><span class="ptype2" style="--c:'+(TYPES[w.type]||TYPES.film).color+'">'+icon(w.type)+(TYPES[w.type]||TYPES.film).one+'</span><b class="pctitle">'+esc(dTitle(w))+'</b><span class="meta">'+esc(workSub(w))+'</span>'+starLine(e.rating)+progLine(e,w))
-    +(e.review?(e.spoiler&&!(S.shown&&S.shown.has(e.id))?'<button class="spoil" data-act="spoilshow" data-e="'+esc(e.id)+'">'+icon('eye')+'<span><b>Enthält Spoiler</b><br>Tippen zum Anzeigen</span></button>':(e.spoiler?'<span class="spoiltag">Spoiler</span>':'')+'<p class="ptext">'+esc(e.review)+'</p>'):'')+(big?'</div>':'</div></div>')
+    +(big?poster(w,mine?'data-act="edit" '+ea:'data-act="pwork" '+ea)+'<div class="pbody">'+starLine(e.rating)+progLine(e,w):'<div class="pcomp"><button class="pccov" '+(mine?'data-act="edit" '+ea:'data-act="pwork" '+ea)+' aria-label="'+esc(dTitle(w))+'">'+cover(w)+'</button><div class="pci"><span class="ptype2" style="--c:'+(TYPES[w.type]||TYPES.film).color+'">'+icon(w.type)+(TYPES[w.type]||TYPES.film).one+'</span><b class="pctitle">'+esc(dTitle(w))+'</b><span class="meta">'+esc(workSub(w))+'</span>'+starLine(e.rating)+progLine(e,w))
+    +(e.review?(e.spoiler&&!(S.shown&&S.shown.has(e.id))?'<button class="spoil" data-act="spoilshow" data-e="'+esc(e.id)+'">'+icon('eye')+'<span><b>Enthält Spoiler</b><br>Tippen zum Anzeigen</span></button>':(e.spoiler?'<span class="spoiltag">Spoiler</span>':'')+clampHTML('p','ptext','r'+e.id,e.review)):'')+(big?'</div>':'</div></div>')
     +'<div class="pfoot"><div class="react"><button class="'+(liked?'liked':'')+'" data-act="reactpick" '+ea+' aria-pressed="'+liked+'" aria-expanded="'+(S.rpick===e.id)+'" aria-label="Reagieren" title="Reagieren">'+(liked?'<span class="emj">'+esc(S.emo.get(e.id+'|'+myId())||'👍')+'</span>':icon('thumb'))+'<span>'+(likes.length||'')+'</span></button>'
     +(hasRv?'<button data-act="cfocus" '+ea+' aria-label="Kommentieren" title="Kommentieren">'+icon('bubble')+'<span>'+(cms.length||'')+'</span></button>':'')+'</div>'
     +(mine&&!e.review&&e.status!=='watchlist'&&Date.now()-new Date(e.updated_at||0).getTime()<6*36e5?'<button class="prevw" data-act="pmreview" '+ea+'>'+icon('edit')+'<span>Review schreiben</span></button>':'')
@@ -1257,7 +1267,7 @@ function recsHTML(){
   if(!S.recs.length)return'';
   return '<div class="recbox"><h3>Empfehlungen für dich</h3><ul class="hits">'+S.recs.map(r=>{const w=S.works.get(r.work_id);if(!w)return'';
     const have=S.mine.some(e=>e.work_id===w.id);
-    return '<li class="hit" style="cursor:default">'+cover(w)+'<span class="main"><span class="ttl">'+esc(dTitle(w))+'</span><br><span class="meta">'+esc(nm(r.from_user))+' empfiehlt dir dieses '+esc(TYPES[w.type].one)+'</span>'+(r.note?'<div class="snip">„'+esc(r.note)+'“</div>':'')
+    return '<li class="hit" style="cursor:default">'+cover(w)+'<span class="main"><span class="ttl">'+esc(dTitle(w))+'</span><br><span class="meta">'+esc(nm(r.from_user))+' empfiehlt dir dieses '+esc(TYPES[w.type].one)+'</span>'+(r.note?clampHTML('div','snip','n'+r.id,'„'+r.note+'“'):'')
       +'<div class="btnrow" style="margin-top:6px">'+(have?'':'<button class="btn small" data-act="recadd" data-r="'+esc(r.id)+'">Auf Watchlist</button>')+'<button class="btn ghost small" data-act="rechide" data-r="'+esc(r.id)+'">'+(have?'Erledigt':'Ausblenden')+'</button></div></span></li>'}).join('')+'</ul></div>';
 }
 // Ersatz-Cover: farbige Kachel mit Titel und Autor, wenn kein Bild da ist oder es nicht lädt
@@ -1768,7 +1778,7 @@ function renderPerson(el){
   el.innerHTML=h;
 }
 function personRowEntry(e){const w=ew(e,S.works.get(e.work_id));if(!w)return'';const have=!!myTwin(w);
-  return '<div class="row" style="cursor:default">'+cover(w)+'<span class="main"><span class="ttl">'+esc(dTitle(w))+'</span><br><span class="meta">'+esc([TYPES[w.type].one,w.year].filter(Boolean).join(' · '))+'</span>'+(e.review?'<div class="snip">'+(e.spoiler?'Enthält Spoiler':esc(e.review))+'</div>':'')+'</span><span class="side">'+(e.rating>0?'<span class="sr">★ '+fmt(e.rating)+'</span>':'')
+  return '<div class="row" style="cursor:default">'+cover(w)+'<span class="main"><span class="ttl">'+esc(dTitle(w))+'</span><br><span class="meta">'+esc([TYPES[w.type].one,w.year].filter(Boolean).join(' · '))+'</span>'+(e.review?(e.spoiler&&!(S.shown&&S.shown.has(e.id))?'<button type="button" class="rvmore" data-act="spoilrow" data-e="'+esc(e.id)+'">Enthält Spoiler · anzeigen</button><div hidden>'+clampHTML('div','snip','p'+e.id,e.review)+'</div>':clampHTML('div','snip','p'+e.id,e.review)):'')+'</span><span class="side">'+(e.rating>0?'<span class="sr">★ '+fmt(e.rating)+'</span>':'')
     +(have?'<span class="chip">Hast du</span>':'<button class="btn ghost small" data-act="wladd" data-w="'+esc(w.id)+'">+ Watchlist</button>')+'</span></div>'}
 /* ---------- Ich ---------- */
 // Zeit bzw. Seiten pro Medium – für ein Jahr (Y) oder insgesamt (Y=null)
@@ -1828,7 +1838,7 @@ function openMeMenu(){
     +'<div class="mgroup">'+it('data-act="go" data-h="import"','upload','Import & Export','Letterboxd, Goodreads, StoryGraph, CSV · Daten herunterladen')+it('data-act="reload"','refresh','Daten aktualisieren','')+(isAdmin()?it('data-act="go" data-h="admin"','shield','Admin-Bereich','Meldungen, Zahlen, Zitate'):'')+'</div>'
     +'<div class="mgroup">'+it('data-act="logout"','logout','Abmelden','','danger')+'</div>'
     +(isAdmin()?'<details class="diag"><summary>Technik-Info (für Fehlersuche)</summary><button type="button" class="chipb" data-act="diag" aria-label="Technik prüfen">Prüfen</button><pre id="diagout"></pre></details>':'')
-    +'<p class="mabout">PlotPals · Testphase · Version 5.49.d<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
+    +'<p class="mabout">PlotPals · Testphase · Version 5.49.e<br>Film- und Seriendaten: This product uses the TMDB API but is not endorsed or certified by TMDB. Bücher: Google Books und Open Library. Games: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p></div>');
   $('#panel').classList.add('asheet');
 }
 function openProfileEdit(){
@@ -3838,6 +3848,8 @@ document.addEventListener('click',async ev=>{
   else if(act==='seldel0'){S.selConfirm=false;paintSelBar()}
   else if(act==='seldel2'){const ids=[...S.sel];a.disabled=true;a.textContent='Wird gelöscht …';
     try{for(let i=0;i<ids.length;i+=100)await q(sb.from('entries').delete().in('id',ids.slice(i,i+100)).eq('user_id',myId()));S.sel=null;S.selConfirm=false;await Promise.all([loadMine(),loadFeed()]);toast(ids.length+(ids.length===1?' Eintrag':' Einträge')+' gelöscht.')}catch(e){fail(e)}render()}
+  else if(act==='rvmore'){const t=a.previousElementSibling;if(t)clampToggle(t)}
+  else if(act==='spoilrow'){(S.shown=S.shown||new Set()).add(a.dataset.e);a.nextElementSibling.hidden=false;a.remove();clampFit()}
   else if(act==='spoilshow'){(S.shown=S.shown||new Set()).add(a.dataset.e);render()}
   else if(act==='impundo1'){IMP.undo=true;render()}
   else if(act==='impundo0'){IMP.undo=false;render()}
