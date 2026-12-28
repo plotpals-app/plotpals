@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-cO4euFscEgXoaMNhsHGz4M7svana1jaWXYotuXvMTxU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-412bOBNNNn30FnDwcTwvuSLcKGBBJI0QX/TGRJ/TuFs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>PlotPals</title>
 <meta name="theme-color" content="#0b1220">
 <meta name="description" content="Dein Logbuch für Filme, Serien, Bücher und Games, zusammen mit deinen Freunden.">
@@ -934,7 +934,7 @@ function avLoad(u){if(AVI.has(u))return;AVI.set(u,'');(async()=>{let src='';
   AVI.set(u,src);document.querySelectorAll('.av[data-av]').forEach(x=>{if(x.dataset.av===u){x.textContent='';x.classList.add('pic');x.style.background='';x.style.backgroundImage='url("'+src+'")';x.removeAttribute('data-av')}})})()}
 function av(id,sm){const p=(id===myId()&&S.me)?Object.assign({},S.profiles.get(id),S.me):(S.profiles.get(id)||{});const n=(p.display_name||p.username||'?');
   const img=safeImg(p.avatar_url),rdy=img&&AVI.get(img);if(rdy)return '<span class="av pic'+(sm?' sm':'')+'" style="background-image:url(&quot;'+esc(rdy)+'&quot;)" aria-hidden="true"></span>';if(img)avLoad(img);const ini=n.split(/\s+/).map(w=>w.charAt(0)).join('').slice(0,2).toUpperCase()||'?';return '<span class="av'+(sm?' sm':'')+'"'+(img?' data-av="'+esc(img)+'"':'')+' style="background:'+avc(id)+'" aria-hidden="true">'+esc(ini)+'</span>'}
-const APPV='5.51.a';
+const APPV='5.51.b';
 const stLabel=(type,st)=>((TYPES[type]||TYPES.film).st.find(x=>x[0]===st)||[0,st])[1];
 function stars(r){let s='';for(let k=1;k<=5;k++){const f=Math.max(0,Math.min(1,(r||0)-(k-1)));s+='<button type="button" class="st" data-v="'+k+'" style="--f:'+(f*100)+'%" aria-label="'+k+' Sterne">★</button>'}return s}
 const starLine=r=>r>0?'<div class="sr" style="font-size:1.15rem">'+'★'.repeat(Math.floor(r))+(r%1?'½':'')+' <span class="meta">'+fmt(r)+'</span></div>':'';
@@ -1610,11 +1610,17 @@ async function simFetch(w){
   }
   return lanes.map(x=>({h:x.h,l:x.l.slice(0,15)})).filter(x=>x.l.length);
 }
+// Wo läuft es? Logos wie bei „Heute Abend?“, eigene Abos zuerst
+const simProv=x=>(x.pv||[]).length?'<span class="provs">'+x.pv.map(p=>logo(p)).join('')+'</span>':'';
+async function simProvLoad(w,k){const l=(S.sim.get(k)||[]).flatMap((ln,li)=>ln.l.map((x,i)=>({x,li,i}))).filter(o=>o.x.source==='tmdb'&&!o.x.pv);if(!l.length)return;
+  await pool(l,4,async o=>{const c=await tmInfo(o.x).catch(()=>null);if(!c)return;const p=(c.fl||[]).concat(c.fr||[]);o.x.pv=p.filter(q=>SUBS.has(q.id)).concat(p.filter(q=>!SUBS.has(q.id))).slice(0,3).map(q=>({n:q.n,l:q.l,id:q.id}));
+    if(!o.x.pv.length||!draft||simKey(draft.work)!==k)return;const b=document.querySelector('#simbox [data-act=simopen][data-l="'+o.li+'"][data-i="'+o.i+'"]');if(b&&!b.querySelector('.provs'))b.insertAdjacentHTML('beforeend',simProv(o.x))});
+  tmSave()}
 function simHTML(w){const k=simKey(w),d=k&&S.sim.get(k);if(!d)return k&&!draft.manual?'<p class="meta simload">Ähnliche Titel werden gesucht …</p>':'';if(!d.length)return'';
-  return d.map((ln,li)=>'<h3 class="simh">'+esc(ln.h)+'</h3><div class="hs simrow">'+ln.l.map((x,i)=>'<button type="button" class="pcard" data-act="simopen" data-l="'+li+'" data-i="'+i+'">'+mposter(x,simHave(x)?'<span class="mptype simhave" title="Schon in deiner Bibliothek">✓</span>':null)+'</button>').join('')+'</div>').join('')}
+  return d.map((ln,li)=>'<h3 class="simh">'+esc(ln.h)+'</h3><div class="hs simrow">'+ln.l.map((x,i)=>'<button type="button" class="pcard" data-act="simopen" data-l="'+li+'" data-i="'+i+'">'+mposter(x,simHave(x)?'<span class="mptype simhave" title="Schon in deiner Bibliothek">✓</span>':null)+simProv(x)+'</button>').join('')+'</div>').join('')}
 async function simLoad(w){const k=simKey(w);if(!k||draft.manual||S.sim.has(k)||S.simBusy===k)return;S.simBusy=k;
   const d=await simFetch(w).catch(()=>[]);S.sim.set(k,d);if(S.simBusy===k)S.simBusy=null;
-  const box=$('#simbox');if(box&&draft&&simKey(draft.work)===k)box.innerHTML=simHTML(w)}
+  const box=$('#simbox');if(box&&draft&&simKey(draft.work)===k)box.innerHTML=simHTML(w);simProvLoad(w,k).catch(()=>{})}
 function paintEntry(){
   const w=draft.work,T=TYPES[w.type],isNew=!draft.entryId;
   openSheet('<div class="toolbar"><h2 class="grow">'+(isNew?'Neuer Eintrag':'Eintrag bearbeiten')+'</h2><button class="btn ghost small" data-act="close">Schließen</button></div><div class="sheet">'
