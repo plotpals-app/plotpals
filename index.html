@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-412bOBNNNn30FnDwcTwvuSLcKGBBJI0QX/TGRJ/TuFs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-jBMF8nlO3w434900obqh7i6jJTIINF9/9whrvMogC6w='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>PlotPals</title>
 <meta name="theme-color" content="#0b1220">
 <meta name="description" content="Dein Logbuch für Filme, Serien, Bücher und Games, zusammen mit deinen Freunden.">
@@ -934,7 +934,7 @@ function avLoad(u){if(AVI.has(u))return;AVI.set(u,'');(async()=>{let src='';
   AVI.set(u,src);document.querySelectorAll('.av[data-av]').forEach(x=>{if(x.dataset.av===u){x.textContent='';x.classList.add('pic');x.style.background='';x.style.backgroundImage='url("'+src+'")';x.removeAttribute('data-av')}})})()}
 function av(id,sm){const p=(id===myId()&&S.me)?Object.assign({},S.profiles.get(id),S.me):(S.profiles.get(id)||{});const n=(p.display_name||p.username||'?');
   const img=safeImg(p.avatar_url),rdy=img&&AVI.get(img);if(rdy)return '<span class="av pic'+(sm?' sm':'')+'" style="background-image:url(&quot;'+esc(rdy)+'&quot;)" aria-hidden="true"></span>';if(img)avLoad(img);const ini=n.split(/\s+/).map(w=>w.charAt(0)).join('').slice(0,2).toUpperCase()||'?';return '<span class="av'+(sm?' sm':'')+'"'+(img?' data-av="'+esc(img)+'"':'')+' style="background:'+avc(id)+'" aria-hidden="true">'+esc(ini)+'</span>'}
-const APPV='5.51.b';
+const APPV='5.51.c';
 const stLabel=(type,st)=>((TYPES[type]||TYPES.film).st.find(x=>x[0]===st)||[0,st])[1];
 function stars(r){let s='';for(let k=1;k<=5;k++){const f=Math.max(0,Math.min(1,(r||0)-(k-1)));s+='<button type="button" class="st" data-v="'+k+'" style="--f:'+(f*100)+'%" aria-label="'+k+' Sterne">★</button>'}return s}
 const starLine=r=>r>0?'<div class="sr" style="font-size:1.15rem">'+'★'.repeat(Math.floor(r))+(r%1?'½':'')+' <span class="meta">'+fmt(r)+'</span></div>':'';
@@ -1009,7 +1009,7 @@ async function softRefresh(){
   if(sig()!==before&&S.view==='start'){const y=window.scrollY;render();window.scrollTo(0,y)}
 }
 function startFeedTimer(){if(!feedTimer)feedTimer=setInterval(softRefresh,20000)}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){softRefresh();newVersion()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(S.loaded)snapshotYears().catch(()=>{});softRefresh();newVersion()}});
 // Offen gelassene App: bei einer neuen Version selbst neu laden, aber nie mitten in einer Eingabe
 async function newVersion(){if(!/^https/.test(location.protocol)&&!window.__UPD||Date.now()-(S.updAt||0)<12e4)return;S.updAt=Date.now();
   try{const r=await fetch('version.txt',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim(),cur=APPV;if(!/^[\d.a-z]{3,12}$/.test(v)||v===cur)return;
@@ -1017,7 +1017,7 @@ async function newVersion(){if(!/^https/.test(location.protocol)&&!window.__UPD|
     if(typing){S.updAt=0;return}
     try{if(sessionStorage.getItem('pp-upd')===v)return;sessionStorage.setItem('pp-upd',v)}catch(e){return}
     location.reload()}catch(e){}}
-setInterval(()=>{if(!document.hidden)newVersion()},6e5);
+setInterval(()=>{if(!document.hidden){if(S.loaded)snapshotYears().catch(()=>{});newVersion()}},6e5);
 async function loadFeed(){
   const who=[myId()].concat(S.friends);
   const base=()=>sb.from('entries').select('*').in('user_id',who).neq('status','watchlist').order('updated_at',{ascending:false}).limit(60);
@@ -1070,6 +1070,7 @@ async function ensureWork(w){
   S.works.set(data.id,data);return data;
 }
 async function saveEntry(work,f,entryId){
+  await snapshotYears().catch(()=>{});
   const vals={status:f.status,rating:f.rating>0?f.rating:null,review:f.review?f.review.slice(0,6000):null,finished_on:f.finished_on||null,is_public:!!f.is_public};
   if(!S.noSpoilerCol)vals.spoiler=!!(f.spoiler&&vals.review);
   if(!S.noEdCol&&(f.edition||f._hadEd))vals.edition=f.edition||null;
@@ -1377,10 +1378,15 @@ function cumAt(e,Y,k){Y=+Y;const c=e.year_carry||{},tot=k==='p'?(+(S.works.get(e
   const ks=Object.keys(c).map(Number).filter(y=>y<Y&&c[y]&&c[y][k]!=null).sort((a,b)=>b-a);return ks.length?+c[ks[0]][k]:0}
 const amountIn=(e,Y,k)=>Math.max(0,cumAt(e,Y,k)-cumAt(e,+Y-1,k));
 // Beim ersten Öffnen im neuen Jahr: Stand vom Jahresende bei allem merken, was gerade läuft
-async function snapshotYears(){if(S.noCarryCol||S.snapDone)return;S.snapDone=true;const Y=new Date().getFullYear();
+// Läuft beim Start, beim Zurückkehren in die App und vor jedem Speichern. Blieb die App über Mitternacht offen, wird zuerst frisch geladen
+let snapRun=null;
+function snapshotYears(){const Y=new Date().getFullYear(),key=Y+'|'+myId();if(S.noCarryCol||!S.mine||S.snapY===key)return Promise.resolve();
+  return snapRun||(snapRun=(async()=>{if(S.snapY)await loadMine();if(await snapYear(Y))S.snapY=key})().finally(()=>{snapRun=null}))}
+async function snapYear(Y){
   for(const e of S.mine||[]){const w=S.works.get(e.work_id)||{};if(e.status!=='doing'||!(w.type==='buch'||w.type==='game'))continue;
     const uy=uYear(e),p=+e.progress_page||0,m=+e.playtime_min||0;if(!uy||uy>=Y||!(p||m))continue;const c=Object.assign({},e.year_carry||{});if(c[uy])continue;
-    c[uy]={p,m};const {error}=await sb.from('entries').update({year_carry:c}).eq('id',e.id);if(error){if(/year_carry/.test(error.message||''))S.noCarryCol=true;return}e.year_carry=c}}
+    c[uy]={p,m};const {error}=await sb.from('entries').update({year_carry:c}).eq('id',e.id);if(error){if(/year_carry/.test(error.message||''))S.noCarryCol=true;return false}e.year_carry=c}
+  return true}
 const timesIn=(e,Y,doneOnly)=>e.status==='watchlist'?0:((!doneOnly||e.status==='done')&&seenYear(e)===Y?1:0)+rw(e).filter(d=>d.slice(0,4)===Y).length;
 const AGAIN={film:'gesehen',serie:'gesehen',buch:'gelesen',game:'gespielt'};
 function bibTabs(t){
@@ -3649,7 +3655,7 @@ function remindHTML(){
       return '<div class="rmrow"><button class="rmt" data-act="rmopen" '+ea+'>'+(w.cover_url?'<img src="'+esc(w.cover_url)+'" alt="" loading="lazy">':'<span class="rmi">'+icon(w.type)+'</span>')+'<span><b>'+esc(dTitle(w))+'</b><span class="meta">'+esc(st)+'</span></span></button>'+act+'</div>'}).join('')
     +'</section>';
 }
-async function remSave(e,vals,msg){try{const {error}=await sb.from('entries').update(vals).eq('id',e.id);if(error)throw error;Object.assign(e,vals,{updated_at:new Date().toISOString()});toast(msg);render();setTimeout(checkGoals,400)}catch(x){fail(x)}}
+async function remSave(e,vals,msg){try{await snapshotYears().catch(()=>{});e=S.mine.find(x=>x.id===e.id)||e;const {error}=await sb.from('entries').update(vals).eq('id',e.id);if(error)throw error;Object.assign(e,vals,{updated_at:new Date().toISOString()});toast(msg);render();setTimeout(checkGoals,400)}catch(x){fail(x)}}
 
 /* ---------- Community-Korrekturen ---------- */
 S.fixes=new Map();S.fixSrc=new Map();
