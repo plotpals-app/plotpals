@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-zrHIYfq3857U3LZKD1AF3snN64big/ivtvcdLtUWXsc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-EZGvw9KROOdqTGqA2IuxRUxLa7IYYKvozJkwE5VjWHs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>PlotPals</title>
 <meta name="theme-color" content="#0b1220">
 <meta name="description" content="Dein Logbuch für Filme, Serien, Bücher und Games, zusammen mit deinen Freunden.">
@@ -449,7 +449,7 @@ header.top{position:sticky}
 .seasons button{flex:none;min-width:58px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-weight:700;display:grid;justify-items:center;cursor:pointer}
 .seasons button small{font-weight:500;font-size:.7rem}
 .seasons button.part{border-color:var(--serie)}.seasons button.full{background:#17414a;border-color:var(--serie);color:var(--fg)}
-.seasons button[aria-selected=true]{color:var(--fg);outline:2px solid var(--fg);outline-offset:1px}
+.seasons button[aria-selected=true]{color:var(--fg);outline:2px solid var(--fg);outline-offset:-2px}
 .eplist{list-style:none;margin:0;padding:0}
 .eplist li{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line)}
 .epchk{width:32px;height:32px;flex:none;border-radius:50%;border:2px solid var(--line);background:none;color:#0b1220;display:grid;place-items:center;cursor:pointer;padding:0}
@@ -934,7 +934,7 @@ function avLoad(u){if(AVI.has(u))return;AVI.set(u,'');(async()=>{let src='';
   AVI.set(u,src);document.querySelectorAll('.av[data-av]').forEach(x=>{if(x.dataset.av===u){x.textContent='';x.classList.add('pic');x.style.background='';x.style.backgroundImage='url("'+src+'")';x.removeAttribute('data-av')}})})()}
 function av(id,sm){const p=(id===myId()&&S.me)?Object.assign({},S.profiles.get(id),S.me):(S.profiles.get(id)||{});const n=(p.display_name||p.username||'?');
   const img=safeImg(p.avatar_url),rdy=img&&AVI.get(img);if(rdy)return '<span class="av pic'+(sm?' sm':'')+'" style="background-image:url(&quot;'+esc(rdy)+'&quot;)" aria-hidden="true"></span>';if(img)avLoad(img);const ini=n.split(/\s+/).map(w=>w.charAt(0)).join('').slice(0,2).toUpperCase()||'?';return '<span class="av'+(sm?' sm':'')+'"'+(img?' data-av="'+esc(img)+'"':'')+' style="background:'+avc(id)+'" aria-hidden="true">'+esc(ini)+'</span>'}
-const APPV='5.52';
+const APPV='5.52.a';
 const stLabel=(type,st)=>((TYPES[type]||TYPES.film).st.find(x=>x[0]===st)||[0,st])[1];
 function stars(r){let s='';for(let k=1;k<=5;k++){const f=Math.max(0,Math.min(1,(r||0)-(k-1)));s+='<button type="button" class="st" data-v="'+k+'" style="--f:'+(f*100)+'%" aria-label="'+k+' Sterne">★</button>'}return s}
 const starLine=r=>r>0?'<div class="sr" style="font-size:1.15rem">'+'★'.repeat(Math.floor(r))+(r%1?'½':'')+' <span class="meta">'+fmt(r)+'</span></div>':'';
@@ -2895,7 +2895,7 @@ async function tmdbSeason(tvId,n){
   const k=tvId+'|'+n;if(SEAS[k])return SEAS[k];
   const r=await fetchT('https://api.themoviedb.org/3/tv/'+encodeURIComponent(tvId)+'/season/'+n+'?language=de-DE&api_key='+encodeURIComponent(CFG.tmdb));
   if(!r.ok)throw new Error('TMDB '+r.status);
-  const j=await r.json();return SEAS[k]=(j.episodes||[]).map(x=>({n:x.episode_number,title:x.name,date:x.air_date,still:x.still_path}));
+  const j=await r.json();return SEAS[k]=(j.episodes||[]).map(x=>({n:x.episode_number,title:x.name,date:x.air_date,rt:x.runtime>0&&x.runtime<1000?Math.round(x.runtime):0,still:x.still_path}));
 }
 async function ensureSeasons(w){
   if(w.seasons&&w.seasons.length)return w.seasons;
@@ -2953,7 +2953,7 @@ function paintEpisodes(){
       h+='<div class="btnrow" style="margin:4px 0 8px"><button class="btn small'+(full?' ghost':'')+'" data-act="epseason">'+(full?'Staffel '+st.season+' zurücksetzen':'Ganze Staffel '+st.season+' gesehen')+'</button></div>';
       h+='<ul class="eplist">'+st.list.map(x=>{const r=has(st.season,x.n),future=x.date&&x.date>today;
         return '<li class="'+(r?'seen':'')+(future?' future':'')+'"><button class="eprow" data-ep="'+x.n+'"'+(future?' disabled':'')+' aria-pressed="'+!!r+'" aria-label="Folge '+x.n+(r?', gesehen. Tippen zum Entfernen':', bis hier gesehen markieren')+'"><span class="epchk">'+(r?icon('check'):'')+'</span>'
-          +'<span class="epmain"><b>'+x.n+'. '+esc(x.title||('Folge '+x.n))+'</b><span class="meta">'+(x.date?new Date(x.date+'T12:00').toLocaleDateString('de-CH'):'')+(future?' · erscheint noch':'')+'</span></span></button></li>'}).join('')+'</ul>';
+          +'<span class="epmain"><b>'+x.n+'. '+esc(x.title||('Folge '+x.n))+'</b><span class="meta">'+(x.date?new Date(x.date+'T12:00').toLocaleDateString('de-CH'):'')+(x.rt?(x.date?' · ':'')+x.rt+' Min.':'')+(future?' · erscheint noch':'')+'</span></span></button></li>'}).join('')+'</ul>';
     }
   }
   h+='<p class="about">Episodendaten: TMDB</p>';
