@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8 'sha256-fv3Q8DXosZH/jEbz9gWYkmG/ktq0Af01RgVN1lG8vrI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8 'sha256-xj/kz4++NCqYnWUYBfqCr6L92L/5/V8RbVno0XoGGAw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>PlotPals</title>
 <meta name="theme-color" content="#0b1220">
 <meta name="description" content="Dein Logbuch für Filme, Serien, Bücher und Games, zusammen mit deinen Freunden.">
@@ -360,7 +360,7 @@ details.season summary{cursor:pointer;display:flex;justify-content:space-between
 .rvc b{display:block;font-size:26px;line-height:1.1;color:var(--c)}.rvc span{color:var(--muted);font-size:13px}.rvc i{display:block;font-style:normal;margin-top:6px;font-size:13px}
 .rvc.wide{grid-column:1/-1}.rvc.wide b{font-size:34px}
 .rvsec{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 16px}.rvsec h3{margin:0 0 10px;font-size:16px}
-.months{display:flex;align-items:flex-end;gap:4px;height:110px}.months div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.rvc[data-act]{display:flex;flex-direction:column;align-items:flex-start;text-align:left;font:inherit;color:inherit;width:100%}.rvc .rvgo{position:absolute;right:12px;top:10px;font-style:normal;font-size:20px;color:var(--muted)}.rvll h3{font-size:14px;color:var(--muted);margin:18px 0 4px}.rvli{display:flex;align-items:center;gap:12px;width:100%;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;padding:10px 0}.rvli .rvt{flex:1;min-width:0;overflow-wrap:anywhere}.rvli b,.rvli small{display:block}.rvli small{color:var(--muted);font-size:13px}.rvli small i{font-style:normal}.rvli em{font-style:normal;color:var(--gold,#f0b23e);font-weight:700;white-space:nowrap}.months button{border:0;background:none;padding:0;font:inherit;color:inherit;min-width:0;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}.months{display:flex;align-items:flex-end;gap:4px;height:110px}.months div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
 .months i{display:block;width:100%;border-radius:4px 4px 2px 2px;background:var(--accent);min-height:2px}.months small{font-size:10px;color:var(--muted)}
 .tops{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}.tops button{flex:none;width:86px;background:none;border:0;color:var(--text);text-align:left;padding:0;font:inherit}
 .tops .cov{width:86px;height:129px}.tops small{display:block;font-size:12px;margin-top:4px;line-height:1.2;max-height:2.4em;overflow:hidden}.tops em{font-style:normal;color:var(--star);font-size:12px}
@@ -934,7 +934,7 @@ function avLoad(u){if(AVI.has(u))return;AVI.set(u,'');(async()=>{let src='';
   AVI.set(u,src);document.querySelectorAll('.av[data-av]').forEach(x=>{if(x.dataset.av===u){x.textContent='';x.classList.add('pic');x.style.background='';x.style.backgroundImage='url("'+src+'")';x.removeAttribute('data-av')}})})()}
 function av(id,sm){const p=(id===myId()&&S.me)?Object.assign({},S.profiles.get(id),S.me):(S.profiles.get(id)||{});const n=(p.display_name||p.username||'?');
   const img=safeImg(p.avatar_url),rdy=img&&AVI.get(img);if(rdy)return '<span class="av pic'+(sm?' sm':'')+'" style="background-image:url(&quot;'+esc(rdy)+'&quot;)" aria-hidden="true"></span>';if(img)avLoad(img);const ini=n.split(/\s+/).map(w=>w.charAt(0)).join('').slice(0,2).toUpperCase()||'?';return '<span class="av'+(sm?' sm':'')+'"'+(img?' data-av="'+esc(img)+'"':'')+' style="background:'+avc(id)+'" aria-hidden="true">'+esc(ini)+'</span>'}
-const APPV='5.54.a';
+const APPV='5.55';
 const stLabel=(type,st)=>((TYPES[type]||TYPES.film).st.find(x=>x[0]===st)||[0,st])[1];
 function stars(r){let s='';for(let k=1;k<=5;k++){const f=Math.max(0,Math.min(1,(r||0)-(k-1)));s+='<button type="button" class="st" data-v="'+k+'" style="--f:'+(f*100)+'%" aria-label="'+k+' Sterne">★</button>'}return s}
 const starLine=r=>r>0?'<div class="sr" style="font-size:1.15rem">'+'★'.repeat(Math.floor(r))+(r%1?'½':'')+' <span class="meta">'+fmt(r)+'</span></div>':'';
@@ -2699,12 +2699,12 @@ function renderReview(el){
   const W=e=>S.works.get(e.work_id)||{},MO=myMedia(),logged=S.mine.filter(e=>e.status!=='watchlist'&&MO.includes(W(e).type)),vc=e=>timesIn(e,Y,W(e).type!=='serie'),inY=logged.filter(e=>vc(e)>0),sum=(l,f)=>l.reduce((a,e)=>a+f(e),0);
   const of=t=>inY.filter(e=>W(e).type===t);let sN=0;
   // Serien: gesehene Folgen in diesem Jahr (Datum je Folge, sonst Datum des Eintrags; ganz gesehen ohne Folgen = alle Folgen)
-  let eps=0,epMin=0,epNoRt=0;
+  let eps=0,epMin=0,epNoRt=0;const serL=[];
   logged.filter(e=>W(e).type==='serie').forEach(e=>{const w=W(e),rows=EP.get(e.id)||[];let k=0;
     if(rows.length)k=rows.filter(r=>String(r.watched_on||e.finished_on||(e.imported?'':e.created_at)||'').slice(0,4)===Y).length;
     else if(e.status==='done'&&seenYear(e)===Y)k=(w.seasons||[]).reduce((a,b)=>a+b,0)||1;
     k+=rw(e).filter(d=>d.slice(0,4)===Y).length*((w.seasons||[]).reduce((a,b)=>a+b,0)||1);
-    if(k)sN++;eps+=k;if(w.runtime)epMin+=k*w.runtime;else if(k)epNoRt++});
+    if(k){sN++;const ds=rows.map(r=>String(r.watched_on||'')).concat([firstSeen(e)],rw(e)).map(d=>String(d||'').slice(0,10)).filter(d=>d.slice(0,4)===Y).sort();serL.push({e,d:ds.pop()||'',x:k===1?'1 Folge':k+' Folgen'})}eps+=k;if(w.runtime)epMin+=k*w.runtime;else if(k)epNoRt++});
   const films=of('film'),books=of('buch'),games=of('game'),series=of('serie'),sS=logged.filter(e=>W(e).type==='serie').reduce((a,e)=>a+seasonsIn(e,Y),0);
   const fMin=films.reduce((a,e)=>a+(W(e).runtime||0)*vc(e),0),fNo=films.filter(e=>!W(e).runtime).length;
   const pages=mediaTime('buch',Y).v,bNo=books.filter(e=>!W(e).pages).length;
@@ -2713,7 +2713,18 @@ function renderReview(el){
   const rated=inY.filter(e=>e.rating>0),avg=rated.length?rated.reduce((s,e)=>s+ +e.rating,0)/rated.length:0;
   const mon=Array.from({length:12},(_,i)=>sum(inY,e=>{const d=firstSeen(e),ds=(String(d).slice(0,4)===Y?[d]:[]).concat(rw(e).filter(x=>x.slice(0,4)===Y));return ds.filter(x=>+String(x).slice(5,7)===i+1).length})),mx=Math.max(1,...mon);
   const best=mon.indexOf(Math.max(...mon)),MN=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'],MF=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
-  const card=(t,big,label,note)=>'<div class="rvc" style="--c:'+TYPES[t].color+'"><b>'+big+'</b><span>'+label+'</span>'+(note?'<i>'+note+'</i>':'')+'</div>';
+  // Listen hinter den Zahlen: jedes Mal sehen zählt einzeln, damit Zahl und Liste übereinstimmen
+  const daysIn=e=>[firstSeen(e)].concat(rw(e)).map(d=>String(d||'').slice(0,10)).filter(d=>d.slice(0,4)===Y);
+  const occ=(l,x)=>l.flatMap(e=>daysIn(e).map((d,i)=>({e,d,x:x(e),again:i>0||(rw(e).includes(d)&&d!==firstSeen(e))})));
+  const open=(t,k,x)=>logged.filter(e=>W(e).type===t&&!vc(e)&&amountIn(e,Y,k)>0).map(e=>({e,d:'',x:x(amountIn(e,Y,k)),doing:1}));
+  const hm=m=>(Math.round(m/6)/10).toLocaleString('de-CH')+' Std.';
+  const LS={film:occ(films,e=>W(e).runtime?W(e).runtime+' Min.':'ohne Laufzeit'),serie:serL,
+    buch:occ(books,e=>W(e).pages?num(W(e).pages)+' Seiten':'ohne Seitenzahl').concat(open('buch','p',n=>num(n)+' Seiten')),
+    game:occ(games,e=>e.playtime_min?hm(e.playtime_min):W(e).runtime?'ca. '+hm(W(e).runtime):'').concat(open('game','m',hm))};
+  LS.watch=LS.film.concat(LS.serie);
+  mon.forEach((n,i)=>{LS['m'+i]=occ(inY,()=>'').filter(x=>+x.d.slice(5,7)===i+1)});
+  S.rvL={Y,LS,T:Object.assign({film:'Filme',serie:'Serien',buch:'Bücher',game:'Games',watch:'Filme und Serien'},Object.fromEntries(MF.map((m,i)=>['m'+i,m])))};
+  const card=(t,big,label,note)=>{const on=LS[t].length,tg=on?'button':'div';return '<'+tg+' class="rvc"'+(on?' data-act="rvlist" data-k="'+t+'"':'')+' style="--c:'+TYPES[t].color+'"><b>'+big+'</b><span>'+label+'</span>'+(note?'<i>'+note+'</i>':'')+(on?'<em class="rvgo" aria-hidden="true">›</em>':'')+'</'+tg+'>'};
   const missing=[...new Set(logged.map(W))].filter(needStat).length;
   // Nostalgie: womit das Jahr anfing und aufhörte
   const dated=inY.flatMap(e=>[firstSeen(e)].concat(rw(e)).filter(d=>String(d).slice(0,4)===Y).map(d=>({e,d:String(d).slice(0,10)}))).sort((a,b)=>a.d.localeCompare(b.d)),ago=+now-+Y,noDate=logged.filter(e=>!seenYear(e)&&!rw(e).length).length;
@@ -2723,13 +2734,13 @@ function renderReview(el){
     +(years.length>1?'<div class="chips yrs" role="group" aria-label="Jahr wählen">'+years.map(y=>'<button class="chipb" data-rvy="'+y+'" aria-pressed="'+(y===Y)+'">'+y+'</button>').join('')+'</div>':'')
     +(S.rvBusy?'<p class="rvprog" id="rvprog">Laufzeiten und Seitenzahlen werden ergänzt …</p>':missing?'<p class="rvprog">Für '+missing+' Titel fehlen noch Laufzeit oder Seiten. <button class="linkbtn" data-act="rvfill">Jetzt ergänzen</button></p>':'')
     +'<div class="rvbig">'
-    +'<div class="rvc wide" style="--c:var(--accent)"><b>'+num(watch)+' Min.</b><span>geschaut, also rund '+hrs(watch)+' Stunden'+(watch>=1440?' oder '+(watch/1440).toLocaleString('de-CH',{maximumFractionDigits:1})+' Tage':'')+'</span></div>'
+    +(LS.watch.length?'<button class="rvc wide" data-act="rvlist" data-k="watch" style="--c:var(--accent)"><em class="rvgo" aria-hidden="true">›</em><b>':'<div class="rvc wide" style="--c:var(--accent)"><b>')+num(watch)+' Min.</b><span>geschaut, also rund '+hrs(watch)+' Stunden'+(watch>=1440?' oder '+(watch/1440).toLocaleString('de-CH',{maximumFractionDigits:1})+' Tage':'')+'</span>'+(LS.watch.length?'</button>':'</div>')
     +(MO.includes('film')?card('film',num(sum(films,vc)),'Filme',films.length?num(fMin)+' Min.'+(fNo?' · '+fNo+' ohne Laufzeit':''):''):'')
     +(MO.includes('serie')?card('serie',num(eps),'Folgen',(sN||sS?(sS?num(sS)+(sS===1?' Staffel · ':' Staffeln · '):'')+sN+(sN===1?' Serie · ':' Serien · '):'')+(eps?num(epMin)+' Min.':'')+(epNoRt?' · '+epNoRt+' ohne Laufzeit':'')):'')
     +(MO.includes('buch')?card('buch',num(sum(books,vc)),'Bücher',books.length||pages?num(pages)+' Seiten'+(bNo?' · '+bNo+' ohne Seitenzahl':''):''):'')
     +(MO.includes('game')?card('game',num(sum(games,vc)),'Games',gMin?(gEst?'ca. ':'')+hrs(gMin)+' Std. gespielt'+(gEst?' · '+gEst+' geschätzt (Ø RAWG)':''):''):'')
     +'</div>';
-  h+='<section class="rvsec"><h3>Übers Jahr</h3><div class="months" role="img" aria-label="Titel pro Monat">'+mon.map((n,i)=>'<div title="'+MF[i]+': '+n+'"><i style="height:'+(n?Math.max(4,Math.round(n/mx*100)):2)+'%"></i><small>'+MN[i]+'</small></div>').join('')+'</div>'
+  h+='<section class="rvsec"><h3>Übers Jahr</h3><div class="months">'+mon.map((n,i)=>'<button'+(n?'':' disabled')+' data-act="rvlist" data-k="m'+i+'" aria-label="'+MF[i]+': '+n+' Titel"><i style="height:'+(n?Math.max(4,Math.round(n/mx*100)):2)+'%"></i><small>'+MN[i]+'</small></button>').join('')+'</div>'
     +(inY.length?'<p class="meta" style="margin:10px 0 0">Stärkster Monat: <b>'+MF[best]+'</b> mit '+mon[best]+(mon[best]===1?' Titel':' Titeln')+(rated.length?' · Ø Bewertung '+fmt(avg)+' ★':'')+'</p>':'<p class="meta" style="margin:10px 0 0">In diesem Jahr ist noch nichts geloggt.</p>')+'</section>';
   if(dated.length>1)h+='<section class="rvsec"><h3>Anfang und Ende</h3><div class="rvmom">'+moment(dated[0],'So fing es an')+moment(dated[dated.length-1],+Y<+now?'So hörte es auf':'Zuletzt')+'</div></section>';
   MO.forEach(t=>{const top=of(t).filter(e=>e.rating>0).sort((a,b)=>b.rating-a.rating||String(b.finished_on||'').localeCompare(String(a.finished_on||''))).slice(0,6);
@@ -2739,6 +2750,11 @@ function renderReview(el){
   el.innerHTML=h;
   if(missing&&!S.rvBusy&&!S.rvAuto){S.rvAuto=true;runFill()}
 }
+function openRvList(k){const R=S.rvL;if(!R||!R.LS[k])return;const W=e=>S.works.get(e.work_id)||{},l=R.LS[k].slice().sort((a,b)=>(a.doing||0)-(b.doing||0)||b.d.localeCompare(a.d)),mixed=k==='watch'||k[0]==='m';
+  const n=l.filter(x=>!x.doing).length;
+  const row=x=>{const w=ew(x.e,W(x.e)),T=TYPES[w.type]||{};return '<button class="rvli" data-act="edit" data-e="'+esc(x.e.id)+'">'+cover(w)+'<span class="rvt"><b>'+esc(dTitle(w))+'</b><small>'+[mixed?'<i style="color:'+T.color+'">'+T.one+'</i>':'',x.d?new Date(x.d+'T12:00').toLocaleDateString('de-CH',{day:'numeric',month:'long'}):'',esc(x.x||''),x.again?'nochmal':''].filter(Boolean).join(' · ')+'</small></span>'+(x.e.rating>0?'<em>★ '+fmt(x.e.rating)+'</em>':'')+'</button>'};
+  const fin=l.filter(x=>!x.doing),run=l.filter(x=>x.doing);
+  openSheet('<div class="toolbar"><h2 class="grow">'+R.T[k]+' '+R.Y+(n?' <span class="meta">'+n+'</span>':'')+'</h2><button class="btn ghost small" data-act="close">Schließen</button></div><div class="rvll">'+fin.map(row).join('')+(run.length?'<h3>Angefangen, zählt bei '+(k==='buch'?'den Seiten':'den Stunden')+' mit</h3>'+run.map(row).join(''):'')+'</div>')}
 async function runFill(){
   if(S.rvBusy)return;S.rvBusy=true;if(S.view==='rueckblick')render();
   const ws=[...new Set(S.mine.filter(e=>e.status!=='watchlist').map(e=>S.works.get(e.work_id)).filter(Boolean))];
@@ -3974,6 +3990,7 @@ document.addEventListener('click',async ev=>{
   else if(act==='close')closeSheet();
   else if(act==='manual'){openEntry({type:addType,source:'manual',source_id:'',title:(($('#sq')||{}).value||'').trim(),year:null,creator:''})}
   else if(act==='editions'){openEditions()}
+  else if(act==='rvlist')openRvList(a.dataset.k);
   else if(act==='rvoff'){try{localStorage.setItem('pp-rvoff-'+myId(),new Date().getFullYear()-1)}catch(e){}const n=a.closest('.rvnote');if(n)n.remove()}
   else if(act==='rvfill'){STMISS.clear();runFill()}
   else if(act==='owncov'){const f=$('#f-cov');if(f){f.value='';f.onchange=()=>uploadCover(f.files[0]);f.click()}}
