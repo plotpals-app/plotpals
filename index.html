@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8 'sha256-QkS8OYAsI1RGPkqAHE7NqVf0YorvTOJE3zLoG3KrVII='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8 'sha256-fv3Q8DXosZH/jEbz9gWYkmG/ktq0Af01RgVN1lG8vrI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rfqjxilhpbvgjozsolba.supabase.co https://image.tmdb.org https://covers.openlibrary.org https://*.archive.org https://books.google.com https://books.googleusercontent.com https://*.googleusercontent.com https://media.rawg.io; font-src 'self'; connect-src 'self' https://rfqjxilhpbvgjozsolba.supabase.co wss://rfqjxilhpbvgjozsolba.supabase.co https://api.themoviedb.org https://openlibrary.org https://covers.openlibrary.org https://*.archive.org https://www.googleapis.com https://api.rawg.io; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>PlotPals</title>
 <meta name="theme-color" content="#0b1220">
 <meta name="description" content="Dein Logbuch für Filme, Serien, Bücher und Games, zusammen mit deinen Freunden.">
@@ -934,7 +934,7 @@ function avLoad(u){if(AVI.has(u))return;AVI.set(u,'');(async()=>{let src='';
   AVI.set(u,src);document.querySelectorAll('.av[data-av]').forEach(x=>{if(x.dataset.av===u){x.textContent='';x.classList.add('pic');x.style.background='';x.style.backgroundImage='url("'+src+'")';x.removeAttribute('data-av')}})})()}
 function av(id,sm){const p=(id===myId()&&S.me)?Object.assign({},S.profiles.get(id),S.me):(S.profiles.get(id)||{});const n=(p.display_name||p.username||'?');
   const img=safeImg(p.avatar_url),rdy=img&&AVI.get(img);if(rdy)return '<span class="av pic'+(sm?' sm':'')+'" style="background-image:url(&quot;'+esc(rdy)+'&quot;)" aria-hidden="true"></span>';if(img)avLoad(img);const ini=n.split(/\s+/).map(w=>w.charAt(0)).join('').slice(0,2).toUpperCase()||'?';return '<span class="av'+(sm?' sm':'')+'"'+(img?' data-av="'+esc(img)+'"':'')+' style="background:'+avc(id)+'" aria-hidden="true">'+esc(ini)+'</span>'}
-const APPV='5.54';
+const APPV='5.54.a';
 const stLabel=(type,st)=>((TYPES[type]||TYPES.film).st.find(x=>x[0]===st)||[0,st])[1];
 function stars(r){let s='';for(let k=1;k<=5;k++){const f=Math.max(0,Math.min(1,(r||0)-(k-1)));s+='<button type="button" class="st" data-v="'+k+'" style="--f:'+(f*100)+'%" aria-label="'+k+' Sterne">★</button>'}return s}
 const starLine=r=>r>0?'<div class="sr" style="font-size:1.15rem">'+'★'.repeat(Math.floor(r))+(r%1?'½':'')+' <span class="meta">'+fmt(r)+'</span></div>':'';
@@ -2687,13 +2687,14 @@ async function fillStats(ws,onProg){
 }
 // Im Januar geht es um das vergangene Jahr, sonst um das laufende
 const reviewYear=()=>{const d=new Date(),y=d.getFullYear();return d.getMonth()===0&&S.mine.some(e=>e.status!=='watchlist'&&seenYears(e).includes(String(y-1)))?y-1:y};
-const reviewBtn=()=>'<a class="revbtn" href="#rueckblick">'+icon('star')+'<span><b>Jahresrückblick '+reviewYear()+'</b><small>Deine Highlights, auch aus früheren Jahren</small></span><span class="go">›</span></a>';
+// Karte im Profil nur im Januar. Danach ist das Jahr eines von vielen in der Jahresauswahl (Profil → «…»)
+const reviewBtn=()=>reviewYear()!==new Date().getFullYear()-1?'':'<a class="revbtn" href="#rueckblick">'+icon('star')+'<span><b>Jahresrückblick '+reviewYear()+'</b><small>Deine Highlights, auch aus früheren Jahren</small></span><span class="go">›</span></a>';
 function reviewNote(){const y=new Date().getFullYear()-1;if(reviewYear()!==y)return'';let off=0;try{off=localStorage.getItem('pp-rvoff-'+myId())==y}catch(e){}
   return off?'':'<div class="rvnote"><a class="revbtn" href="#rueckblick">'+icon('star')+'<span><b>Dein '+y+' ist da</b><small>Schau dir deinen Jahresrückblick an</small></span><span class="go">›</span></a><button data-act="rvoff" aria-label="Hinweis ausblenden">✕</button></div>'}
 function renderReview(el){
   const years=uniq(S.mine.filter(e=>e.status!=='watchlist').flatMap(seenYears).filter(Boolean)).sort().reverse();
   const now=String(new Date().getFullYear());if(!years.includes(now))years.unshift(now);
-  const def=new Date().getMonth()===0&&years.includes(String(+now-1))?String(+now-1):now;
+  const def=new Date().getMonth()<11&&years.includes(String(+now-1))?String(+now-1):now; // bis November das letzte volle Jahr
   const Y=S.rvYear&&years.includes(S.rvYear)?S.rvYear:def;
   const W=e=>S.works.get(e.work_id)||{},MO=myMedia(),logged=S.mine.filter(e=>e.status!=='watchlist'&&MO.includes(W(e).type)),vc=e=>timesIn(e,Y,W(e).type!=='serie'),inY=logged.filter(e=>vc(e)>0),sum=(l,f)=>l.reduce((a,e)=>a+f(e),0);
   const of=t=>inY.filter(e=>W(e).type===t);let sN=0;
